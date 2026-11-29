@@ -3,6 +3,7 @@ import FRIDesign
 import SwiftUI
 
 struct FRISheetView<Content: View>: View {
+    @Environment(\.friPalette) private var palette
     let title: String
     var onClose: (() -> Void)? = nil
     @ViewBuilder let content: Content
@@ -13,33 +14,35 @@ struct FRISheetView<Content: View>: View {
             content
                 .friFont(.body)
                 .scrollContentBackground(.hidden)
-                .background(FRIColors.cloud)
-                .foregroundStyle(FRIColors.ink)
+                .background(palette.cloud)
+                .foregroundStyle(palette.ink)
                 .textFieldStyle(FRISheetTextFieldStyle())
                 .navigationTitle(title)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { if let onClose { onClose() } else { dismiss() } } } }
         }
-        .tint(FRIColors.accent)
+        .tint(palette.accent)
         #if os(macOS)
-        .frame(minWidth: 510, minHeight: 430)
+        .frame(width: 480).frame(minHeight: 380)
         #endif
     }
 }
 
 /// Keep native text editing and accessibility rather than drawing replacement controls.
 struct FRISheetTextFieldStyle: TextFieldStyle {
+    @Environment(\.friPalette) private var palette
     func _body(configuration: TextField<Self._Label>) -> some View {
         configuration
             .textFieldStyle(.plain)
             .padding(8)
-            .foregroundStyle(FRIColors.ink)
-            .tint(FRIColors.accent)
-            .background(FRIColors.surface, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(FRIColors.controlEdge))
+            .foregroundStyle(palette.ink)
+            .tint(palette.accent)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.controlEdge))
     }
 }
 
 struct FRIPlanEditorView: View {
+    @Environment(\.friPalette) private var palette
     let calendar: FRICalendarSession
     var editing: Appointment?
     @Environment(\.dismiss) private var dismiss
@@ -94,7 +97,7 @@ struct FRIPlanEditorView: View {
                         }.disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     Button("Done") { submitForm() }
-                        .buttonStyle(.borderedProminent).tint(FRIColors.accent).foregroundStyle(FRIColors.onAccent)
+                        .buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
                         .accessibilityIdentifier("fri.editor.submit")
                 }
                 if let error { Text(error).foregroundStyle(.red) }

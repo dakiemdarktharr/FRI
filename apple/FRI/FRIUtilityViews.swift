@@ -6,6 +6,7 @@ import WidgetKit
 import UniformTypeIdentifiers
 
 struct FRICollectionsView: View {
+    @Environment(\.friPalette) private var palette
     let calendar: FRICalendarSession
     @State private var name = ""
     @State private var error: String?
@@ -28,7 +29,7 @@ struct FRICollectionsView: View {
                         if !state.collections.contains(.string(value)) { state.collections.append(.string(value)) }
                     }) { calendar.panel = nil }
                     else { error = calendar.message }
-                }.buttonStyle(.borderedProminent).tint(FRIColors.accent).foregroundStyle(FRIColors.onAccent)
+                }.buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
             }.formStyle(.grouped)
         }
     }
@@ -206,6 +207,7 @@ struct FRIAvailabilityView: View {
 }
 
 struct FRIWidgetHelpView: View {
+    @Environment(\.friPalette) private var palette
     let calendar: FRICalendarSession
     @State private var size = 0
     @State private var useExample = true
@@ -239,7 +241,7 @@ struct FRIWidgetHelpView: View {
                     Text("Desktop widgets").friFont(.title2, weight: .bold)
                     Text("Add a Swift desktop widget, drag its top bar to move it, and drag the bottom-right corner to resize. Your position and size are restored when FRI reopens.")
                     Button("Create desktop widget", systemImage: "plus") { calendar.addDesktopWidget() }
-                        .buttonStyle(.borderedProminent).tint(FRIColors.accent).foregroundStyle(FRIColors.onAccent)
+                        .buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
                     Button("Show desktop widgets") { calendar.showDesktopWidgets() }
                     Text("Desktop widgets use this app’s calendar. FRI must be running. The system WidgetKit gallery uses a separately configured shared store.")
                         .friFont(.caption).foregroundStyle(.secondary)
@@ -301,6 +303,7 @@ struct FRIWidgetHelpView: View {
 }
 
 struct FRIAppearanceView: View {
+    @Environment(\.friPalette) private var palette
     let calendar: FRICalendarSession
     @State private var pickImage = false
     @State private var error: String?
@@ -317,9 +320,17 @@ struct FRIAppearanceView: View {
                         Text("Light").tag("light")
                         Text("Dark").tag("dark")
                     }.accessibilityIdentifier("fri.settings.theme")
+                    #if os(macOS)
+                    Picker("Palette", selection: Binding(
+                        get: { FRIPalette.selected(calendar.state.settings["palette"]?.string).id },
+                        set: { id in _ = calendar.change { $0.settings["palette"] = .string(id) } }
+                    )) {
+                        ForEach(FRIPalette.all) { choice in Text(choice.name).tag(choice.id) }
+                    }.accessibilityIdentifier("fri.settings.palette")
+                    #endif
                     Picker("Sidebar background", selection: setting("sidebar", initial: "solid")) {
                         Text("Moving gradient").tag("gradient")
-                        Text("Cloud").tag("solid")
+                        Text("Solid color").tag("solid")
                         if calendar.state.sidebarImageData != nil { Text("My image").tag("image") }
                     }.accessibilityIdentifier("fri.settings.sidebar")
                     Text("Soft movement, a still color, or your own image.")
@@ -336,20 +347,20 @@ struct FRIAppearanceView: View {
                             }
                         }
                     }
-                    LabeledContent("Palette") {
+                    LabeledContent("Color preview") {
                         HStack(spacing: 8) {
-                            ForEach([FRIColors.surface, FRIColors.ink, FRIColors.accent], id: \.self) { color in
-                                Circle().fill(color).overlay(Circle().strokeBorder(FRIColors.line)).frame(width: 22, height: 22)
+                            ForEach([palette.surface, palette.ink, palette.accent], id: \.self) { color in
+                                Circle().fill(color).overlay(Circle().strokeBorder(palette.line)).frame(width: 22, height: 22)
                             }
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Cloud, Ink and Teal")
+                        .accessibilityLabel(palette.name)
                     }
                 }
                 Section("Reminders") {
                     Toggle("Appointment reminders", isOn: Binding(get: { calendar.state.settings["reminders"]?.bool == true }, set: { value in
                         Task { await calendar.setReminders(value) }
-                    })).tint(FRIColors.accent)
+                    })).tint(palette.accent)
                     Text("A private reminder arrives five minutes before each appointment. Notifications hide appointment details.")
                         .friFont(.caption).foregroundStyle(.secondary)
                 }
@@ -360,15 +371,15 @@ struct FRIAppearanceView: View {
                     Toggle(isOn: toggle("glass", initial: true)) {
                         Text("Liquid glass")
                         Text("Turn off for solid, quieter surfaces.").friFont(.caption).foregroundStyle(.secondary)
-                    }.tint(FRIColors.accent).accessibilityLabel("Liquid glass")
+                    }.tint(palette.accent).accessibilityLabel("Liquid glass")
                     Toggle(isOn: toggle("motion", initial: true)) {
                         Text("Gentle motion")
                         Text("Includes the moving sidebar. Respects Reduce Motion.").friFont(.caption).foregroundStyle(.secondary)
-                    }.tint(FRIColors.accent).accessibilityLabel("Gentle motion")
+                    }.tint(palette.accent).accessibilityLabel("Gentle motion")
                     Toggle(isOn: toggle("large", initial: false)) {
                         Text("Larger text")
                         Text("A little more room to read.").friFont(.caption).foregroundStyle(.secondary)
-                    }.tint(FRIColors.accent).accessibilityLabel("Larger text")
+                    }.tint(palette.accent).accessibilityLabel("Larger text")
                         .accessibilityIdentifier("fri.settings.largeText")
 
                 }
@@ -379,6 +390,7 @@ struct FRIAppearanceView: View {
                         $0.settings["large"] = .bool(false)
                         $0.settings["sidebar"] = .string("solid")
                         $0.settings["theme"] = .string("light")
+                        $0.settings["palette"] = nil
                     }
                 }
                 if let error { Text(error).foregroundStyle(.red) }

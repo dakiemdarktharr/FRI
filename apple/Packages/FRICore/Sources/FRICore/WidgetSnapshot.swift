@@ -12,6 +12,7 @@ public struct WidgetSnapshot: Sendable {
     public var tasks: [Task] = []
     public var total = 0
     public var completed = 0
+    public var paletteID: String?
     public var service: String?
     public var locked = false
 
@@ -22,6 +23,7 @@ public struct WidgetSnapshot: Sendable {
 
     public init(state: CalendarState, day: Date, now: Date, showServices: Bool = true) {
         self.day = day
+        paletteID = state.settings["palette"]?.string
         let appointments = state.tasks(on: CalendarClock.day(day))
         total = appointments.count
         completed = appointments.filter(\.done).count

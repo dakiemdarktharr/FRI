@@ -4,6 +4,7 @@ import FRIDesign
 import SwiftUI
 
 struct FRIFirstPlanWelcome: View {
+    @Environment(\.friPalette) private var palette
     let openEditor: (Appointment?) -> Void
     let explore: () -> Void
     @State private var preview: Appointment?
@@ -33,7 +34,7 @@ struct FRIFirstPlanWelcome: View {
                     .accessibilityIdentifier("fri.welcome.skip")
             }
         }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .controlSize(.large).background(FRIColors.cloud).foregroundStyle(FRIColors.ink).tint(FRIColors.accent)
+            .controlSize(.large).background(palette.cloud).foregroundStyle(palette.ink).tint(palette.accent)
     }
 
     private func parse() {
@@ -54,6 +55,7 @@ struct FRIFirstPlanWelcome: View {
 }
 
 struct FRIUsageGuide: View {
+    @Environment(\.friPalette) private var palette
     static let completionKey = "fri.usageGuideCompleted"
     static var defaults: UserDefaults {
         #if DEBUG
@@ -108,7 +110,7 @@ struct FRIUsageGuide: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Image(systemName: chapter.icon)
-                        .font(.system(size: 32)).foregroundStyle(FRIColors.accent).accessibilityHidden(true)
+                        .font(.system(size: 32)).foregroundStyle(palette.accent).accessibilityHidden(true)
                     Text(chapter.title).friFont(.title, weight: .bold)
                         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("fri.guide.title")
                     ForEach(chapter.steps.indices, id: \.self) { index in
@@ -135,7 +137,7 @@ struct FRIUsageGuide: View {
             }.id(page)
         }
         .frame(minWidth: 450, minHeight: 400)
-        .background(FRIColors.cloud).foregroundStyle(FRIColors.ink).tint(FRIColors.accent)
+        .background(palette.cloud).foregroundStyle(palette.ink).tint(palette.accent)
     }
 }
 #endif

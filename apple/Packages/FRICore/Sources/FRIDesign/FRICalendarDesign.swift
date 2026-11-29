@@ -52,15 +52,16 @@ public struct FRIMosaic: Layout {
 }
 
 public struct FRISurface: ViewModifier {
+    @Environment(\.friPalette) private var palette
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     public let glass: Bool
     public let radius: CGFloat
-    public let fill: Color
-    public let text: Color
+    public let fill: Color?
+    public let text: Color?
     public let border: Color?
 
-    public init(glass: Bool, radius: CGFloat = 22, fill: Color = FRIColors.surface, text: Color = FRIColors.ink, border: Color? = nil) {
+    public init(glass: Bool, radius: CGFloat = 22, fill: Color? = nil, text: Color? = nil, border: Color? = nil) {
         self.glass = glass
         self.radius = radius
         self.fill = fill
@@ -71,9 +72,9 @@ public struct FRISurface: ViewModifier {
     public func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius)
         content
-            .foregroundStyle(text)
-            .background(fill, in: shape)
-            .overlay(shape.strokeBorder(contrast == .increased ? FRIColors.muted : (border ?? FRIColors.line)))
+            .foregroundStyle(text ?? palette.ink)
+            .background(fill ?? palette.surface, in: shape)
+            .overlay(shape.strokeBorder(contrast == .increased ? palette.muted : (border ?? palette.line)))
             .shadow(color: .black.opacity(glass && !reduceTransparency ? 0.07 : 0), radius: 10, y: 3)
     }
 }

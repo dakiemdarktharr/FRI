@@ -22,5 +22,7 @@
 <true/>
 <key>com.apple.security.temporary-exception.apple-events</key>
 <array><string>com.google.Chrome</string><string>com.apple.Safari</string></array>
+<key>com.apple.security.network.server</key>
+<true/>
 </dict>
 </plist>

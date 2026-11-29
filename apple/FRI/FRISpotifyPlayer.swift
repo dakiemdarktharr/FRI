@@ -168,6 +168,7 @@ extension FRISpotifyPlayer: NSWindowDelegate {
 #endif
 
 struct FRISpotifyPlayerView: View {
+    @Environment(\.friPalette) private var palette
     let player: FRISpotifyPlayer
     let onClose: () -> Void
     let onDisconnect: () -> Void
@@ -203,9 +204,9 @@ struct FRISpotifyPlayerView: View {
             }
             .padding(16)
         }
-        .background(FRIColors.cloud)
-        .foregroundStyle(FRIColors.ink)
-        .tint(FRIColors.accent)
+        .background(palette.cloud)
+        .foregroundStyle(palette.ink)
+        .tint(palette.accent)
         .preferredColorScheme(.dark)
         #if os(macOS)
         .frame(minWidth: 328, minHeight: 408)

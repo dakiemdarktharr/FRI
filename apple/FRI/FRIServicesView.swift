@@ -127,21 +127,16 @@ struct FRIServicesView: View {
                     }
                 }
                 if service == nil || service == .spotify {
-                    Section("Spotify") {
-                        Text("Spotify receives your IP address and playback activity when you open the player. FRI sends no calendar details. Full playback depends on your Spotify account.")
-                            .friFont(.caption).foregroundStyle(.secondary)
-                        serviceField("Spotify link") {
-                            TextField("Spotify link", text: $spotify)
-                                .focused($spotifyFocused)
-                                .accessibilityIdentifier("fri.services.spotify.url")
-                                .onSubmit { openSpotify() }
-                        }
-                        Button("Open player") { openSpotify() }
-                            .accessibilityIdentifier("fri.services.spotify.open")
-                        if let spotifyMessage { Text(spotifyMessage).foregroundStyle(.secondary) }
-                        if calendar.state.settings["spotifyUrl"] != nil {
-                            Button("Disconnect Spotify", role: .destructive) { disconnectSpotify() }
-                        }
+                    #if os(macOS)
+                    FRISpotifyConnectSection(account: calendar.spotifyAccount, isForeground: calendar.appInForeground,
+                                             isSynthetic: calendar.synthetic)
+                    #endif
+                    Section {
+                        #if os(macOS)
+                        DisclosureGroup("Play from a Spotify link") { spotifyLinkFields }
+                        #else
+                        spotifyLinkFields
+                        #endif
                     }
                 }
                 if service == nil || service == .health {
@@ -228,6 +223,25 @@ struct FRIServicesView: View {
         }) {
             activityMessage = "Saved \(steps.formatted()) steps."
         } else { activityMessage = calendar.message }
+    }
+
+    private var spotifyLinkFields: some View {
+        Group {
+            Text("Spotify receives your IP address and playback activity when you open the player. FRI sends no calendar details. Full playback depends on your Spotify account.")
+                .friFont(.caption).foregroundStyle(.secondary)
+            serviceField("Spotify link") {
+                TextField("Spotify link", text: $spotify)
+                    .focused($spotifyFocused)
+                    .accessibilityIdentifier("fri.services.spotify.url")
+                    .onSubmit { openSpotify() }
+            }
+            Button("Open player") { openSpotify() }
+                .accessibilityIdentifier("fri.services.spotify.open")
+            if let spotifyMessage { Text(spotifyMessage).foregroundStyle(.secondary) }
+            if calendar.state.settings["spotifyUrl"] != nil {
+                Button("Disconnect Spotify", role: .destructive) { disconnectSpotify() }
+            }
+        }
     }
 
     private func openSpotify() {

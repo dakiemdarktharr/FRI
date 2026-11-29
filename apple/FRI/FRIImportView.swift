@@ -98,11 +98,13 @@ private enum FRIImportReader {
 }
 
 struct FRIImportView: View {
+    @Environment(\.friPalette) private var palette
     let calendar: FRICalendarSession
     @State private var text = ""
     @State private var link = ""
     @State private var pickFiles = false
     @State private var pickFolder = false
+    @State private var selectedFileNames: [String] = []
     @State private var feedback = ""
     @State private var selectedRow: String?
     @State private var website: SourceWebsite?
@@ -135,7 +137,7 @@ struct FRIImportView: View {
                                 VStack(alignment: .leading) {
                                     Text(row["title"]?.string ?? "Untitled plan")
                                     Text(row.holdReason ?? (row["date"]?.string).nonempty ?? (row["dueDate"]?.string).nonempty ?? "Review details")
-                                        .friFont(.caption).foregroundStyle(FRIColors.muted)
+                                        .friFont(.caption).foregroundStyle(palette.muted)
                                 }
                             }
                             if selectedRow == row.sourceKey {
@@ -213,6 +215,11 @@ struct FRIImportView: View {
                                 guard case .success(let url) = result else { return }
                                 readFiles([url], folder: true)
                             }
+                        if !selectedFileNames.isEmpty {
+                            LabeledContent("Selected files", value: selectedFileNames.formatted(.list(type: .and)))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("fri.import.selectedFiles")
+                        }
                         TextField("Public HTTPS calendar link", text: $link).accessibilityIdentifier("fri.import.link")
                         Button("Read link") {
                             let value = link.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -323,6 +330,8 @@ struct FRIImportView: View {
     }
 
     private func readFiles(_ urls: [URL], folder: Bool) {
+        selectedFileNames = urls.prefix(10).map(\.lastPathComponent)
+        if urls.count > 10 { selectedFileNames.append("+\(urls.count - 10) more") }
         guard let first = urls.first else { return }
         read(label: urls.count == 1 ? first.lastPathComponent : "\(first.lastPathComponent) + \(urls.count - 1)") {
             let scoped = folder && first.startAccessingSecurityScopedResource()

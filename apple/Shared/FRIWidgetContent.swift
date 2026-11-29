@@ -7,9 +7,10 @@ import WidgetKit
 struct FRIWidgetContent<Completion: View>: View {
     let snapshot: WidgetSnapshot
     let family: WidgetFamily
-    var tint = FRIColors.accent
+    var tint: Color?
     var secondaryColor: Color = .secondary
     @ViewBuilder let completion: () -> Completion
+    @Environment(\.friPalette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var expanded: Bool { family == .systemLarge || family == .systemExtraLarge }
@@ -54,7 +55,7 @@ struct FRIWidgetContent<Completion: View>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .tint(tint)
+        .tint(tint ?? palette.accent)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fri.widget.content")
     }

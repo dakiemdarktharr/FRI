@@ -116,6 +116,13 @@ final class FRIDesktopWidgetManager: NSObject, NSWindowDelegate {
                 calendar.select(configuration.day ?? CalendarClock.day())
                 calendar.revealCalendar?()
                 NSApp.activate(ignoringOtherApps: true)
+            },
+            showSpotify: { [weak calendar] in
+                guard let calendar, calendar.panel == nil, calendar.appointment == nil else {
+                    calendar?.revealCalendar?()
+                    return
+                }
+                calendar.showService(.spotify)
             }
         ))
     }
@@ -177,6 +184,9 @@ private struct FRIDesktopWidgetView: View {
     let followToday: () -> Void
     let useSelection: () -> Void
     let showCalendar: () -> Void
+    let showSpotify: () -> Void
+
+    private var palette: FRIPalette { .selected(calendar.state.settings["palette"]?.string) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -205,44 +215,54 @@ private struct FRIDesktopWidgetView: View {
                     Button("Follow today", action: followToday)
                     Button("Use selected calendar day", action: useSelection)
                     Button("Open calendar", action: showCalendar)
+                    Button("Spotify", systemImage: "music.note", action: showSpotify)
                 } label: { Image(systemName: "ellipsis") }
-                .menuStyle(.borderlessButton).tint(FRIColors.muted).frame(width: 26).accessibilityLabel("Widget options")
+                .menuStyle(.borderlessButton).tint(palette.muted).frame(width: 26).accessibilityLabel("Widget options")
                 Button("Close widget", systemImage: "xmark", action: close)
                     .labelStyle(.iconOnly).buttonStyle(.plain).frame(width: 32, height: 32)
             }
             .frame(height: 32)
-            .foregroundStyle(FRIColors.muted)
+            .foregroundStyle(palette.muted)
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 GeometryReader { geometry in
                     let selected = day.flatMap { CalendarClock.date($0) } ?? context.date
                     let snapshot = calendar.ready ? WidgetSnapshot(state: calendar.state, day: selected, now: context.date) : WidgetSnapshot(day: selected, locked: true)
-                    FRIWidgetContent(snapshot: snapshot,
-                                     family: geometry.size.height >= 290 ? .systemLarge : (geometry.size.width >= 280 ? .systemMedium : .systemSmall), tint: FRIColors.accent, secondaryColor: FRIColors.muted) {
-                        if let next = snapshot.tasks.first, let item = calendar.state.tasks.first(where: { $0.id == next.id }) {
-                            Button { calendar.setDoneWithoutOpening(item) } label: {
-                                Image(systemName: "checkmark.circle.fill").friFont(.title2)
-                            }.buttonStyle(.plain).accessibilityLabel("Complete \(next.title)")
+                    VStack(alignment: .leading, spacing: 6) {
+                        FRIWidgetContent(snapshot: snapshot,
+                                         family: geometry.size.height >= 290 ? .systemLarge : (geometry.size.width >= 280 ? .systemMedium : .systemSmall), tint: palette.accent, secondaryColor: palette.muted) {
+                            if let next = snapshot.tasks.first, let item = calendar.state.tasks.first(where: { $0.id == next.id }) {
+                                Button { calendar.setDoneWithoutOpening(item) } label: {
+                                    Image(systemName: "checkmark.circle.fill").friFont(.title2)
+                                }.buttonStyle(.plain).accessibilityLabel("Complete \(next.title)")
+                            }
+                        }
+                        if geometry.size.height >= 290 {
+                            Button("Spotify", systemImage: "music.note", action: showSpotify)
+                                .buttonStyle(.bordered).friFont(.caption)
+                                .accessibilityIdentifier("fri.desktopWidget.spotify")
                         }
                     }
-                    .foregroundStyle(FRIColors.ink).tint(FRIColors.accent)
+                    .foregroundStyle(palette.ink).tint(palette.accent)
                     .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(FRIColors.control, in: RoundedRectangle(cornerRadius: 18))
+                    .background(palette.control, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("fri.desktopWidget.content")
                 }
             }
             .padding(.horizontal, 12).padding(.bottom, 12)
         }
-        .background(FRIColors.surface, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(FRIColors.line))
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(palette.line))
         .overlay(alignment: .bottomTrailing) {
             FRIPanelResizeRegion().frame(width: 24, height: 24)
-                .overlay { Image(systemName: "arrow.down.right").friFont(.caption2).foregroundStyle(FRIColors.muted).allowsHitTesting(false) }
+                .overlay { Image(systemName: "arrow.down.right").friFont(.caption2).foregroundStyle(palette.muted).allowsHitTesting(false) }
                 .help("Drag or use the arrow keys to resize the widget")
                 .accessibilityLabel("Resize widget").accessibilityIdentifier("fri.desktopWidget.resize")
                 .modifier(WidgetArrowControl(change: resizeBy))
         }
         .environment(\.dynamicTypeSize, calendar.state.settings["large"]?.bool == true ? .xxxLarge : .large)
         .environment(\.colorScheme, calendar.state.settings["theme"]?.string == "dark" ? .dark : .light)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fri.desktopWidget")
     }
 }

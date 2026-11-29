@@ -3,6 +3,7 @@ import FRIDesign
 import SwiftUI
 
 struct FRICalendarGridView: View {
+    @Environment(\.friPalette) private var palette
     let mode: FRICalendarSession.CalendarView
     @Binding var cursor: Date
     let tasks: [Appointment]
@@ -44,7 +45,7 @@ struct FRICalendarGridView: View {
         Button { move(direction) } label: {
             Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .background(FRIColors.control, in: RoundedRectangle(cornerRadius: 12))
+            .background(palette.control, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityLabel("\(direction < 0 ? "Previous" : "Next") \(mode.rawValue.lowercased())")
             .accessibilityIdentifier(direction < 0 ? "fri.calendar.previous" : "fri.calendar.next")
     }
@@ -72,7 +73,7 @@ struct FRICalendarGridView: View {
                                     }
                                 }
                             }
-                            if items.isEmpty { Text("No plans").friFont(.caption).foregroundStyle(FRIColors.muted) }
+                            if items.isEmpty { Text("No plans").friFont(.caption).foregroundStyle(palette.muted) }
                         }.padding(12).frame(width: 115, alignment: .topLeading)
                             .modifier(FRISurface(glass: false, radius: 12))
                     }
@@ -115,9 +116,9 @@ struct FRICalendarGridView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .frame(minHeight: 44).aspectRatio(1, contentMode: .fit)
-                        .foregroundStyle(clock.isDateInToday(date) ? FRIColors.onAccent : FRIColors.ink)
-                        .background(clock.isDateInToday(date) ? FRIColors.accent : FRIColors.surface, in: RoundedRectangle(cornerRadius: 15))
-                        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(FRIColors.line))
+                        .foregroundStyle(clock.isDateInToday(date) ? palette.onAccent : palette.ink)
+                        .background(clock.isDateInToday(date) ? palette.accent : palette.surface, in: RoundedRectangle(cornerRadius: 15))
+                        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(palette.line))
                     }
                     .buttonStyle(.plain)
                     #if os(macOS)
@@ -177,9 +178,9 @@ struct FRICalendarGridView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(15).aspectRatio(1, contentMode: .fit).frame(minHeight: minimumMonthWidth)
-                        .foregroundStyle(FRIColors.ink)
-                        .background(FRIColors.surface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(FRIColors.surface.opacity(0.18)))
+                        .foregroundStyle(palette.ink)
+                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(palette.surface.opacity(0.18)))
                     }.buttonStyle(.plain)
                         .accessibilityLabel("\(month.formatted(.dateTime.month(.wide).year())), \(count) appointments")
                         .accessibilityIdentifier("fri.calendar.month.\(CalendarClock.day(month).prefix(7))")
@@ -195,7 +196,7 @@ struct FRICalendarGridView: View {
                 if let date = clock.date(byAdding: .day, value: index, to: start) {
                     Text(date, format: .dateTime.day()).friFont(.caption2).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                        .background(clock.isDateInToday(date) ? FRIColors.accent : .clear, in: RoundedRectangle(cornerRadius: 3))
+                        .background(clock.isDateInToday(date) ? palette.accent : .clear, in: RoundedRectangle(cornerRadius: 3))
                         .opacity(clock.isDate(date, equalTo: month, toGranularity: .month) ? 1 : 0.25)
                 }
             }

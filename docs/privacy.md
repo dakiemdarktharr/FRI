@@ -54,3 +54,5 @@ A source partition is separate for each requested origin, with no preload/Node/F
 ## Prepared sources (0.7)
 
 The inbox, source labels/links, essential answers and bounded extraction-result cache are part of the encrypted local state. PDF/DOCX text is decoded in a worker on the device. Files and folder selections are read only when chosen; no folder watcher is installed. Reading a source does not change appointments. Refresh performs deterministic local validation and planning; it does not call OpenAI. Browser-only preview storage is localStorage and is not OS encrypted.
+
+On native macOS, Spotify sign-in opens the system browser and returns to FRI on a temporary listener bound to `127.0.0.1`. Playback requests use the Spotify Web API while its controls are visible. FRI saves Spotify tokens in the macOS login Keychain and keeps the public Developer Client ID in local preferences. The older playlist-link player remains available through a separate, nonpersistent Spotify web view.

@@ -1,3 +1,4 @@
+import FRIDesign
 import MetalKit
 import SwiftUI
 
@@ -11,6 +12,7 @@ private typealias FRIPlatformViewRepresentable = UIViewRepresentable
 struct FRIGradientView: FRIPlatformViewRepresentable {
     let motion: Bool
     let active: Bool
+    let palette: FRIPalette
 
     func makeCoordinator() -> Renderer { Renderer() }
 
@@ -44,6 +46,13 @@ struct FRIGradientView: FRIPlatformViewRepresentable {
     }
 
     private func update(_ view: MTKView, _ context: Context) {
+        let colors = palette.gradient.map(FRIPalette.rgb)
+        if colors.count == 3 {
+            context.coordinator.colors = colors
+            let background = colors[2]
+            view.clearColor = MTLClearColor(red: Double(background.x), green: Double(background.y), blue: Double(background.z), alpha: 1)
+        }
+        context.coordinator.speed = palette.id == "legacy" ? 1 : 3
         context.coordinator.motion = motion
         view.isPaused = !motion || !active || Renderer.resources == nil
         view.enableSetNeedsDisplay = view.isPaused
@@ -64,6 +73,8 @@ struct FRIGradientView: FRIPlatformViewRepresentable {
     final class Renderer: NSObject, MTKViewDelegate {
         static let resources = Resources()
         private var started = ContinuousClock.now
+        var speed: Float = 1
+        var colors: [SIMD3<Float>] = [.one, .zero, .zero]
         var motion = true {
             didSet {
                 // The desktop remounts ShaderGradient when motion is enabled, restarting its clock.
@@ -80,11 +91,14 @@ struct FRIGradientView: FRIPlatformViewRepresentable {
                   let drawable = view.currentDrawable,
                   let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
             let elapsed = started.duration(to: .now).components
-            let time = motion ? Float(elapsed.seconds) + Float(elapsed.attoseconds) / 1e18 : 6
+            let time = motion ? (Float(elapsed.seconds) + Float(elapsed.attoseconds) / 1e18) * speed : 6
             var parameters = SIMD2<Float>(Float(view.drawableSize.width / view.drawableSize.height), time)
             encoder.setRenderPipelineState(resources.pipeline)
             encoder.setDepthStencilState(resources.depth)
             encoder.setVertexBytes(&parameters, length: MemoryLayout<SIMD2<Float>>.stride, index: 0)
+            colors.withUnsafeBytes { bytes in
+                encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 0)
+            }
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 192 * 6)
             encoder.endEncoding()
             buffer.present(drawable)
@@ -103,7 +117,7 @@ struct FRIGradientView: FRIPlatformViewRepresentable {
             guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
                   let library = device.makeDefaultLibrary(),
                   let vertex = library.makeFunction(name: "friGradientVertex"),
-                  let fragment = library.makeFunction(name: "friGradientFragment") else { return nil }
+                  let fragment = library.makeFunction(name: "friPaletteGradientFragment") else { return nil }
             let descriptor = MTLRenderPipelineDescriptor()
             descriptor.vertexFunction = vertex
             descriptor.fragmentFunction = fragment

@@ -2,6 +2,7 @@ import SwiftUI
 import FRIDesign
 import ImageIO
 struct FRIBackdropArtwork: View {
+    @Environment(\.friPalette) private var palette
     let mode: String
     let image: Data?
     let motion: Bool
@@ -12,11 +13,11 @@ struct FRIBackdropArtwork: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                FRIColors.cloud
+                palette.cloud
                 if mode == "image", let bitmap {
                     artwork(Image(decorative: bitmap, scale: 1), size: proxy.size)
                 } else if mode != "solid" {
-                    FRIGradientView(motion: motion && !reduced, active: scenePhase == .active)
+                    FRIGradientView(motion: motion && !reduced, active: scenePhase == .active, palette: palette)
                         .opacity(0.12)
                         .allowsHitTesting(false)
                 }
@@ -41,6 +42,6 @@ struct FRIBackdropArtwork: View {
     private func artwork(_ image: Image, size: CGSize) -> some View {
         image.resizable().scaledToFill()
             .frame(width: size.width, height: size.height).clipped()
-            .overlay(FRIColors.cloud.opacity(0.55))
+            .overlay(palette.cloud.opacity(0.55))
     }
 }

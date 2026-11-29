@@ -123,14 +123,20 @@ vertex FRIGradientVertex friGradientVertex(uint id [[vertex_id]], constant float
     return result;
 }
 
-fragment float4 friGradientFragment(FRIGradientVertex in [[stage_in]]) {
-    float3 color1 = float3(238, 231, 224) / 255.0;
-    float3 color2 = float3(149, 82, 81) / 255.0;
-    float3 color3 = float3(48, 41, 41) / 255.0;
+static float4 friGradientColor(FRIGradientVertex in, float3 color1, float3 color2, float3 color3) {
     float3 diffuse = mix(mix(color1, color2, smoothstep(-3.0, 3.0, in.local.x)), color3, in.local.z);
     // The reference uses only ambient illumination: brightness*pi * Lambert/pi,
     // with metalness 0.2 and no environment map. Its output is linear/flat.
     float3 lit = clamp(diffuse * (1.05 * 0.8), 0.0, 1.0);
     // Match the independent CSS .sidebar-tint overlay (55% charcoal).
     return float4(mix(lit, color3, 0.55), 1);
+}
+
+fragment float4 friGradientFragment(FRIGradientVertex in [[stage_in]]) {
+    return friGradientColor(in, float3(238, 231, 224) / 255.0,
+                            float3(149, 82, 81) / 255.0, float3(48, 41, 41) / 255.0);
+}
+
+fragment float4 friPaletteGradientFragment(FRIGradientVertex in [[stage_in]], constant float3 *colors [[buffer(0)]]) {
+    return friGradientColor(in, colors[0], colors[1], colors[2]);
 }

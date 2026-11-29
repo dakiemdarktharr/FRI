@@ -1,5 +1,6 @@
 import CryptoKit
 import FRICore
+import FRIDesign
 import SwiftUI
 import UserNotifications
 import WidgetKit
@@ -33,6 +34,7 @@ struct FRIApp: App {
                     welcome
                 }
             }
+            .environment(\.friPalette, FRIPalette.selected(calendar.state.settings["palette"]?.string))
             .frame(minWidth: 540, minHeight: 520)
             .onOpenURL { url in
                 if guideCompleted { openLink(url) } else { deferredURL = url }
@@ -57,23 +59,35 @@ struct FRIApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Group {
-                    Button("New Schedule") { calendar.newDraft(deadline: false) }
-                        .keyboardShortcut("n")
-                    Button("New Deadline") { calendar.newDraft(deadline: true) }
-                        .keyboardShortcut("n", modifiers: [.command, .shift])
-                    Divider()
-                    Button("Thư ký lịch…") { openWindow(id: "meeting-agent") }
-                    Button("Add ready plans") { calendar.refreshSources() }
+                    Menu("New plan") {
+                        Button("New Schedule") { calendar.newDraft(deadline: false) }
+                            .keyboardShortcut("n")
+                        Button("New Deadline") { calendar.newDraft(deadline: true) }
+                            .keyboardShortcut("n", modifiers: [.command, .shift])
+                    }
                     Button("Add a source…") { calendar.show(.importPlans) }
-                    Button("Export Backup…") { calendar.requestFile(.exportBackup) }
-                    Button("Restore Backup…") { calendar.requestFile(.restoreBackup) }
-                    Button("New Desktop Widget") { calendar.addDesktopWidget() }
-                    Button("Show Desktop Widgets") { calendar.showDesktopWidgets() }
-                    Button("Widget Gallery…") { calendar.show(.widget) }
+                    Button("Add ready plans") { calendar.refreshSources() }
+                    Menu("Widgets") {
+                        Button("New Desktop Widget") { calendar.addDesktopWidget() }
+                        Button("Show Desktop Widgets") { calendar.showDesktopWidgets() }
+                        Button("Widget Gallery…") { calendar.show(.widget) }
+                    }
+                    Menu("Calendar backup") {
+                        Button("Export Backup…") { calendar.requestFile(.exportBackup) }
+                        Button("Restore Backup…") { calendar.requestFile(.restoreBackup) }
+                    }
                 }.disabled(!guideCompleted || calendar.panel != nil || calendar.appointment != nil)
             }
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") { calendar.undo() }.keyboardShortcut("z").disabled(!guideCompleted || !calendar.canUndo)
+            }
+            CommandGroup(after: .pasteboard) {
+                Group {
+                    Button("Thư ký lịch…") { openWindow(id: "meeting-agent") }
+                    Button("Find time…") { calendar.show(.planner) }
+                    Button("Compare availability…") { calendar.show(.availability) }
+                    Button("Settings…") { calendar.show(.appearance) }.keyboardShortcut(",")
+                }.disabled(!guideCompleted || calendar.panel != nil || calendar.appointment != nil)
             }
             CommandGroup(after: .sidebar) {
                 Group {
@@ -84,7 +98,6 @@ struct FRIApp: App {
                     Button("Search appointments…") { calendar.show(.search) }.keyboardShortcut("k")
                     Button("Toggle sidebar") { calendar.sidebarToggle.toggle() }.keyboardShortcut("b")
                     Button("Keyboard shortcuts") { calendar.shortcutHelp = true }
-                    Button("Settings…") { calendar.show(.appearance) }.keyboardShortcut(",")
                 }.disabled(!guideCompleted || calendar.panel != nil || calendar.appointment != nil)
             }
         }
@@ -188,6 +201,7 @@ final class FRICalendarSession {
     @ObservationIgnored private var weatherUpdatesEnabled = false
     #if os(macOS)
     @ObservationIgnored var revealCalendar: (() -> Void)?
+    @ObservationIgnored let spotifyAccount = FRISpotifyConnect()
     @ObservationIgnored private var desktopWidgets: FRIDesktopWidgetManager?
     func addDesktopWidget() {
         guard ready else { return }

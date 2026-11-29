@@ -1,34 +1,77 @@
 import SwiftUI
 
-/// Semantic colors shared by the calendar and its widgets (desktop preview/brand.css).
-public enum FRIColors {
-    public static let cloud = pair(0xF4F7FA, 0x14181F)
-    public static let ink = pair(0x172B3A, 0xF2F4F8)
-    public static let accent = pair(0x087F8C, 0x75D8CC)
-    public static let onAccent = pair(0xFFFFFF, 0x14181F)
-    public static let surface = pair(0xFFFFFF, 0x222833)
-    public static let control = pair(0xEAF0F4, 0x2C3441)
-    public static let muted = pair(0x586D7C, 0xB3BECE)
-    public static let line = pair(0xDBE4EB, 0x465368)
-    public static let tint = pair(0xE0F2F2, 0x203D3B)
+/// Semantic colors shared by the calendar and its widgets.
+public struct FRIPalette: Decodable, Sendable, Identifiable {
+    struct Tokens: Decodable, Sendable {
+        let bg, paper, ink, muted, line, control, accent, onAccent, tint, alt: String
+    }
 
-    public static let controlEdge = pair(0x7B8B98, 0x7D8BA1)
+    struct Catalog: Decodable {
+        let palettes: [FRIPalette]
+    }
 
-    private static func pair(_ light: Int, _ dark: Int) -> Color {
-        func components(_ hex: Int) -> (CGFloat, CGFloat, CGFloat) {
-            (CGFloat((hex >> 16) & 255) / 255, CGFloat((hex >> 8) & 255) / 255, CGFloat(hex & 255) / 255)
-        }
-        let day = components(light), night = components(dark)
+    public let id: String
+    public let name: String
+    public let gradient: [String]
+    let light: Tokens
+    let dark: Tokens
+
+    public static let all: [Self] = {
+        guard let url = Bundle.module.url(forResource: "fri-palettes", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? JSONDecoder().decode(Catalog.self, from: data) else { return [] }
+        return catalog.palettes
+    }()
+
+    public static func selected(_ id: String?) -> Self {
+        all.first { $0.id == id } ?? all.first { $0.id == "aqua" } ?? legacy
+    }
+
+    static let legacy = Self(id: "legacy", name: "Cloud", gradient: ["#EEE7E0", "#955251", "#302929"],
+        light: .init(bg: "#F4F7FA", paper: "#FFFFFF", ink: "#172B3A", muted: "#586D7C", line: "#DBE4EB",
+                     control: "#7B8B98", accent: "#087F8C", onAccent: "#FFFFFF", tint: "#E0F2F2", alt: "#EAF0F4"),
+        dark: .init(bg: "#14181F", paper: "#222833", ink: "#F2F4F8", muted: "#B3BECE", line: "#465368",
+                    control: "#7D8BA1", accent: "#75D8CC", onAccent: "#14181F", tint: "#203D3B", alt: "#2C3441"))
+
+    public var cloud: Color { color(\.bg) }
+    public var ink: Color { color(\.ink) }
+    public var accent: Color { color(\.accent) }
+    public var onAccent: Color { color(\.onAccent) }
+    public var surface: Color { color(\.paper) }
+    public var control: Color { color(\.alt) }
+    public var muted: Color { color(\.muted) }
+    public var line: Color { color(\.line) }
+    public var tint: Color { color(\.tint) }
+    public var controlEdge: Color { color(\.control) }
+
+    public static func rgb(_ hex: String) -> SIMD3<Float> {
+        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        return SIMD3(Float((value >> 16) & 255), Float((value >> 8) & 255), Float(value & 255)) / 255
+    }
+
+    private func color(_ role: KeyPath<Tokens, String>) -> Color {
+        let day = Self.rgb(light[keyPath: role]), night = Self.rgb(dark[keyPath: role])
         #if os(macOS)
         return Color(nsColor: NSColor(name: nil) { appearance in
             let rgb = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? night : day
-            return NSColor(srgbRed: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
+            return NSColor(srgbRed: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: 1)
         })
         #else
         return Color(uiColor: UIColor { traits in
             let rgb = traits.userInterfaceStyle == .dark ? night : day
-            return UIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
+            return UIColor(red: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: 1)
         })
         #endif
+    }
+}
+
+private struct FRIPaletteKey: EnvironmentKey {
+    static let defaultValue = FRIPalette.legacy
+}
+
+extension EnvironmentValues {
+    public var friPalette: FRIPalette {
+        get { self[FRIPaletteKey.self] }
+        set { self[FRIPaletteKey.self] = newValue }
     }
 }

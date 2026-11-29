@@ -6,8 +6,8 @@ import XCTest
 
 @MainActor
 final class FRIMeetingAgentTests: XCTestCase {
-    func testBuild7FixtureSurvivesUpgrade() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["FRI_UPGRADE_PROFILE"] != nil, "Requires an existing isolated profile written by native build 7")
+    func testPreviousBuildFixtureSurvivesUpgrade() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["FRI_UPGRADE_PROFILE"] != nil, "Requires an existing isolated profile written by a previous native build")
         let profile = try XCTUnwrap(ProcessInfo.processInfo.environment["FRI_UPGRADE_PROFILE"].flatMap(UUID.init(uuidString:)))
         let originalID = ProcessInfo.processInfo.environment["FRI_TEST_STORE_ID"]
         let originalPreview = ProcessInfo.processInfo.environment["FRI_SYNTHETIC_PREVIEW"]

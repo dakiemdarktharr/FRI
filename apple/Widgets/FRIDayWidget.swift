@@ -1,5 +1,6 @@
 import AppIntents
 import FRICore
+import FRIDesign
 import SwiftUI
 import WidgetKit
 
@@ -57,6 +58,9 @@ struct FRIDayWidgetView: View {
     let entry: FRIDayEntry
 
     var body: some View {
+        #if os(macOS)
+        let palette = FRIPalette.selected(entry.snapshot.paletteID)
+        #endif
         FRIWidgetContent(snapshot: entry.snapshot, family: family) {
             if let next = entry.snapshot.tasks.first {
                 Button(intent: FRICompleteTaskIntent(taskID: next.id)) {
@@ -70,7 +74,13 @@ struct FRIDayWidgetView: View {
             }
         }
         .widgetURL(URL(string: "fri://day/\(CalendarClock.day(entry.snapshot.day))"))
+        #if os(macOS)
+        .environment(\.friPalette, palette)
+        .foregroundStyle(palette.ink)
+        .containerBackground(palette.surface, for: .widget)
+        #else
         .containerBackground(.background, for: .widget)
+        #endif
     }
 }
 

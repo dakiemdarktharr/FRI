@@ -127,6 +127,7 @@ struct FRIMacTimeField: View {
 }
 
 private struct FRIMacTimePicker: View {
+    @Environment(\.friPalette) private var palette
     let confirm: (String) -> Void
     @State private var values: [Int]
     @FocusState private var focus: Int?
@@ -153,7 +154,7 @@ private struct FRIMacTimePicker: View {
             Button(action: apply) { Text("Confirm").frame(maxWidth: .infinity, minHeight: 36) }
                 .keyboardShortcut(.defaultAction).controlSize(.large).buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("fri.time.confirm")
-        }.padding(24).frame(width: 390).background(FRIColors.surface)
+        }.padding(24).frame(width: 390).background(palette.surface)
             .onAppear { focus = 0 }
     }
 
@@ -187,7 +188,7 @@ private struct FRIMacTimePicker: View {
             .scrollPosition(id: selection, anchor: .center)
             .scrollIndicators(.hidden)
             .frame(height: 176)
-            .background { RoundedRectangle(cornerRadius: 8).fill(FRIColors.tint).frame(height: 44) }
+            .background { RoundedRectangle(cornerRadius: 8).fill(palette.tint).frame(height: 44) }
             .focusable().focused($focus, equals: i)
             .accessibilityLabel(labels[i]).accessibilityValue(display(values[i], i))
             .accessibilityAdjustableAction { direction in step(i, direction == .increment ? 1 : -1) }

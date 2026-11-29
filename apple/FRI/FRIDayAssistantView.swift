@@ -16,6 +16,7 @@ struct FRIDayMessage: Identifiable, Sendable {
 
 /// Desktop 0.5's local conversation; no remote AI or account is involved.
 struct FRIDayAssistantView: View {
+    @Environment(\.friPalette) private var palette
     let calendar: FRICalendarSession
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var message = ""
@@ -52,7 +53,7 @@ struct FRIDayAssistantView: View {
                                 .onSubmit(send).accessibilityIdentifier("fri.day.message")
                             Button(action: send) {
                                 Image(systemName: "arrow.up").frame(width: 46, height: 46)
-                                    .background(FRIColors.accent, in: RoundedRectangle(cornerRadius: 14))
+                                    .background(palette.accent, in: RoundedRectangle(cornerRadius: 14))
                             }.buttonStyle(.plain).accessibilityLabel("Send")
                                 .accessibilityIdentifier("fri.day.send")
                                 .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -86,8 +87,8 @@ struct FRIDayAssistantView: View {
                     Text(item.text).textSelection(.enabled)
                         .padding(.horizontal, 16).padding(.vertical, 14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(item.fromUser ? FRIColors.onAccent : FRIColors.ink)
-                        .background(item.fromUser ? FRIColors.accent : FRIColors.control,
+                        .foregroundStyle(item.fromUser ? palette.onAccent : palette.ink)
+                        .background(item.fromUser ? palette.accent : palette.control,
                                     in: UnevenRoundedRectangle(topLeadingRadius: 18,
                                         bottomLeadingRadius: item.fromUser ? 18 : 4,
                                         bottomTrailingRadius: item.fromUser ? 4 : 18,
@@ -97,7 +98,7 @@ struct FRIDayAssistantView: View {
             }
             if let draftTitle {
                 Button("Create this appointment") { createDraft(draftTitle) }
-                    .buttonStyle(.borderedProminent).tint(FRIColors.accent).foregroundStyle(FRIColors.onAccent)
+                    .buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
                     .accessibilityIdentifier("fri.day.create")
             }
             Color.clear.frame(height: 1).id("conversation-end")
@@ -150,14 +151,15 @@ struct FRIDayAssistantView: View {
 }
 
 private struct FRIDayChipStyle: ButtonStyle {
+    @Environment(\.friPalette) private var palette
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .foregroundStyle(FRIColors.ink)
-            .background(FRIColors.control.opacity(configuration.isPressed ? 0.7 : 1),
+            .foregroundStyle(palette.ink)
+            .background(palette.control.opacity(configuration.isPressed ? 0.7 : 1),
                         in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FRIColors.surface.opacity(0.16)))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.surface.opacity(0.16)))
             .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }

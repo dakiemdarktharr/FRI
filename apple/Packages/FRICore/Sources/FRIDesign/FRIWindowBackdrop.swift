@@ -4,6 +4,7 @@ import AppKit
 #endif
 
 public struct FRIWindowBackdrop: View {
+    @Environment(\.friPalette) private var palette
     let enabled: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduce
     @Environment(\.colorSchemeContrast) private var contrast
@@ -15,11 +16,11 @@ public struct FRIWindowBackdrop: View {
         ZStack {
             if enabled && !reduce && contrast != .increased {
                 FRIMacMaterial(enabled: true)
-                FRIColors.cloud.opacity(0.76)
-            } else { FRIColors.cloud }
+                palette.cloud.opacity(0.76)
+            } else { palette.cloud }
         }
         #else
-        Rectangle().fill(FRIColors.cloud)
+        Rectangle().fill(palette.cloud)
         #endif
     }
 }

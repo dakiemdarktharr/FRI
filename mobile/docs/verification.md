@@ -1,3 +1,9 @@
+# Android 0.5.0 palette / Spotify verification
+
+2026-11-29. TypeScript and lint passed. ARM64 release build and Kotlin unit checks are recorded in [the release receipt](../../docs/palette-spotify-release.md). This update adds canonical palette tokens to React Native and Compose/Glance, per-user Spotify Client ID, PKCE and Keystore credentials, album art and playback-device controls. No Android device was connected for this pass; new native UI, launcher behavior and real Spotify sign-in remain device-verification gates. Historical emulator results below do not verify 0.5.0. APKs retain the local alpha signing key, not a Play Store signing claim.
+
+## Previous releases
+
 # Android verification · 0.4.0 local alpha
 
 2026-11-27. See [first-plan release receipt](../../docs/first-plan-release.md). Existing app data and widget ID 4 survived installation over 0.3.0. New sample and actual Android text Share were reviewed, supplied a duration and saved through the production editor. Release APK on the API 35 Pixel Launcher was used for widget pin, drag, resize and completion checks; ARM64 is build-only. Final launcher evidence distinguishes All-calendars completion from a Work-only empty day; removing new instance 6 retained existing instance 4.

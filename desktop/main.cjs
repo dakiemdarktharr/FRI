@@ -35,7 +35,7 @@ function trusted(event) {
 }
 const permittedLinks = new Set(['https://calendar.google.com/', 'https://open.spotify.com/', 'https://github.com/dakiemdarktharr/FRI', 'https://github.com/dakiemdarktharr/FRI/releases/latest']);
 function openExternal(url) {
-  if (typeof url !== 'string' || !permittedLinks.has(new URL(url).href)) throw new Error('External destination is not allowed');
+  if (typeof url !== 'string' || (!permittedLinks.has(new URL(url).href)&&!(new URL(url).protocol==='https:'&&new URL(url).hostname==='open.spotify.com'&&/^\/(track|album|episode)\/[A-Za-z0-9]+$/.test(new URL(url).pathname)))) throw new Error('External destination is not allowed');
   return shell.openExternal(url);
 }
 function emitState() { if(win&&!win.isDestroyed())win.webContents.send('fri:window-state',{maximized:win.isMaximized(),focused:win.isFocused()}); }
@@ -62,8 +62,8 @@ function nativeMenu(){
   const item=(label,command,accelerator)=>({label,accelerator,click:()=>send(command)});
   const template=[
     ...(isMac?[{label:'FRI',submenu:[item('About FRI','about'),{type:'separator'},item('Settings…','settings','Cmd+,'),{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]}]:[]),
-    {label:'File',submenu:[item('Add a source','intake'),item('Refresh prepared sources','refresh'),item('Find time for a task','focus'),item('Find time together','together'),{type:'separator'},item('Create FRI widget on desktop','desktop-widget'),{type:'separator'},item('New deadline','deadline'),item('New schedule','schedule','CommandOrControl+N'),{type:'separator'},item('Export calendar backup…','export'),item('Restore calendar backup…','import'),{type:'separator'},{role:'close'}]},
-    {label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'},{type:'separator'},item('Search appointments','search','CommandOrControl+F'),item('Edit appointments','manage')]},
+    {label:'File',submenu:[{label:'New plan',submenu:[item('Schedule','schedule','CommandOrControl+N'),item('One-time deadline','deadline')]},item('Add a source','intake'),item('Add ready plans','refresh'),item('Create FRI widget on desktop','desktop-widget'),{label:'Calendar backup',submenu:[item('Export calendar backup…','export'),item('Restore calendar backup…','import')]},{type:'separator'},{role:'close'}]},
+    {label:'Edit',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'},{type:'separator'},item('Search appointments','search','CommandOrControl+F'),item('Edit appointments','manage'),{label:'Planning tools',submenu:[item('Find time for a task','focus'),item('Calendar insights','insights'),item('Find time together','together')]},item('Settings','settings','CommandOrControl+,')]},
     {label:'View',submenu:[item('Toggle sidebar','sidebar','CommandOrControl+B'),item('My feed','day'),item('Week','week'),item('Month','month'),item('Year','year'),{type:'separator'},{role:'togglefullscreen'}]},
     {label:'Help',submenu:[item('Keyboard shortcuts','shortcuts'),{label:'Check for updates…',click:()=>send('updates')},item('About FRI','about')]}
   ];
@@ -100,12 +100,12 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     const csp=JSON.parse(fs.readFileSync(path.join(uiPath,'csp.json'),'utf8'));
     protocol.handle('app',request=>{
       const widgetFiles={'app://fri/widget.html':'widget.html','app://fri/widget-select.html':'widget-select.html'};
-      if(widgetFiles[request.url]){const html=fs.readFileSync(path.join(__dirname,widgetFiles[request.url]),'utf8').replace(/\r\n?/g,'\n').replace('<link rel="stylesheet" href="widget.css">',()=>'<style>'+fs.readFileSync(path.join(__dirname,'ui/typography-embedded.css'),'utf8')+fs.readFileSync(path.join(__dirname,'widget.css'),'utf8')+`body,button{font-family:BeVietnamPro,sans-serif}`+'</style>');const hash=require('node:crypto').createHash('sha256').update(html.match(/<script>([\s\S]*?)<\/script>/)[1]).digest('base64');return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'sha256-"+hash+"'; style-src 'unsafe-inline'; font-src data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}})}
+      if(widgetFiles[request.url]){const html=fs.readFileSync(path.join(__dirname,widgetFiles[request.url]),'utf8').replace(/\r\n?/g,'\n').replace('__SPOTIFY_LOGO__',()=>JSON.stringify(fs.readFileSync(path.join(__dirname,'ui/spotify-logo.svg'),'utf8'))).replace('<script>',()=>'<script>'+fs.readFileSync(path.join(__dirname,'ui/palettes.js'),'utf8').replace(/\r\n?/g,'\n')+'\n').replace('<link rel="stylesheet" href="widget.css">',()=>'<style>'+fs.readFileSync(path.join(__dirname,'ui/typography-embedded.css'),'utf8')+fs.readFileSync(path.join(__dirname,'widget.css'),'utf8')+`body,button{font-family:BeVietnamPro,sans-serif}`+'</style>');const hash=require('node:crypto').createHash('sha256').update(html.match(/<script>([\s\S]*?)<\/script>/)[1]).digest('base64');return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'sha256-"+hash+"'; style-src 'unsafe-inline'; font-src data:; img-src https://i.scdn.co https://*.spotifycdn.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}})}
       if(request.url!==startURL)return new Response('Not found',{status:404});
       return new Response(fs.readFileSync(path.join(uiPath,'index.html')),{headers:{'content-type':'text/html; charset=utf-8','Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff'}});
     });
     // No renderer networking is needed for local calendar functionality.
-    session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_details,callback)=>callback({cancel:true}));
+    session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,callback)=>{const u=new URL(details.url);callback({cancel:!(details.resourceType==='image'&&u.protocol==='https:'&&(u.hostname==='i.scdn.co'||u.hostname.endsWith('.spotifycdn.com')))})});
     session.defaultSession.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false));
     session.defaultSession.setPermissionCheckHandler(()=>false);
     ipcMain.handle('fri:window',(e,action)=>{trusted(e);windowAction(action)});
@@ -123,7 +123,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     ipcMain.handle('fri:save-state',async(e,base,next)=>{trusted(e);const result=await store.commit(base,next);changed();return result});
     ipcMain.handle('fri:widget',e=>{trusted(e);return widgets.select()});
     ipcMain.handle('fri:service',async(e,action,input)=>{trusted(e);return services.call(action,input)});
-    widgets=createWidgets({store,getMain:()=>win,onChange:changed,onService:action=>{const settings=store.read().state.settings;return services.call(action,action==='spotify'?settings.spotifyUrl:settings.mapsRegion)}});
+    widgets=createWidgets({store,getMain:()=>win,onChange:changed,onService:(action,input)=>{const settings=store.read().state.settings;return services.call(action,action==='maps'?settings.mapsRegion:input)}});
     function showCalendar(){if(!win)createWindow();else {win.show();win.focus();}}
     if(!isMac){
       meetingAgent=require('./meeting-agent.cjs').createMeetingAgent({showCalendar,getTheme:()=>store.read().state?.settings?.theme||'system',review:suggestion=>{

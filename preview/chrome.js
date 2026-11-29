@@ -17,12 +17,14 @@
   let trigger=null;
   const menus={
     new:[['One-time deadline','deadline','A single due date and time'],['Schedule','schedule','An appointment with a duration']],
-    file:[['Add a source','intake'],['Add ready plans','refresh'],['Find time for a task','focus'],['Calendar insights','insights'],['Find time together · Local preview','together'],null,['Create FRI widget on desktop','desktop-widget'],null,['New deadline','deadline'],['New schedule','schedule'],null,['Export calendar backup…','export'],['Restore calendar backup…','import'],null,['Settings','settings','Ctrl/⌘ ,'],['Close window','close']],
-    edit:[['Undo last deletion','undo'],['Search appointments','search','Ctrl/⌘ F'],['Edit or delete appointments','manage']],
+    file:[['New plan','menu:new'],['Add a source','intake'],['Add ready plans','refresh'],['Widgets','widgets'],['Calendar backup','menu:backup']],
+    backup:[['Export calendar backup…','export'],['Restore calendar backup…','import']],
+    tools:[['Find time for a task','focus'],['Calendar insights','insights'],['Find time together · Local preview','together']],
+    edit:[['Undo last deletion','undo'],['Search appointments','search','Ctrl/⌘ F'],['Edit or delete appointments','manage'],['Planning tools','menu:tools'],['Settings','settings','Ctrl/⌘ ,']],
     view:[['My feed','day'],['Week','week'],['Month','month'],['Year','year'],null,['Toggle sidebar','sidebar','Ctrl/⌘ B'],['Toggle full screen','fullscreen']],
     help:[['Keyboard shortcuts','shortcuts'],['Check for updates…','updates'],['About FRI','about']]
   };
-  if(bridge?.openMeetingAgent && platform!=='darwin') menus.file.unshift(['Calendar assistant…','meeting-agent']);
+  if(bridge?.openMeetingAgent && platform!=='darwin') menus.tools.unshift(['Calendar assistant…','meeting-agent']);
   const updateButton=$('#fri-update'), updateAnnouncement=$('#fri-update-status');
   let updateState=null, updateBusy=false, lastUpdatePhase='';
   function updateToast(message){$('#toast').textContent=message;$('#toast').hidden=false;}
@@ -72,17 +74,17 @@
     }
     window.FRI_COMMAND?.(action);
   }
-  function showMenu(button){
-    const wasOpen=trigger===button&&!popover.hidden;closeMenu();if(wasOpen)return;
+  function showMenu(button,kind){
+    const wasOpen=!kind&&trigger===button&&!popover.hidden;closeMenu();if(wasOpen)return;
     trigger=button;button.setAttribute('aria-expanded','true');
-    popover.innerHTML=menus[button.dataset.menu].map(item=>item?`<button role="menuitem" data-command="${item[1]}"><span>${item[0]}</span>${item[2]?`<small>${item[2]}</small>`:''}</button>`:'<hr role="separator">').join('');
+    popover.innerHTML=menus[kind||button.dataset.menu].map(item=>item?`<button role="menuitem" data-command="${item[1]}"><span>${item[0]}</span>${item[2]?`<small>${item[2]}</small>`:''}</button>`:'<hr role="separator">').join('');
     popover.hidden=false;
     const r=button.getBoundingClientRect();popover.style.left=Math.max(8,Math.min(r.left,innerWidth-popover.offsetWidth-8))+'px';popover.style.top=Math.min(r.bottom+6,innerHeight-popover.offsetHeight-8)+'px';
     popover.querySelector('button')?.focus();
   }
   document.addEventListener('click',async e=>{
     const menu=e.target.closest('[data-menu]');if(menu){showMenu(menu);return;}
-    const item=e.target.closest('[data-command]');if(item){const action=item.dataset.command;closeMenu(true);await command(action);return;}
+    const item=e.target.closest('[data-command]');if(item){const action=item.dataset.command;if(action.startsWith('menu:')){showMenu(trigger,action.slice(5));return}closeMenu(true);await command(action);return;}
     if(!popover.contains(e.target))closeMenu();
     const control=e.target.closest('[data-window]');if(control){if(bridge)await bridge.windowAction(control.dataset.window);else{ $('#toast').textContent='Window controls are available in the desktop app.';$('#toast').hidden=false;}}
   });

@@ -23,7 +23,7 @@ class FriShareActivity:ComponentActivity(){
     var error by mutableStateOf<String?>(null)
     var dark by mutableStateOf(resources.configuration.uiMode and 0x30==0x20)
     setContent{
-      val palette=if(dark)darkColorScheme(primary=Color(0xFF64D4D0),background=Color(0xFF111D27),surface=Color(0xFF1C2D3B),onBackground=Color(0xFFEAF2F6),onSurface=Color(0xFFEAF2F6))else lightColorScheme(primary=Color(0xFF087F8C),background=Color(0xFFF4F7FA),surface=Color.White,onBackground=Color(0xFF172B3A),onSurface=Color(0xFF172B3A))
+      val palette=FriPalette.scheme(this,dark)
       MaterialTheme(colorScheme=palette,typography=FriTypography){Surface(Modifier.fillMaxSize(),color=palette.background){Column(Modifier.systemBarsPadding().padding(24.dp),verticalArrangement=Arrangement.spacedBy(20.dp)){
         Text("Calendar assistant",style=MaterialTheme.typography.headlineLarge)
         Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=palette.surface)){Column(Modifier.padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){

@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "referenceCommit": "d5f28972c95d2375e245f72623a781f63420a10c",
+  "referenceCommit": "f35b1c407b00130615c1423abf9483404277a091",
   "designRevision": "2026-11-29",
-  "windows": "0.8.2",
-  "android": "0.4.2",
+  "windows": "0.9.0",
+  "android": "0.5.0",
   "nativeBaseline": "0.8.2 build 8; 2026-11-29 visual changes pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "e924ad4078fc18f006314dd0497ee21aab3f5a065405372304ecda3f5839fce2"
+      "sha256": "81357fd35f8860bf232fad94000b248c77961c8f0e3e4d6f52e19795fa559e93"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -25,42 +25,42 @@
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-iOS-1024.png",
       "mode": "binary",
-      "sha256": "4df1ce6c770dbc3b9d6b6e95891c82125053d85662ce9cd2b2b0873d928916d6"
+      "sha256": "aa32ec22c4347f05843410e2f0cf1dfd30096bb3d63404a560d3597a8d8770be"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-1024.png",
       "mode": "binary",
-      "sha256": "283c5dd6daa5336d06bcbde2dcaf7abcd7c5be3c97736b3ca7573f6392924980"
+      "sha256": "752605c1e1ac7fed878d1dbb2faf6b8ecf62d517a5c15dd1fd0e0a9dc8eb07b1"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-128.png",
       "mode": "binary",
-      "sha256": "509c1dd137bfc700ddd6515b680a444fe0b0b311a06add259d69b7186119fb72"
+      "sha256": "9bf2f88cecc9f62c51e63768f71cf803f0954c56a14a98152c0f6c52daab4be1"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-16.png",
       "mode": "binary",
-      "sha256": "a80fa806cdd80885f405e31cb4a67a00a3b0812112f5f0d98475a54c36cd2239"
+      "sha256": "0b6b9d12ea1ed3a93a68294d58220c38fa2c811d3ef92bfe5d75049cf66dca1c"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-256.png",
       "mode": "binary",
-      "sha256": "64f861c853a068578ba24477febafa53c348e70d1787e130534f4f69b805f2f4"
+      "sha256": "e3bc4856683610e23ac8c592abb7a14557db06232c32defe106ead7106ea6eee"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-32.png",
       "mode": "binary",
-      "sha256": "db4456d203ffd59490a363becba2aa2b484127721af36a40d855e410cf0e802f"
+      "sha256": "e244cde4be2b8e9cf06bdb62e010d6d1ca6514164d2b84129f16b911c5bb2e80"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-512.png",
       "mode": "binary",
-      "sha256": "49f4c6683d2270275e2ef33a55e3bb8888e00eb9a6f73689d2defc90f7d1e3ef"
+      "sha256": "eae1feefac3245013b888d0526559844e48449ef1bf6b1126aada8430ee9908c"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/AppIcon.appiconset/FRI-mac-64.png",
       "mode": "binary",
-      "sha256": "f84ad2c3a86e6cefd91927ebbf0099c06bed5d1ed5b421ec50814d988b926228"
+      "sha256": "b0941b79b93047a041a8e5d7566f1ee7ad51e8f1fd799a4c498165c5f252c6fa"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/Contents.json",
@@ -75,7 +75,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FRIMark.imageset/FRIMark.png",
       "mode": "binary",
-      "sha256": "b62c43b814d32e40fca4573120d9471159e040efcfdfe70a977ab1f66a726ed7"
+      "sha256": "1f3a421e75ea8a347d38dd63ec4e69f32543d426fd2697c9b55f6fd136e7ed92"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FirstPlan.imageset/Contents.json",
@@ -95,7 +95,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolCalendar.imageset/FriSymbolCalendar.png",
       "mode": "binary",
-      "sha256": "44fba9e1e61b5c1d295436ad0aabbce6d0d727123d6ca29df3e4dcd282a0196a"
+      "sha256": "28da771a06fc9238df7b6ea793647aa956046d48da19bef05fee35b4039ddb4f"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolCheck.imageset/Contents.json",
@@ -105,7 +105,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolCheck.imageset/FriSymbolCheck.png",
       "mode": "binary",
-      "sha256": "ca9acd1ddbd272caeb8b95413bf88a1d0bbc2a73661c139af8cc5c2d72d69627"
+      "sha256": "eeec6bc703d8a0bd0759908ec0805e442c5a26c8a58c686ec11683e0217f8085"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolClock.imageset/Contents.json",
@@ -115,7 +115,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolClock.imageset/FriSymbolClock.png",
       "mode": "binary",
-      "sha256": "c80929f4ea5de1013fe8fdf668657edd373f1da4f27970ca7901f3021ab24f35"
+      "sha256": "72f9c9af8f96c8bb00888e7a8696e0f7de0fbce12904f314eafe6e141317224b"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolFolder.imageset/Contents.json",
@@ -125,7 +125,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolFolder.imageset/FriSymbolFolder.png",
       "mode": "binary",
-      "sha256": "9ed5ce8d9384683ca567ac98617cbcfc8daf2c403093d88d397828fbab789331"
+      "sha256": "14c983f47846936f9bdea72cbd293da8494aefeb5a1385c9d85a89ab8b84a29c"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolGrid.imageset/Contents.json",
@@ -135,7 +135,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolGrid.imageset/FriSymbolGrid.png",
       "mode": "binary",
-      "sha256": "df5a532e0f7f4f0ab5e5a819e7dff92e9930f6dfc3ae463227b39083596b5dd0"
+      "sha256": "84d246e7077272cacf655028a2968eda09d3bb1fdce38fe9ac3f3996c4c3819c"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolPlus.imageset/Contents.json",
@@ -145,7 +145,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolPlus.imageset/FriSymbolPlus.png",
       "mode": "binary",
-      "sha256": "1fc6f42297eff3080499f450848299d543fa203792d48df4f496d32bd0fc4ec2"
+      "sha256": "b9adef894a2142cb3dd42269f6aeef43f941e02648d3949bb18b806efae82098"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolSearch.imageset/Contents.json",
@@ -155,7 +155,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolSearch.imageset/FriSymbolSearch.png",
       "mode": "binary",
-      "sha256": "79f39913b0bdb50902985668b8f7f41f934aa7d3beacfcd1a62092a0aa18c1c4"
+      "sha256": "de7375438456a1eac4950e38416e285a711ba9dcc704d55e5f8eb1bfefe94387"
     },
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolSettings.imageset/Contents.json",
@@ -165,7 +165,7 @@
     {
       "path": "apple/Handoff/Assets.xcassets/FriSymbolSettings.imageset/FriSymbolSettings.png",
       "mode": "binary",
-      "sha256": "83271835593945d8747c3c6a80a8d38f8d73d9813ae9ef4203f81f50900a97b7"
+      "sha256": "065b7af9e98c3a424d4fb90faf77df65df24e02f9e8d6ce78381757134624947"
     },
     {
       "path": "apple/Handoff/Config/ExportOptions-Mac.example.plist",
@@ -185,12 +185,12 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "99e8bcbdb26623d77f10e4205a7ab5bcd0066f954bdec1b37b1b1f8017639154"
+      "sha256": "b5e0a655489ed43c93c6de5d9a64d23738abbccaba19dee19f7f876ad7086eb3"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
       "mode": "utf8-lf",
-      "sha256": "989fbda6cf581e9b5fbd940fc3bc01dccc482b15f5db8d7d88d90c8909d35980"
+      "sha256": "e463aa222def6aae76fb0d3b2a50a857436736ae371e4c705a5dbe4c4e408ea2"
     },
     {
       "path": "apple/Handoff/interaction-fixtures.json",
@@ -220,7 +220,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "6c1587c8051cdd86c25193f225d506fc933042ed3db15e979a845dc04a80cfd4"
+      "sha256": "52977e4878b7ee4699f538ad0ae4cd558431048083ae3da0c4a441d0caad858b"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -263,9 +263,49 @@
       "sha256": "96170c853436bd6c47b6b17fac2bb079b7b0b814ac8a2519da00479a87dc93d6"
     },
     {
+      "path": "brand/palettes.cjs",
+      "mode": "utf8-lf",
+      "sha256": "75d5ead793605a7564112e91ab420e0348ad07760ade503c0b0cd6b8daa8b69e"
+    },
+    {
+      "path": "brand/palettes.json",
+      "mode": "utf8-lf",
+      "sha256": "cd4a32ce79be8bd5b899a4e56030809a4f17cc54f9195b8c4f9cbe9d2da8f3ee"
+    },
+    {
+      "path": "brand/spotify/README.md",
+      "mode": "utf8-lf",
+      "sha256": "bef7b942abbcd143f2d2d723718d0bc50782e3429aafd88dc613cc42143dafdb"
+    },
+    {
+      "path": "brand/spotify/logo-black.png",
+      "mode": "binary",
+      "sha256": "1bcde56ba74a65504dc22a5e29f8c42af42d1793ed5c34cc134882cc1f558494"
+    },
+    {
+      "path": "brand/spotify/logo-white.png",
+      "mode": "binary",
+      "sha256": "14a6a4faf018cf8b2f46a35a272db84b3d6b61a094707f225eb0106ea90ef979"
+    },
+    {
+      "path": "brand/spotify/spotify-logo.svg",
+      "mode": "utf8-lf",
+      "sha256": "b91219c14405166e3667deb7f250df4b939a8a5dbc8460ee9525a75672ba9ec5"
+    },
+    {
       "path": "brand/symbols.json",
       "mode": "utf8-lf",
       "sha256": "02f5f00efd08f6b66ff52604f8b1cc700e67f18d7ca2ad158813d583db0cbbac"
+    },
+    {
+      "path": "desktop/spotify-native.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "1936f9df56dead53ce8be1348e507cd12c485c024b3fd831ab22a17b40a91e25"
+    },
+    {
+      "path": "desktop/spotify.cjs",
+      "mode": "utf8-lf",
+      "sha256": "c629402a7139a90942b3fbfbd680f246a7ef23044a5dfc558cc12c74ceeb3887"
     },
     {
       "path": "desktop/widget-persistence.test.cjs",
@@ -280,17 +320,17 @@
     {
       "path": "desktop/widget.css",
       "mode": "utf8-lf",
-      "sha256": "5bcf0adeb0d93d6207712d96e2ad8425342cbc66aca5469fb06c062444b87951"
+      "sha256": "49e7b7a56e771377217c106c6d71c96f98c1b3aca6e20dceaff4dee92f40b5c7"
     },
     {
       "path": "desktop/widget.html",
       "mode": "utf8-lf",
-      "sha256": "96d31dbee579a156890630173f381891b4979ca25fbe82794a838a25f3f3ff63"
+      "sha256": "979a98441aa991d05df2045ef2968deda18974e63a46f7d4a8c9cd3ae227b43e"
     },
     {
       "path": "desktop/widgets.cjs",
       "mode": "utf8-lf",
-      "sha256": "0e1ae457560128fd4c0e240fbb79f2a82cc6f59ba5e1c997fa72fd866e376465"
+      "sha256": "6e3cbd9f925a9d431c9b0d1d3580def8bb6dcd5cc3cc62eb1935fe3a360d8c4f"
     },
     {
       "path": "docs/apple-design-redesign.md",
@@ -316,6 +356,11 @@
       "path": "docs/apple/12-082-HANDOFF-VERIFICATION.md",
       "mode": "utf8-lf",
       "sha256": "dc5193330e15eb0e4ae698db8cd30aa13ffbec950c172bc11c0289a0050d5726"
+    },
+    {
+      "path": "docs/apple/13-AQUA-SPOTIFY-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "ba3e7c4fb1172f7baecb3be30a9b5621c349549c2d7617c97888c134a141a48d"
     },
     {
       "path": "docs/apple/reference-082/README.md",
@@ -368,6 +413,31 @@
       "sha256": "79d4db6c3408ff25c40424e55c4f3583c7594a85a31d835aa50dd515f4d57518"
     },
     {
+      "path": "integrations/spotify.cjs",
+      "mode": "utf8-lf",
+      "sha256": "5df00fe96ac908eedc31ba2d15c3b7225871129fec2cfa9a8733f8bb7cde6ccc"
+    },
+    {
+      "path": "integrations/spotify.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "d17b4cba562455cdac1f4ab24cf0783f1a809ef97d8da4eed387cc87ccd0571d"
+    },
+    {
+      "path": "mobile/metro.config.js",
+      "mode": "utf8-lf",
+      "sha256": "693eb8a19cbf53e76f0ae406f3203516937327a120f244ada20db7fcf871436d"
+    },
+    {
+      "path": "mobile/modules/fri-android/android/src/main/java/expo/modules/friandroid/FriPalette.kt",
+      "mode": "utf8-lf",
+      "sha256": "9b46f74f2ea78fb353e618b65e82a49c0473b6df381f9b9e754aa7dd4d44393f"
+    },
+    {
+      "path": "mobile/modules/fri-android/android/src/main/java/expo/modules/friandroid/SpotifyConnection.kt",
+      "mode": "utf8-lf",
+      "sha256": "7412a7f6555164a38e9486f51f722181f6eb63973b7235d6c77354f6b8696ced"
+    },
+    {
       "path": "mobile/src/app/(tabs)/calendar.tsx",
       "mode": "utf8-lf",
       "sha256": "0652d2b4ae72d3bb3437a1259be8ba3972809d929a23e917b2ac98cc440ca486"
@@ -383,6 +453,16 @@
       "sha256": "20c325a63df8dfeb83a1e0a33670713c0b5551071c9ee2344a75aa9e005c8539"
     },
     {
+      "path": "mobile/src/app/palette.tsx",
+      "mode": "utf8-lf",
+      "sha256": "69ada08b4156c6c5d3f8cca182014597f601a0df17880c37efac4e6378c4984c"
+    },
+    {
+      "path": "mobile/src/app/spotify.tsx",
+      "mode": "utf8-lf",
+      "sha256": "f088f548783fcc50ce174fa1717b7d8ae7ee35aa389199706a65afa21df111b5"
+    },
+    {
       "path": "mobile/src/components/TimeWheel.tsx",
       "mode": "utf8-lf",
       "sha256": "6088aac92705116dff16d3811eef92e05bfcc288675ce23b9f643271f0f29cc6"
@@ -390,17 +470,22 @@
     {
       "path": "mobile/src/components/ui.tsx",
       "mode": "utf8-lf",
-      "sha256": "e57879aa0cba23da18c5bd542c4ef9124547952fd3ea86e748d19c65d7744d6d"
+      "sha256": "35ef6f822c7b32b7d35040f31ea3f91184d23a72e8d5e21a9425e10b44f0e93f"
+    },
+    {
+      "path": "mobile/src/lib/store.tsx",
+      "mode": "utf8-lf",
+      "sha256": "9da4ed65a7e09a2199aed56222e202cf0087a98e098c096d175be78e952b2325"
     },
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "4788923274943318a6052a7b21d3865d34caddb0bfc2cc181d8e15ee0bcbdfcf"
+      "sha256": "2b97576d59c061a2ec3125710326f8eae195de2c76de7307b589b6f865b70c35"
     },
     {
       "path": "preview/chrome.js",
       "mode": "utf8-lf",
-      "sha256": "e9c3a89eb5fcaa327cc7566a3bd8f82261e4d51c2f5d9c629d28b040b4f215d4"
+      "sha256": "5748ed366dc0b92cda213721948462e5a0a610a2669ed5da9f16d68138bb38d8"
     },
     {
       "path": "preview/design.css",
@@ -430,7 +515,12 @@
     {
       "path": "preview/keyboard.test.cjs",
       "mode": "utf8-lf",
-      "sha256": "e192169fdcf21fecb2addca65789c69f4bb8d63fa04c993a9a451b2a814df561"
+      "sha256": "6e13d3b069fffdf759e758348b5090743f1d4164349898c5311e47bcdcf8c3ea"
+    },
+    {
+      "path": "preview/polish.css",
+      "mode": "utf8-lf",
+      "sha256": "96ae3232e43c8c7246ce418ee709bbc900ad0a440e6d326d24dc8169fa721754"
     },
     {
       "path": "preview/shell.html",
@@ -440,7 +530,12 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "b78e62e1be75a52fd17e63a8406692eea2e4db2458340f46368e366086d268ad"
+      "sha256": "9c4ac877a5498e69a74ab249ff7abbb77b9ef5c6a0d21567345c12a6287b6889"
+    },
+    {
+      "path": "preview/spotify.js",
+      "mode": "utf8-lf",
+      "sha256": "6a9d2ce06d33e85cb2ac4e15c153b133887a0ce8d672f4a496bd93347c6007d2"
     },
     {
       "path": "preview/time-picker.js",
@@ -450,7 +545,7 @@
     {
       "path": "website/design.css",
       "mode": "utf8-lf",
-      "sha256": "38947c2c954a3aa32f863d714dc4e5b3c5473c88a51dfd1d323b622f30275d11"
+      "sha256": "255978c3c4a06fccd95733585eea13a91163151547379ee6e8ca20f4cab842c9"
     }
   ]
 }

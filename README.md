@@ -1,6 +1,6 @@
 # FRI
 
-[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows / Android](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.8.2)
+[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows / Android](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.9.0)
 
 The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and staged image/text/ICS/CSV/JSON imports; connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android is a locally debug-signed alpha, not full desktop parity.
 
@@ -10,28 +10,32 @@ A local-first calendar with a native glass workspace and desktop widgets. **Prem
 - **Installers:** [GitHub Releases](https://github.com/dakiemdarktharr/FRI/releases).
 - **Review files:** [website HTML](FRI-website.html) and [app HTML](FRI-liquid-glass.html), both self-contained.
 - **Design handoff:** [fri_design_guidebook.pdf](docs/fri_design_guidebook.pdf) and [Apple platform handoff](docs/apple-handoff.md).
-- **Latest UI:** [Apple-guided redesign](docs/apple-design-redesign.md) — compact toolbar, grouped day feed, responsive website and Android event cards; [verification](docs/apple-design-verification.md). Source/HTML update; existing installer release numbers remain unchanged.
-- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — native 0.8.2 port plan, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
+- **Latest UI:** [Aqua and Spotify](docs/palette-spotify-release.md) — 13 palettes, compact menus/forms, account-linked music, refreshed website demo; Windows 0.9.0 / Android 0.5.0.
+- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.9.0 reference contract over native Mac 0.8.2 build 8, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
 
 ## First-plan release
 
 Windows **0.8.2** and Android **0.4.2/code 6** use the newest shared recognition rules, an optional first-plan sample and the original naive Fri identity. Windows reads selected foreground chat windows with Pause/Forget; Android accepts explicit text/image shares and requires review before saving. [Keyboard and time picker](docs/keyboard-and-time-082.md) · [Appearance update](docs/appearance-081.md) · [First-plan release and verification](docs/first-plan-release.md) · [MoMo research](docs/momo-tech-contest-2026.md) · [Exact Apple rebuild](docs/apple/09-FIRST-PLAN-REBUILD.md). [Android share flow](mobile/docs/meeting-share.md) · [Build verification](docs/build4-windows-android-verification.md). All current web/Electron/Android app screens use bundled [Be Vietnam Pro typography](brand/README.md), with simplified actions and decorative subtext removed. Native system controls and Glance widgets keep platform fonts.
 
+## Aqua and Spotify update
+
+Windows **0.9.0** / Android **0.5.0** add 13 approved palettes, compact forms and menus, and user-configurable Spotify account linking. [Release scope and verification](docs/palette-spotify-release.md) · [Apple rebuild contract](docs/apple/13-AQUA-SPOTIFY-REBUILD.md).
+
 ## Use FRI
 
 Start with **New → Schedule** or **One-time deadline**. Name your plan, choose the time with the hour/minute/AM–PM wheels, then press **Confirm**. FRI asks for missing information one card at a time and checks overlaps before saving. Complete each task to fill the day ring. The default feed scrolls through Today, Tomorrow and following days. One selector switches to week, month or year; date tabs stay available. Search, edit, bulk delete, undo, backup and restore are available from the sidebar and menus.
 
-**File → Create FRI widget on desktop** opens a drawing overlay. Drag out an area, then release. Move the widget by its header, resize from its bottom-right grip (or use arrow keys on the focused header/grip), and complete the current task directly. Its content adapts to the available space. Windows Explorer icons move out of its area when Auto arrange icons is off, and unchanged positions are restored when the last widget closes. On macOS this is currently a floating window; Finder icon reflow and WidgetKit are not implemented.
+**File → Widgets → Create on desktop** opens a drawing overlay. Drag out an area, then release. Move the widget by its header, resize from its bottom-right grip (or use arrow keys on the focused header/grip), and complete the current task directly. Its content adapts to the available space. Windows Explorer icons move out of its area when Auto arrange icons is off, and unchanged positions are restored when the last widget closes. On macOS this is currently a floating window; Finder icon reflow and WidgetKit are not implemented.
 
 **Sources → Add a source** accepts links, images, folders and files (ICS, JSON, CSV, text, HTML, PDF with text, DOCX). Structured readers and Windows OCR run locally; optional OpenAI handles complex sources. Day asks only for required details, then stores a prepared batch. Add more sources and press **Add ready plans** in the menu bar: valid plans are added, past/duplicate records are skipped, and fixed-time conflicts stay in Sources for review. Reading alone never changes the calendar. [Import flow and boundaries](docs/smart-import.md).
 
-Weather fetches a real Open-Meteo forecast for a chosen city. Spotify opens an isolated official Embed player; account playback depends on Spotify. Maps opens an interactive OpenStreetMap view for a city you choose. Health is a manual step entry. These optional actions disclose the provider receiving the request. [Privacy boundaries](docs/privacy.md).
+Weather fetches a real Open-Meteo forecast for a chosen city. Spotify links your account with your own Client ID via PKCE. Add the widget, enter the ID, register the displayed Redirect URI, and connect. Choose an active Spotify device to control playback and see its album cover. Spotify Premium and developer-app access apply; no Client Secret is required. Maps opens an interactive OpenStreetMap view for a city you choose. Health is a manual step entry. These optional actions disclose the provider receiving the request. [Privacy boundaries](docs/privacy.md).
 
-The Windows x64 workspace uses a guarded Direct3D desktop-refraction layer from @hicccc77/electron-liquid-glass, with OS-material/solid fallbacks. This samples the actual desktop locally on the GPU; it is not Apple's compositor. macOS currently uses under-window vibrancy; the native Apple implementation is specified in the handoff. Fri uses **Cloud / Ink / Teal**, with light and dark themes. Only the main workspace is translucent; appointment cards, buttons and dialogs are opaque. Desktop widgets keep fixed type sizes and reveal additional content as they grow, with + in empty integration slots.
+The Windows x64 workspace uses a guarded Direct3D desktop-refraction layer from @hicccc77/electron-liquid-glass, with OS-material/solid fallbacks. This samples the actual desktop locally on the GPU; it is not Apple's compositor. macOS currently uses under-window vibrancy; the native Apple implementation is specified in the handoff. Fri uses **Aqua** by default, plus 12 selectable palettes with light and dark themes. Only the main workspace is translucent; appointment cards, buttons and dialogs are opaque. Desktop widgets keep fixed type sizes and reveal additional content as they grow, with + in empty integration slots.
 
 ### Thư ký lịch cho Zalo và Messenger
 
-Windows 0.8.2 uses **File → Calendar assistant** and reads only the exact approved foreground window. It detects newly visible sent invitations or confirmed exchanges, not the unsent composer. Pause retains the source; Forget removes it. Android uses explicit Share. The native Mac behavior below is broader and is not a Windows/Android parity claim.
+Windows 0.8.2 uses **Edit → Calendar assistant** and reads only the exact approved foreground window. It detects newly visible sent invitations or confirmed exchanges, not the unsent composer. Pause retains the source; Forget removes it. Android uses explicit Share. The native Mac behavior below is broader and is not a Windows/Android parity claim.
 
 **macOS native 0.8.2 build 8** có lịch mẫu tùy chọn, bộ chọn giờ theo từng phút, phím tắt và nút **Add ready plans**. Thư ký lịch vẫn chạy trên thanh menu và ghi nhớ nguồn đã chọn. Bản DMG dùng chung cho Apple Silicon và Intel, ký ad-hoc để thử nghiệm và chưa được Apple notarize. [Tải DMG](artifacts/macos/latest/FRI-mac-arm64.dmg) · [Kết quả kiểm thử](docs/apple/verification/mac-0.8.2-build8.md).
 
@@ -43,7 +47,7 @@ Ví dụ, một người hỏi “Thứ sáu 19:00 họp nhé?” và bạn tr�
 
 ## Day and calendar insights
 
-Day’s circular wave opens source intake. **File → Calendar insights** retains the existing local planner, which automatically checks Fri's existing calendar for conflicts and approaching deadlines. It proposes moving only flexible work; the user clicks to apply. There is no chat prompt requirement. Optional OpenAI **GPT-6 Luna, max reasoning** ranks the validated suggestions through the desktop main process.
+Day’s circular wave opens source intake. **Edit → Calendar insights** retains the existing local planner, which automatically checks Fri's existing calendar for conflicts and approaching deadlines. It proposes moving only flexible work; the user clicks to apply. There is no chat prompt requirement. Optional OpenAI **GPT-6 Luna, max reasoning** ranks the validated suggestions through the desktop main process.
 
 Enter `OPENAI_API_KEY` in the ignored `desktop/.env.day`, run `node start-day.cjs`, then enable OpenAI inside Day → **Cách Day hoạt động**. The HTML preview supports local suggestions. See [Day setup, architecture and limitations](docs/day-ai.md). No hosted inference service is deployed by this branch.
 

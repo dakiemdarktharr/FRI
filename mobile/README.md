@@ -1,4 +1,4 @@
-# Fri for Android · 0.4.2 local alpha
+# Fri for Android · 0.5.0 local alpha
 
 Native home-screen widgets backed by the same Room database as the Expo app. No login, server, analytics, calendar permission or cloud account is required. This is the Android starting point; it is not a claim of complete Windows feature parity.
 

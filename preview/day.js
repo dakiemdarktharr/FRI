@@ -17,7 +17,7 @@ window.setupDay = function({getState, save, settled, replaceState, openModal, to
    <p class="form-hint" role="status">${escape(result.status)}</p>
    <div class="day-suggestions">${cards.length?cards.map(c=>`<article class="day-suggestion" data-day-card="${escape(c.id)}">
     <span class="day-kind">${c.type==='deadline'?'GẦN ĐẾN HẠN':'TRÙNG LỊCH'}</span><h3>${escape(c.title)}</h3><p>${escape(c.body)}</p>
-    ${c.move?`<div class="day-move"><span>${escape(c.move.fromTime)}</span><span aria-hidden="true">→</span><strong>${escape(c.move.time)}</strong><small>${escape(c.move.date)} · giữ nguyên thời lượng</small></div>`:''}
+    ${c.move?`<div class="day-move"><span>${escape(c.move.fromTime)}</span><span aria-hidden="true">·</span><strong>${escape(c.move.time)}</strong><small>${escape(c.move.date)} · giữ nguyên thời lượng</small></div>`:''}
     <div class="day-evidence" aria-label="Lịch làm căn cứ">${c.evidenceIds.map(id=>{const t=s.tasks.find(t=>t.id===id);return t?`<button class="day-source" data-day-detail="${escape(id)}">${escape(t.title)}</button>`:''}).join('')}</div>
     <div class="day-card-actions">${c.move?`<button class="primary" data-day-apply="${escape(c.id)}" data-day-key="apply-${escape(c.id)}" ${applying?'disabled':''}>Áp dụng giờ mới</button>`:''}<button class="secondary" data-day-dismiss="${escape(c.id)}" data-day-key="dismiss-${escape(c.id)}">Bỏ qua</button></div>
    </article>`).join(''):`<div class="day-empty"><h3>Chưa có việc cần bạn xử lý.</h3><p>Day kiểm tra trùng lịch trong 7 ngày và deadline trong 24 giờ tới từ lịch Fri đã có.</p></div>`}</div>

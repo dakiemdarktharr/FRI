@@ -2,14 +2,14 @@
   "expo": {
     "name": "Fri",
     "slug": "fri",
-    "version": "0.4.2",
+    "version": "0.5.0",
     "scheme": "fri",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.fri.calendar.android",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",

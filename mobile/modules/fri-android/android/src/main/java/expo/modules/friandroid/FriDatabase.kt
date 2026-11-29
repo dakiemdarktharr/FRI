@@ -41,6 +41,7 @@ data class Preference(@PrimaryKey val key:String,val value:String)
   @Upsert suspend fun save(pin:PendingPin)
   @Query("DELETE FROM pending_pins WHERE createdAt<:before") suspend fun prunePins(before:Long)
   @Query("SELECT * FROM preferences") suspend fun preferences():List<Preference>
+  @Query("SELECT * FROM preferences") fun observePreferences():Flow<List<Preference>>
   @Upsert suspend fun save(preference:Preference)
 }
 @Database(entities=[FriCalendar::class,FriEvent::class,WidgetPreset::class,WidgetInstance::class,PendingPin::class,Preference::class],version=1,exportSchema=true)

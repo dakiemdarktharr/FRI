@@ -27,12 +27,13 @@ class FriAndroidModule : Module() {
             "deleteEvent"->{repo.deleteEvent(p.getString("id"));JSONObject()}
             "complete"->{repo.complete(p.getString("id"));JSONObject()}
             "deletePreset"->{repo.dao.deletePreset(p.getString("id"));JSONObject()}
-            "preferences"->{for(key in listOf("theme","hourFormat")){if(p.has(key)){val v=p.getString(key);require(v in if(key=="theme")listOf("system","light","dark")else listOf("system","12h","24h"));repo.dao.save(Preference(key,v))}};JSONObject()}
+            "spotify"->SpotifyConnection.call(context,p.getString("action"),p)
+            "preferences"->{for(key in listOf("theme","hourFormat","palette")){if(p.has(key)){val v=p.getString(key);require(v in if(key=="theme")listOf("system","light","dark")else if(key=="palette")FriPalette.ids(context)else listOf("system","12h","24h"));repo.dao.save(Preference(key,v));if(key=="palette")context.getSharedPreferences("fri-appearance",0).edit().putString("palette",v).apply()}};WidgetRefreshCoordinator.request(context);JSONObject()}
             "editor"->{withContext(Dispatchers.Main){val a=appContext.currentActivity?:error("Open Fri to configure a widget.");a.startActivity(Intent(a,FriWidgetEditorActivity::class.java).apply{putExtra("template",p.optString("template","today_agenda"));if(p.has("id"))putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,p.getInt("id"));if(p.has("presetId"))putExtra("presetId",p.getString("presetId"))})};JSONObject()}
             else->error("Unknown operation.")
           }
         }
-        if(operation !in listOf("snapshot","editor","takeMeetingShare"))sendEvent("onChange",mapOf("operation" to operation))
+        if(operation !in listOf("snapshot","editor","takeMeetingShare","spotify"))sendEvent("onChange",mapOf("operation" to operation))
         JSONObject().put("ok",true).put("data",result).toString()
       }catch(e:Exception){JSONObject().put("ok",false).put("error",e.message?:"Something went wrong.").toString()}
     }

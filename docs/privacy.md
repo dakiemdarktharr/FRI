@@ -23,7 +23,7 @@ The first observation of sent messages establishes a baseline. A new visible con
 | Read with AI | Selected image/page/text, local date/time zone and API authentication | OpenAI Responses API; no existing calendar, cookies or passwords in the source; no FRI server |
 | Choose weather city | City search, then selected coordinates and IP | Open-Meteo; forecast refresh every 30 minutes while FRI runs; Disconnect stops refresh |
 | Explore maps | Manual city search, selected map area/tiles and IP; no automatic location tracking | Open-Meteo city lookup and OpenStreetMap tiles in an isolated map window |
-| Open Spotify player | Selected content URL, playback/account activity managed by Spotify | Spotify in an isolated, nonpersistent browser session, with no FRI bridge |
+| Connect Spotify and control playback | Public Client ID, OAuth code/PKCE, tokens, device IDs and playback commands; no calendar data | Spotify accounts and Web API; native credentials encrypted by the OS, web credentials scoped to the tab session |
 | Export backup / free time | A local file, shared only if the user sends it | User-selected filesystem location |
 | Enable Day OpenAI ranking (opt-in) | Bounded suggestion summaries with relevant appointment titles, dates/times, card IDs and urgency; no notes, locations, raw sources or images | OpenAI Responses API, GPT-6 Luna at max reasoning, `store: false`; requests occur automatically after relevant changes while enabled |
 
@@ -37,13 +37,13 @@ Windows desktop collision handling reads icon coordinates, not file contents. A 
 
 OS encryption protects a copied file and other operating-system accounts. On Windows it does not isolate secrets from malicious software already running as the same signed-in user. An unlocked device, user-exported backups, screenshots, provider accounts and compromised operating systems remain outside that protection. FRI does not claim absolute privacy against those threats. Unsigned macOS builds can prompt for Keychain access again after an update; stable code signing is needed before a supported Mac release.
 
-Provider references: [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage), [Spotify Embeds](https://developer.spotify.com/documentation/embeds), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [Open-Meteo terms and pricing](https://open-meteo.com/en/pricing).
+Provider references: [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage), [Spotify PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [Open-Meteo terms and pricing](https://open-meteo.com/en/pricing).
 
 ## Native refraction and service isolation (0.4)
 
 On supported Windows x64 hardware, desktop/glass.cjs uses a native Direct3D desktop-duplication/refraction layer. Desktop pixels remain in GPU memory; FRI does not persist them, expose them to renderer JavaScript or upload them. The separate lens panel excludes itself from captures to avoid recursion, so screen recordings may not include the visible lens. Disabling glass or hiding/minimizing the window suspends the panel. Unsupported systems retain an OS material or solid fallback; this is not Apple's native compositor.
 
-The map renderer has its own restricted preload and session, no calendar bridge, no geolocation permission and only OSM tile network access. Normal HTTP tile cache is stored locally in its isolated session; Disconnect Maps closes the map and clears that cache. Spotify uses a separate ephemeral session; Disconnect closes playback and clears session storage. Disconnect Weather invalidates an in-flight forecast so a late response cannot reconnect it.
+The map renderer has its own restricted preload and session, no calendar bridge, no geolocation permission and only OSM tile network access. Normal HTTP tile cache is stored locally in its isolated session; Disconnect Maps closes the map and clears that cache. Spotify 0.9.0 uses system-browser PKCE and an OS-encrypted token vault; Disconnect deletes local tokens. Web access uses sessionStorage and clears it on disconnect. Revoking authorization at Spotify is a separate action. Playback controls require eligible Spotify account/app access. Disconnect Weather invalidates an in-flight forecast so a late response cannot reconnect it.
 
 ## Import consent and saved sessions (0.6.1)
 

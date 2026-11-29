@@ -1,5 +1,6 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('friWidget',{
+ spotify:(action,input)=>ipcRenderer.invoke('widget:spotify',action,input),
  bounds:value=>ipcRenderer.invoke('widget:bounds',value),
  platform:process.platform,
  read:()=>ipcRenderer.invoke('widget:read'),done:id=>ipcRenderer.invoke('widget:done',id),

@@ -16,7 +16,7 @@
     <div class="loading-bottom"><span>LOADING YOUR DAY</span><span id="load-value">0%</span><div class="load-track"><i id="load-progress"></i></div></div>
   </div>
   <div id="noise" aria-hidden="true"></div>
-  <button class="intro-skip" id="skip-intro">Skip intro <span>↗</span></button>
+  <button class="intro-skip" id="skip-intro">Skip intro <span></span></button>
   <div id="quiet-backdrop"></div>
   <div id="quiet" role="dialog" aria-modal="true" aria-labelledby="quiet-title" hidden>
     <div class="xp-title"><span class="pole">__POLE__</span>Fri — A little clarity</div>
@@ -41,7 +41,7 @@
 
       <h1 id="hero-title" tabindex="-1" aria-label="Fri. Make time for your life."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden>__POLE__</span></h1>
       <div class="download-panel" id="downloads" role="group" aria-label="Download Fri" tabindex="-1">
-        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.8.2/FRI-0.8.2-win-x64.exe">Download for Windows</a>
+        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.0/FRI-0.9.0-win-x64.exe">Download for Windows</a>
         <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog">⌄</button>
       </div>
       <a class="try-browser" href="/app/">Try it in your browser</a>
@@ -57,7 +57,7 @@
 <section id="pricing-page" hidden aria-labelledby="pricing-title">
   <h1 id="pricing-title" tabindex="-1">A little space.<br>Yours to shape.</h1>
   <div class="pricing-grid">
-    <article class="plan-card free-plan"><div class="plan-label">Free</div><div class="plan-price">$0</div><ul><li>Appointments and one-time deadlines</li><li>A clear view of your day</li><li>Desktop widgets and daily progress</li><li>Essential appearance controls</li><li>Conflict suggestions and deadline reminders</li><li>Local imports and optional AI extraction</li></ul><div class="plan-cost-note">Optional AI · Your OpenAI key · Billed separately</div><a class="pill dark download-jump" href="/#downloads"><span class="os-icon" aria-hidden="true">↓</span><span class="download-label">Download Fri</span></a></article>
+    <article class="plan-card free-plan"><div class="plan-label">Free</div><div class="plan-price">$0</div><ul><li>Appointments and one-time deadlines</li><li>A clear view of your day</li><li>Desktop widgets and daily progress</li><li>Essential appearance controls</li><li>Conflict suggestions and deadline reminders</li><li>Local imports and optional AI extraction</li></ul><div class="plan-cost-note">Optional AI · Your OpenAI key · Billed separately</div><a class="pill dark download-jump" href="/#downloads"><span class="os-icon" aria-hidden="true"></span><span class="download-label">Download Fri</span></a></article>
     <article class="plan-card premium-plan"><div class="plan-label">Premium <span>Coming soon</span></div><div class="plan-price premium-price">₫50,000<span>/ month</span></div><ul><li>Everything in Free</li><li>Bring your own background images</li><li>Fine-tune glass, motion and effects</li><li>Find time together with linked availability</li><li>Share free time, not private calendar details</li></ul></article>
   </div>
 </section>
@@ -67,7 +67,7 @@
   <div id="footer-gallery" aria-hidden="true"></div>
   <div class="footer-top footer-safe"><span class="brand"><span class="pole">__POLE__</span><span>fri.</span></span></div>
   <h2 class="footer-safe">Less noise.<br>More life.</h2>
-  <a class="pill light download-jump footer-safe" href="/#downloads"><span class="os-icon" aria-hidden="true">↓</span><span class="download-label">Download Fri</span></a>
+  <a class="pill light download-jump footer-safe" href="/#downloads"><span class="os-icon" aria-hidden="true"></span><span class="download-label">Download Fri</span></a>
   <figure class="quote footer-safe"><blockquote>“Your time is limited, so don’t waste it living someone else’s life.”</blockquote><figcaption><a href="https://news.stanford.edu/stories/2005/06/steve-jobs-2005-graduates-stay-hungry-stay-foolish" target="_blank" rel="noopener noreferrer">Steve Jobs · Stanford, 2005</a></figcaption></figure>
 </footer>
 </div>
@@ -76,10 +76,10 @@
 <button id="motion-access" class="skip-link">Pause animations</button>
 <dialog id="info-dialog" aria-labelledby="dialog-title"><button class="dialog-close icon-button" aria-label="Close dialog">×</button><span class="pole">__POLE__</span><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog>
 <template id="all-download-options">
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.8.2/FRI-0.8.2-win-x64.exe">Windows x64 · unsigned</a>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.8.2/FRI-0.4.2-android-arm64.apk">Android ARM64 · local alpha</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.0/FRI-0.9.0-win-x64.exe">Windows x64 · unsigned</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.0/FRI-0.5.0-android-arm64.apk">Android ARM64 · local alpha</a>
   <button class="pill dark" id="mac-download">macOS preview</button>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.8.2/FRI-liquid-glass.html">Linux · browser preview</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.0/FRI-liquid-glass.html">Linux · browser preview</a>
 </template>
 <template id="mac-download-options">
   <p class="download-detail">Native Mac preview 0.8.2 (build 8) for Apple silicon and Intel. Ad-hoc signed for testing; not notarized.</p>

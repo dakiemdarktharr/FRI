@@ -6,6 +6,10 @@ import {typography} from '../brand/typography.mjs';
 const typeCss=await typography();
 const contrastCss=await readFile(new URL('./contrast.css',import.meta.url),'utf8');
 const designCss=await readFile(new URL('./design.css',import.meta.url),'utf8');
+const paletteScript=await readFile(new URL('../brand/palettes.cjs',import.meta.url),'utf8');
+const spotifyLogo=(await readFile(new URL('../brand/spotify/spotify-logo.svg',import.meta.url),'utf8')).replace(/<\?xml[^>]*>/g,'').replace(/<svg /,'<svg class="spotify-brand" aria-label="Spotify" role="img" ').replace(/\r?\n/g,'').replaceAll("'",'&#39;');
+const spotifyScript=await readFile(new URL('../integrations/spotify.cjs',import.meta.url),'utf8')+'\n'+(await readFile(new URL('./spotify.js',import.meta.url),'utf8')).replace('__SPOTIFY_LOGO__',spotifyLogo);
+const polishCss=await readFile(new URL('./polish.css',import.meta.url),'utf8');
 const here = path.dirname(fileURLToPath(import.meta.url));
 await mkdir(path.join(here,'.build'),{recursive:true});
 const bundle = await build({entryPoints:[path.join(here,'gradient.jsx')],bundle:true,minify:true,write:false,format:'iife',target:'es2022',define:{'process.env.NODE_ENV':'"production"'},legalComments:'inline'});
@@ -24,8 +28,8 @@ const symbols='window.FriSymbols='+await readFile(path.join(here,'../brand/symbo
 const naiveCss=await readFile(path.join(here,'../brand/naive.css'),'utf8'),mark=(await readFile(path.join(here,'../brand/fri-mark.svg'),'utf8')).replace('<svg ','<svg class="fri-mark" aria-hidden="true" '),art=(await readFile(path.join(here,'../brand/first-plan.svg'),'utf8')).replace('<svg ','<svg class="first-plan-art" aria-hidden="true" ');
 let html = await readFile(path.join(here,'shell.html'),'utf8');
 const css=(await readFile(path.join(here,'style.css'),'utf8'))+'\n'+(await readFile(path.join(here,'brand.css'),'utf8'))+'\n'+(await readFile(path.join(here,'day.css'),'utf8'))+'\n'+(await readFile(path.join(here,'updates.css'),'utf8')),app=await readFile(path.join(here,'app.js'),'utf8');
-html=html.replace('/*__CSS__*/',()=>css+'\n'+typeCss+'\n'+naiveCss+'\n'+contrastCss+'\n'+keyboardCss+'\n'+designCss).replaceAll('__FRI_MARK__',mark).replaceAll('__FIRST_PLAN_ART__',art)
-  .replace('/*__APP__*/',()=>keyboard+'\n'+timePicker+'\n'+symbols+'\n'+domain+'\n'+planning+'\n'+importPlan+'\n'+inbox+'\n'+feed+'\n'+calendarBundle.outputFiles[0].text+'\n'+smartIntake+'\n'+intake+'\n'+native+'\n'+dayCore+'\n'+day+'\n'+app.replaceAll('__FIRST_PLAN_ART__',art.replace(/\r?\n/g,'').replaceAll("'","\\'")))
+html=html.replace('/*__CSS__*/',()=>css+'\n'+typeCss+'\n'+naiveCss+'\n'+contrastCss+'\n'+keyboardCss+'\n'+designCss+'\n'+polishCss).replaceAll('__FRI_MARK__',mark).replaceAll('__FIRST_PLAN_ART__',art)
+  .replace('/*__APP__*/',()=>paletteScript+'\n'+spotifyScript+'\n'+keyboard+'\n'+timePicker+'\n'+symbols+'\n'+domain+'\n'+planning+'\n'+importPlan+'\n'+inbox+'\n'+feed+'\n'+calendarBundle.outputFiles[0].text+'\n'+smartIntake+'\n'+intake+'\n'+native+'\n'+dayCore+'\n'+day+'\n'+app.replaceAll('__FIRST_PLAN_ART__',art.replace(/\r?\n/g,'').replaceAll("'","\\'")))
   .replace('/*__CHROME__*/',()=>chrome)
   .replace('/*__GRADIENT__*/',()=>bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
   .replaceAll('__DAY_IMAGE__','data:image/png;base64,'+(await readFile(path.join(here,'assets/day.png'))).toString('base64'));

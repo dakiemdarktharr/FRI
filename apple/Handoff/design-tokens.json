@@ -1,30 +1,30 @@
 {
   "schema": 1,
-  "referenceVersion": "0.8.2",
+  "referenceVersion": "0.9.0",
   "colors": {
     "light": {
-      "background": "#F4F7FA",
-      "surface": "#FFFFFF",
-      "raised": "#EAF0F4",
-      "text": "#172B3A",
-      "secondaryText": "#586D7C",
-      "accent": "#087F8C",
-      "onAccent": "#FFFFFF",
-      "separator": "#DBE4EB",
-      "controlEdge": "#7B8B98",
-      "tint": "#E0F2F2"
+      "background": "#e6fdfd",
+      "surface": "#ffffff",
+      "raised": "#edfefe",
+      "text": "#1c3d43",
+      "secondaryText": "#556e73",
+      "accent": "#437d83",
+      "onAccent": "#ffffff",
+      "separator": "#daf1f2",
+      "controlEdge": "#437d83",
+      "tint": "#ebf7f8"
     },
     "dark": {
-      "background": "#14181F",
-      "surface": "#222833",
-      "raised": "#2C3441",
-      "text": "#F2F4F8",
-      "secondaryText": "#B3BECE",
-      "accent": "#75D8CC",
-      "onAccent": "#14181F",
-      "separator": "#465368",
-      "controlEdge": "#7D8BA1",
-      "tint": "#203D3B"
+      "background": "#19252b",
+      "surface": "#2a3a43",
+      "raised": "#394a52",
+      "text": "#f5fefe",
+      "secondaryText": "#b5cccf",
+      "accent": "#bbe5e7",
+      "onAccent": "#19252b",
+      "separator": "#586b72",
+      "controlEdge": "#99afb3",
+      "tint": "#3b5c64"
     }
   },
   "font": {
@@ -78,7 +78,10 @@
     "groupedCardRadius": 20,
     "sheetRadius": 26,
     "sidebarWidth": 224,
-    "mobileCompletionTarget": 44
+    "mobileCompletionTarget": 44,
+    "dialogPadding": 24,
+    "dialogMaxWidth": 480,
+    "mobileDialogPadding": 20
   },
   "materials": {
     "mainWorkspace": "native macOS backdrop with solid reduced-transparency fallback",
@@ -97,5 +100,6 @@
     "header": "Title and date, view/filter, progress. Wrap view/filter below title on phones.",
     "calendar": "Week, month and year use full workspace without day-only supplementary rail.",
     "largeText": "Rows grow and Android event cards stack above 1.3 font scale; never truncate the event title."
-  }
+  },
+  "palettesSource": "brand/palettes.json"
 }

@@ -28,24 +28,25 @@ abstract class FriWidget(private val template:String):GlanceAppWidget(){
  override val sizeMode=SizeMode.Exact
  override suspend fun provideGlance(context:Context,id:GlanceId){
   val repository=FriRepository(context);repository.initialize();val appId=GlanceAppWidgetManager(context).getAppWidgetId(id)
-  val initialConfig=repository.dao.instance(appId);val initialEvents=repository.dao.events()
+  val initialConfig=repository.dao.instance(appId);val initialEvents=repository.dao.events();val initialPreferences=repository.dao.preferences()
   provideContent{
    // update() does not restart an already-running Glance composition. Observe Room
    // so confirmation, edits and native Done actions appear during that session too.
    val config by remember(appId){repository.dao.observeInstance(appId)}.collectAsState(initial=initialConfig)
+   val preferences by remember{repository.dao.observePreferences()}.collectAsState(initial=initialPreferences)
    val allEvents by remember{repository.dao.observeEvents()}.collectAsState(initial=initialEvents)
    val parsed=runCatching{WidgetSettings.parse(config?.settings?:WidgetSettings().json())}.getOrNull()
    val settings=parsed?:WidgetSettings(filter="selected",privacy="busy",showLocation=false)
    val events=allEvents.filter{settings.accepts(it)};val now=System.currentTimeMillis();val zone=ZoneId.systemDefault();val day=LocalDate.now(zone)
-   WidgetContent(context,appId,template,config?.state=="confirmed"&&parsed!=null,settings,CalendarLogic.agenda(events,day,zone),CalendarLogic.next(events,now),day,zone,now)
+   WidgetContent(context,appId,template,preferences.firstOrNull{it.key=="palette"}?.value?:"aqua",config?.state=="confirmed"&&parsed!=null,settings,CalendarLogic.agenda(events,day,zone),CalendarLogic.next(events,now),day,zone,now)
   }
  }
 }
 class TodayAgendaWidget:FriWidget("today_agenda")
 class NextEventWidget:FriWidget("next_event")
-@Composable private fun WidgetContent(context:Context,id:Int,template:String,configured:Boolean,s:WidgetSettings,agenda:List<FriEvent>,next:FriEvent?,day:LocalDate,zone:ZoneId,now:Long){
+@Composable private fun WidgetContent(context:Context,id:Int,template:String,paletteId:String,configured:Boolean,s:WidgetSettings,agenda:List<FriEvent>,next:FriEvent?,day:LocalDate,zone:ZoneId,now:Long){
  val size=LocalSize.current;val availableHeight=size.height/context.resources.configuration.fontScale.coerceAtLeast(1f);val dark=s.theme=="dark"||(s.theme=="system"&&(context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES)
- val ink=if(dark)Color(0xfff4f7fa)else Color(0xff172b3a);val paper=if(dark)Color(0xff222833)else Color.White;val base=if(dark)Color(0xff14181f)else Color(0xffeaf0f4)
+ val tokens=FriPalette.tokens(context,dark,paletteId);val ink=FriPalette.color(tokens,"ink");val paper=FriPalette.color(tokens,"paper");val base=FriPalette.color(tokens,"bg");val accent=FriPalette.color(tokens,"accent");val onAccent=FriPalette.color(tokens,"onAccent")
  fun open(path:String)=actionStartActivity(Intent(Intent.ACTION_VIEW,Uri.parse("fri://$path")).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
  fun editor()=actionStartActivity(Intent(context,FriWidgetEditorActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))
  Column(GlanceModifier.fillMaxSize().background(base).appWidgetBackground().cornerRadius(24.dp).padding(if(availableHeight<180.dp)6.dp else 12.dp)){
@@ -58,8 +59,8 @@ class NextEventWidget:FriWidget("next_event")
   else {
    val rows=if(template=="next_event")1 else if(availableHeight>=320.dp)2 else 1
    visible.take(rows).forEach{e->
-    Column(GlanceModifier.fillMaxWidth().background(if(e==visible.first())Color(0xff087f8c)else paper).cornerRadius(16.dp).padding(if(availableHeight<180.dp)6.dp else 12.dp).clickable(open("event?id=${e.id}"))){
-     val fg=if(e==visible.first())Color.White else ink
+    Column(GlanceModifier.fillMaxWidth().background(if(e==visible.first())accent else paper).cornerRadius(16.dp).padding(if(availableHeight<180.dp)6.dp else 12.dp).clickable(open("event?id=${e.id}"))){
+     val fg=if(e==visible.first())onAccent else ink
      val eventDay=if(e.allDay)day else Instant.ofEpochMilli(e.startUtc).atZone(zone).toLocalDate()
      val timePrefix=if(e.startUtc<=now&&e.endUtc>now)"Now · "else if(eventDay!=day)eventDay.format(DateTimeFormatter.ofPattern("MMM d"))+" · "else ""
      if(availableHeight>=90.dp)Text(if(e.allDay)"All day"else timePrefix+formatTime(context,e.startUtc,zone,s.hourFormat),style=TextStyle(color=ColorProvider(fg),fontSize=12.sp),maxLines=1)
@@ -75,6 +76,7 @@ class NextEventWidget:FriWidget("next_event")
   }
   if(template=="next_event"&&s.showAllDay&&availableHeight>=250.dp){agenda.filter{it.allDay&&!it.done}.take(1).forEach{Text("All day · "+if(s.privacy=="busy")"Busy"else it.title,GlanceModifier.padding(vertical=8.dp).clickable(open("event?id=${it.id}")),style=TextStyle(color=ColorProvider(ink),fontSize=12.sp),maxLines=1)}}
   if(availableHeight>=320.dp&&agenda.isNotEmpty()){val completed=agenda.count{it.done};Text("$completed of ${agenda.size} complete",style=TextStyle(color=ColorProvider(ink),fontSize=12.sp))}
+  if(availableHeight>=360.dp)Text("Spotify",GlanceModifier.background(paper).cornerRadius(16.dp).padding(12.dp).clickable(open("spotify")),style=TextStyle(color=ColorProvider(ink),fontSize=14.sp))
   if(availableHeight>=230.dp)Text("View day",GlanceModifier.padding(top=5.dp).clickable(open("?date=$day")),style=TextStyle(color=ColorProvider(ink),fontSize=12.sp))
  }
 }

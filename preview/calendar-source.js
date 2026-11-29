@@ -18,7 +18,7 @@ export function parseCalendar(text,{from=new Date(),until=new Date(Date.now()+18
   if(String(component.getFirstPropertyValue('status')).toUpperCase()==='CANCELLED')return;
   const zone=component.getFirstProperty('dtstart')?.getParameter('tzid')||start.zone.tzid;
   try{const a=instant(start,zone),b=end?instant(end,zone):null;if(b&&+b<=+from)return;const duration=b?Math.round((b-a)/60000):0;
-   const base={title:event.summary||'Untitled event',kind:'schedule',allDay:start.isDate,location:event.location||'',notes:event.description||'',evidence:'ICS · '+(event.summary||'')+' · '+start.toString()+(end?' → '+end.toString():'')};
+   const base={title:event.summary||'Untitled event',kind:'schedule',allDay:start.isDate,location:event.location||'',notes:event.description||'',evidence:'ICS · '+(event.summary||'')+' · '+start.toString()+(end?' · '+end.toString():'')};
    if(!b||b<=a){if(a>=from)rows.push({...base,date:localDate(a),time:localTime(a),duration:0,sourceKey:'ics:'+event.uid+':'+identity});return}
    for(let cursor=new Date(a);cursor<b;){const midnight=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate()+1),finish=new Date(Math.min(+midnight,+b));
     if(finish>from){const at=cursor.getHours()*60+cursor.getMinutes(),last=+finish===+midnight?1440:finish.getHours()*60+finish.getMinutes();rows.push({...base,date:localDate(cursor),time:start.isDate?'00:00':localTime(cursor),duration:start.isDate?1440:last-at,sourceKey:'ics:'+event.uid+':'+identity+':'+localDate(cursor)})}

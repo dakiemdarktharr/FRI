@@ -1712,18 +1712,6 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         app.launch()
-        func focus(_ field: XCUIElement) {
-            #if os(macOS)
-            // macOS briefly displays the input source picker when XCTest changes focus.
-            let inputSource = app.dialogs.containing(.button, identifier: "InputSource").firstMatch
-            let vietnamese = app.dialogs.containing(.button, identifier: "com.apple.inputmethod.VietnameseIM.VietnameseSimpleTelex").firstMatch
-            XCTAssertTrue(inputSource.waitForNonExistence(timeout: 5))
-            XCTAssertTrue(vietnamese.waitForNonExistence(timeout: 5))
-            field.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).click()
-            #else
-            field.tap()
-            #endif
-        }
         let canvas = app.descendants(matching: .any)["fri.calendar.content"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 15))
         #if os(macOS)
@@ -1734,7 +1722,7 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         let unrelatedDraft = app.textFields["fri.editor.title"]
         XCTAssertTrue(unrelatedDraft.waitForExistence(timeout: 8))
-        focus(unrelatedDraft)
+        unrelatedDraft.tap()
         unrelatedDraft.typeText("Unrelated saved draft")
         #if os(macOS)
         app.buttons["Save draft and close"].firstMatch.click()
@@ -1750,7 +1738,7 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         let title = app.textFields["fri.editor.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
-        focus(title)
+        title.tap()
         title.typeText(String(name))
         reveal(app.buttons["fri.editor.submit"], in: app, form: "fri.editor.form")
         app.buttons["fri.editor.submit"].tap()
@@ -1784,7 +1772,7 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         let query = app.textFields["fri.search.field"]
         XCTAssertTrue(query.waitForExistence(timeout: 8))
-        focus(query)
+        query.tap()
         let absent = "No matching appointment 9127"
         query.typeText(absent)
         XCTAssertTrue(app.staticTexts["No appointments found"].waitForExistence(timeout: 5))
@@ -1806,19 +1794,19 @@ final class FRIWorkflowTests: XCTestCase {
         app.buttons["Close"].firstMatch.tap()
         #if os(macOS)
         app.menuButtons["fri.new"].click()
-        app.menuItems["Collection"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        app.menuItems["Collection"].click()
         #else
         app.buttons["fri.new"].tap()
         app.buttons["Collection"].tap()
         #endif
         let collectionName = app.textFields["fri.collection.name"]
         XCTAssertTrue(collectionName.waitForExistence(timeout: 5))
-        focus(collectionName)
+        collectionName.tap()
         collectionName.typeText("Work review")
         app.buttons["Create collection"].tap()
         #if os(macOS)
         app.menuButtons["fri.collections"].click()
-        app.menuItems["Work review"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        app.menuItems["Work review"].click()
         #else
         app.buttons["fri.collections"].tap()
         app.buttons["Work review"].firstMatch.tap()

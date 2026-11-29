@@ -31,14 +31,20 @@ test('light and dark calendar keep text, controls and Vietnamese legible',async(
    }
    await page.evaluate(()=>FRI_COMMAND('day'));
    for(const width of [375,768,1440]){
-    await page.setViewportSize({width,height:1000});await page.screenshot({path:path.join(out,`${theme}-feed-${width}.png`)});
+    await page.setViewportSize({width,height:1000});
+    await page.locator('.workspace-scroll').evaluate(el=>{el.scrollTop=0;return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))});
+    await page.screenshot({path:path.join(out,`${theme}-feed-${width}.png`)});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page fits viewport');
     if(width===375){
-     const target=await page.locator('.feed-check').first().boundingBox();
-     assert(target.width>=44&&target.height>=44,'completion has a 44px touch target');
-     const heading=await page.locator('.day-heading').boundingBox();
-     const firstPlan=await page.locator('#calendar-content .feed-card:visible').first().boundingBox();
-     assert(firstPlan.y>heading.y+heading.height,'toolbar does not cover the first plan');
+     // Read one layout snapshot after content-visibility has revealed the day.
+     const geometry=await page.evaluate(()=>{
+      const heading=document.querySelector('.day-heading').getBoundingClientRect();
+      const firstPlan=document.querySelector('#calendar-content .feed-card').getBoundingClientRect();
+      const target=document.querySelector('#calendar-content .feed-check').getBoundingClientRect();
+      return {heading:heading.toJSON(),firstPlan:firstPlan.toJSON(),target:target.toJSON()};
+     });
+     assert(geometry.target.width>=44&&geometry.target.height>=44,'completion has a 44px touch target');
+     assert(geometry.firstPlan.height>0&&geometry.firstPlan.y>geometry.heading.bottom,'toolbar does not cover the first plan');
     }
    }
    await page.setViewportSize({width:1440,height:1000});

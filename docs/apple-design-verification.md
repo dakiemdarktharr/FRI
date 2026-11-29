@@ -8,6 +8,7 @@ Host: Windows. Source baseline: `d5f28972c95d2375e245f72623a781f63420a10c`. Scop
 | Light/dark appearance | Nine views/dialogs per theme checked with Axe color-contrast. Vietnamese font coverage, completion boundary, 375/768/1440px layout, 44px mobile completion target and full-width month view passed. |
 | `website/verify-v2.cjs` | 9/9 Chromium interaction checks passed; no runtime errors or Axe violations. Intro, one demo crossing the fold, download chooser, scramble timing, source/complete demonstration, Pricing/tilt/back and footer motion covered. Ocean source frames were not re-exported. |
 | `website/verify-responsive.cjs` | Chromium and WebKit at 320/375/390/768/1024/1440px passed. Includes Pricing, eight product stories and the mobile footer download remaining uncovered. Chromium WCAG A/AA checks passed. |
+| `website/verify-positioning.cjs` | Both engines passed four viewport widths, unclipped feature diagrams, route actions, reduced motion and 90 sampled frames of the three-card collection animation. Platform labels now reflect the Android alpha and non-notarized Mac preview. |
 | `website/verify-product.cjs` | Fresh start, sample review, persistence, actual local image OCR, missing-field card, staged commit, overlap review and failed-source recovery passed at three widths; no outbound uploads observed. |
 | Electron widget tests | 2/2 passed: creation, responsive disclosure without font enlargement, movement/DPI round-trip, completion, encrypted restart/persistence and deletion. Ran with hidden test windows and an isolated synthetic profile. |
 | Electron keyboard test | Passed draft protection and keyboard create/move/resize/remove widget. |
@@ -17,7 +18,7 @@ Host: Windows. Source baseline: `d5f28972c95d2375e245f72623a781f63420a10c`. Scop
 | Packaged Windows executable | Keyboard and widget suites repeated against `FRI_TEST_EXE=dist/apple-design-review/win-unpacked/FRI.exe`: 3/3 passed in hidden isolated test windows. |
 | Apple handoff integrity | 89 reference checksums, asset catalogs, 22 acceptance-case definitions and time/date fixtures passed the portable checker. This is not an Xcode runtime test. |
 
-The first contrast run exposed the completed control edge; the completed state now retains a contrasting boundary. The visual mobile pass exposed a collapsed footer reveal container; its height override was removed and an occlusion assertion added. A layout assertion was scoped to the visible calendar, avoiding a hidden tooltip copy of an appointment.
+The first contrast run exposed the completed control edge; the completed state now retains a contrasting boundary. The visual mobile pass exposed a collapsed footer reveal container; its height override was removed and an occlusion assertion added. Layout assertions use a settled scroll position and one DOM snapshot so deferred rendering of off-screen day groups is not mistaken for a missing appointment.
 
 ## Limits
 

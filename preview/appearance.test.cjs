@@ -17,6 +17,7 @@ test('light and dark calendar keep text, controls and Vietnamese legible',async(
     await page.evaluate(v=>FRI_COMMAND(v),view);await page.waitForTimeout(100);
     if(view==='schedule')await page.locator('[name=title]').fill('Lịch hẹn · Tiếng Việt đầy đủ: Ắ Ỗ Ữ Ỵ · Nguyễn');
     if(view==='month'){
+     assert.equal(await page.locator('.widget-rail').isVisible(),false,'month uses the workspace without the day-only widget rail');
      await page.locator('.day-cell.today').hover();
      const selected=await page.locator('.day-cell.today').evaluate(e=>{const s=getComputedStyle(e);return {text:s.color,bg:s.backgroundColor}});
      assert(ratio(selected.text,selected.bg)>=4.5,'today remains readable while hovered');
@@ -32,6 +33,13 @@ test('light and dark calendar keep text, controls and Vietnamese legible',async(
    for(const width of [375,768,1440]){
     await page.setViewportSize({width,height:1000});await page.screenshot({path:path.join(out,`${theme}-feed-${width}.png`)});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page fits viewport');
+    if(width===375){
+     const target=await page.locator('.feed-check').first().boundingBox();
+     assert(target.width>=44&&target.height>=44,'completion has a 44px touch target');
+     const heading=await page.locator('.day-heading').boundingBox();
+     const firstPlan=await page.locator('#calendar-content .feed-card:visible').first().boundingBox();
+     assert(firstPlan.y>heading.y+heading.height,'toolbar does not cover the first plan');
+    }
    }
    await page.setViewportSize({width:1440,height:1000});
   }

@@ -1,6 +1,8 @@
 # Rebuild Fri trên macOS và iOS
 
-Đây là điểm bắt đầu cho Codex trên Mac. Mục tiêu là đưa **native SwiftUI app + widget** lên cùng thiết kế và hành vi với Windows **0.8.2**, Android **0.4.2**, commit tham chiếu `d31f0077745b85941b4fdd4e1bc3009de1e6a82b`. Bản native hiện có là macOS **0.7.0 build 7**; chỉ build lại source hiện tại sẽ chưa có đầy đủ thay đổi mới.
+Đây là điểm bắt đầu cho Codex trên Mac. Native macOS hiện đã ở **0.8.2 build 8**, universal Apple Silicon/Intel, theo [receipt trên Mac](docs/apple/verification/mac-0.8.2-build8.md). Bộ handoff 0.8.2 ban đầu dùng commit `d31f0077745b85941b4fdd4e1bc3009de1e6a82b`; đó là mốc lịch sử, không phải lý do quay lại native 0.7.
+
+**Cập nhật thiết kế 29/11/2026:** đọc [Apple-guided redesign](docs/apple-design-redesign.md) và [ảnh đối chiếu mới](docs/apple/reference-design/README.md) trước khi chỉnh giao diện. Đây là thay đổi source web/Electron/Android sau native build 8, chưa phải bản port SwiftUI đã kiểm chứng. Giữ mọi tính năng native đang có; chỉ áp dụng phần thiết kế còn thiếu rồi chạy acceptance trên Mac/iOS.
 
 ## Prompt để giao cho Codex trên Mac
 

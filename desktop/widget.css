@@ -35,3 +35,9 @@ html[data-theme=dark] .track{background:#465368}html[data-theme=dark] .track i{b
 html[data-theme=dark] #integrations .service-slot{border-color:#7d8ba1}
 html[data-theme=dark] button:focus-visible{outline-color:#75d8cc}
 #task{line-height:1.4;letter-spacing:-.015em}#weekday{line-height:1.5}
+
+/* Match the calendar: quiet surfaces, clear primary action, fixed type sizes. */
+#widget{border-radius:26px;padding:14px;gap:12px}.dashboard{gap:12px}.panel{border-radius:18px}
+#current{background:#fff;color:#172b3a;border:1px solid #dbe4eb;padding:18px}.eyebrow{font-size:12px;letter-spacing:0;text-transform:none;font-weight:400;color:#586d7c}#time{color:#586d7c;line-height:1.5}#done{background:#087f8c;color:#fff;width:44px;height:44px}#add-first{width:44px;height:44px;background:#e0f2f2}#task{font-weight:600;font-size:18px;line-height:1.45;margin:5px 0}
+#clock{padding:18px}#now-time{font-size:40px;line-height:1.15;letter-spacing:-1.5px}.service-slot{border-radius:16px}#later li{border-radius:14px}.progress{border-radius:16px}#options{border-radius:9px;width:30px;height:30px;background:transparent}
+html[data-theme=dark] #current{background:#222833;border-color:#465368;color:#f2f4f8}html[data-theme=dark] .eyebrow,html[data-theme=dark] #time{color:#b3bece}html[data-theme=dark] #add-first{background:#203d3b;color:#75d8cc}

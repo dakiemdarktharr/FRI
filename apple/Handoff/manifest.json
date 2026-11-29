@@ -1,15 +1,16 @@
 {
   "schema": 1,
-  "referenceCommit": "d31f0077745b85941b4fdd4e1bc3009de1e6a82b",
+  "referenceCommit": "d5f28972c95d2375e245f72623a781f63420a10c",
+  "designRevision": "2026-11-29",
   "windows": "0.8.2",
   "android": "0.4.2",
-  "nativeBaseline": "0.7.0 build 7; parity not yet verified",
+  "nativeBaseline": "0.8.2 build 8; 2026-11-29 visual changes pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "96113fa5287494312a11879c78b8025e35b0b8b1a65d363d77d5d53aca1e2d6b"
+      "sha256": "e924ad4078fc18f006314dd0497ee21aab3f5a065405372304ecda3f5839fce2"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -189,7 +190,7 @@
     {
       "path": "apple/Handoff/design-tokens.json",
       "mode": "utf8-lf",
-      "sha256": "ca6ed579b01b31f36b39cb01bec60141bcc251376c37d5930c10a91acf374c7c"
+      "sha256": "989fbda6cf581e9b5fbd940fc3bc01dccc482b15f5db8d7d88d90c8909d35980"
     },
     {
       "path": "apple/Handoff/interaction-fixtures.json",
@@ -219,7 +220,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "1a1c39216939e415a8a64298f44518acc85c980b03520e19d2212de5c8ac093d"
+      "sha256": "6c1587c8051cdd86c25193f225d506fc933042ed3db15e979a845dc04a80cfd4"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -277,6 +278,11 @@
       "sha256": "31c7e7573375e51547375b4abdfa89c718202e9377bfab87c78f29683cfde034"
     },
     {
+      "path": "desktop/widget.css",
+      "mode": "utf8-lf",
+      "sha256": "5bcf0adeb0d93d6207712d96e2ad8425342cbc66aca5469fb06c062444b87951"
+    },
+    {
       "path": "desktop/widget.html",
       "mode": "utf8-lf",
       "sha256": "96d31dbee579a156890630173f381891b4979ca25fbe82794a838a25f3f3ff63"
@@ -285,6 +291,16 @@
       "path": "desktop/widgets.cjs",
       "mode": "utf8-lf",
       "sha256": "0e1ae457560128fd4c0e240fbb79f2a82cc6f59ba5e1c997fa72fd866e376465"
+    },
+    {
+      "path": "docs/apple-design-redesign.md",
+      "mode": "utf8-lf",
+      "sha256": "8ff87ab27659dd404c3d64f4c1dbd3a1f283e9fc8c680df2b1eabf149ec88c26"
+    },
+    {
+      "path": "docs/apple-design-verification.md",
+      "mode": "utf8-lf",
+      "sha256": "1c36ec1e1358b74e35a7deb0b1493c8a42efcf98341c8fe2b3f73aaa9748a657"
     },
     {
       "path": "docs/apple/10-082-REBUILD-PLAN.md",
@@ -317,6 +333,51 @@
       "sha256": "b4efdff022f6bac8066cb10657bf9fa9c78bbf7b575bf83de453a2c95152a0f8"
     },
     {
+      "path": "docs/apple/reference-design/README.md",
+      "mode": "utf8-lf",
+      "sha256": "aa50aad513c07985aed9ae1719273e4e1a42a6d7072210ff6d3420dfbbe8d5eb"
+    },
+    {
+      "path": "docs/apple/reference-design/feed-dark.png",
+      "mode": "binary",
+      "sha256": "e74e94ccdbf7d868506a8ab4c7d1d56207e1b9cbda2fbec2860cf648f717b814"
+    },
+    {
+      "path": "docs/apple/reference-design/feed-light.png",
+      "mode": "binary",
+      "sha256": "5543cd97f2a6dc8c9c7b325f3fda8cfd23ecb7d01acc37da7a15f7bcbcb2a5b6"
+    },
+    {
+      "path": "docs/apple/reference-design/feed-mobile.png",
+      "mode": "binary",
+      "sha256": "63f384d1aa72b49b0fe12242e824d6ea863a93acd335ee7ee765710a27bdb228"
+    },
+    {
+      "path": "docs/apple/reference-design/pricing.png",
+      "mode": "binary",
+      "sha256": "fe3457dc46ca780245022e18df364755d1b40c669a950c670b1e33ce0e8d71f1"
+    },
+    {
+      "path": "docs/apple/reference-design/website-mobile.png",
+      "mode": "binary",
+      "sha256": "0581ff0d72f47338f9c9336acf9bd112edcc79b656e7c952ef0e2f35459c47f1"
+    },
+    {
+      "path": "docs/apple/reference-design/website.png",
+      "mode": "binary",
+      "sha256": "79d4db6c3408ff25c40424e55c4f3583c7594a85a31d835aa50dd515f4d57518"
+    },
+    {
+      "path": "mobile/src/app/(tabs)/calendar.tsx",
+      "mode": "utf8-lf",
+      "sha256": "0652d2b4ae72d3bb3437a1259be8ba3972809d929a23e917b2ac98cc440ca486"
+    },
+    {
+      "path": "mobile/src/app/(tabs)/index.tsx",
+      "mode": "utf8-lf",
+      "sha256": "462b30be9b56741290002e6a5f2709289907d7c61623140ef03b9cb163831fbe"
+    },
+    {
       "path": "mobile/src/app/edit.tsx",
       "mode": "utf8-lf",
       "sha256": "20c325a63df8dfeb83a1e0a33670713c0b5551071c9ee2344a75aa9e005c8539"
@@ -327,14 +388,24 @@
       "sha256": "6088aac92705116dff16d3811eef92e05bfcc288675ce23b9f643271f0f29cc6"
     },
     {
+      "path": "mobile/src/components/ui.tsx",
+      "mode": "utf8-lf",
+      "sha256": "e57879aa0cba23da18c5bd542c4ef9124547952fd3ea86e748d19c65d7744d6d"
+    },
+    {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "7b8132d63ca24cbe855ee6baa3ae06523cdb9e9b4225d5477a7184a876961b04"
+      "sha256": "4788923274943318a6052a7b21d3865d34caddb0bfc2cc181d8e15ee0bcbdfcf"
     },
     {
       "path": "preview/chrome.js",
       "mode": "utf8-lf",
       "sha256": "e9c3a89eb5fcaa327cc7566a3bd8f82261e4d51c2f5d9c629d28b040b4f215d4"
+    },
+    {
+      "path": "preview/design.css",
+      "mode": "utf8-lf",
+      "sha256": "30b23eca8be3e780b85cc85b7fded2f627fbee5000658309642240c555bac52c"
     },
     {
       "path": "preview/import-plan.cjs",
@@ -362,6 +433,11 @@
       "sha256": "e192169fdcf21fecb2addca65789c69f4bb8d63fa04c993a9a451b2a814df561"
     },
     {
+      "path": "preview/shell.html",
+      "mode": "utf8-lf",
+      "sha256": "927189b560bc74a2626017edb5680a1467c301bae064c64f062a6303ea646c01"
+    },
+    {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
       "sha256": "b78e62e1be75a52fd17e63a8406692eea2e4db2458340f46368e366086d268ad"
@@ -370,6 +446,11 @@
       "path": "preview/time-picker.js",
       "mode": "utf8-lf",
       "sha256": "93a13d38d2a2f11eccd312441f9c8eb958c953df6298959d25da8c6c28431a5e"
+    },
+    {
+      "path": "website/design.css",
+      "mode": "utf8-lf",
+      "sha256": "38947c2c954a3aa32f863d714dc4e5b3c5473c88a51dfd1d323b622f30275d11"
     }
   ]
 }

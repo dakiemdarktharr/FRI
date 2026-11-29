@@ -2,7 +2,7 @@
   "schema": 1,
   "referenceCommit": "f35b1c407b00130615c1423abf9483404277a091",
   "designRevision": "2026-11-29",
-  "windows": "0.9.0",
+  "windows": "0.9.1",
   "android": "0.5.0",
   "nativeBaseline": "0.8.2 build 8; 2026-11-29 visual changes pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
@@ -10,7 +10,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "81357fd35f8860bf232fad94000b248c77961c8f0e3e4d6f52e19795fa559e93"
+      "sha256": "ba80d354a7619853959e74b9057888d1756c68fea7d6bcffc7e3b266ec7261aa"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -190,7 +190,7 @@
     {
       "path": "apple/Handoff/design-tokens.json",
       "mode": "utf8-lf",
-      "sha256": "e463aa222def6aae76fb0d3b2a50a857436736ae371e4c705a5dbe4c4e408ea2"
+      "sha256": "e12ff2dde4e69a61dd3948a08f8e270794a68c199b97fc44079b198916578980"
     },
     {
       "path": "apple/Handoff/interaction-fixtures.json",
@@ -220,7 +220,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "52977e4878b7ee4699f538ad0ae4cd558431048083ae3da0c4a441d0caad858b"
+      "sha256": "e3bd2727f16d12fa6bda4531dba5eeccdf7c93b366e115fefd273ea25c0822df"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -360,7 +360,7 @@
     {
       "path": "docs/apple/13-AQUA-SPOTIFY-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "ba3e7c4fb1172f7baecb3be30a9b5621c349549c2d7617c97888c134a141a48d"
+      "sha256": "df41f0904d0e611f69e14fe714e795219ce7db6d34acec75cc51d1c518ebc807"
     },
     {
       "path": "docs/apple/reference-082/README.md",
@@ -535,7 +535,7 @@
     {
       "path": "preview/spotify.js",
       "mode": "utf8-lf",
-      "sha256": "6a9d2ce06d33e85cb2ac4e15c153b133887a0ce8d672f4a496bd93347c6007d2"
+      "sha256": "15dfb2f7ce3873b21fb2ceae3469ad1c58c2b31285517c139046bc06fa6d8abd"
     },
     {
       "path": "preview/time-picker.js",

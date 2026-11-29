@@ -1,4 +1,4 @@
-# Aqua / Spotify: Windows 0.9.0 and Android 0.5.0 parity
+# Aqua / Spotify: Windows 0.9.1 and Android 0.5.0 parity
 
 This contract supersedes older Cloud/Ink/Teal and Spotify Embed-only guidance. The user approved the 104 palette screenshots on 2026-11-29. Preserve native Mac 0.8.2 build 8 features and storage identities; these changes are not yet verified SwiftUI ports.
 

@@ -1,6 +1,6 @@
 # Aqua palettes and Spotify connection
 
-Reference date: 2026-11-29. Windows 0.9.0 / Android 0.5.0. All 13 palettes approved by the user.
+Reference date: 2026-11-29. Windows 0.9.1 / Android 0.5.0. All 13 palettes approved by the user.
 
 ## User decisions
 
@@ -56,10 +56,10 @@ Album art stays intact with a small corner radius, never cropped into a disc or 
 ## Verification and reproduction
 
 - Palette review: 104 screenshots; 13 palettes × 2 modes × feed/month/form/mobile-web. The user approved them. `node preview/capture-palettes.cjs` recreates the local gallery.
-- Browser app: 54 tests passed, covering calendar data, import review, keyboard navigation, compact menus, palette persistence, opaque surfaces and mocked Spotify sign-in/device control. Run `npm test --prefix preview` after `node preview/build.mjs`.
+- Browser app: 56 tests passed, covering calendar data, import review, keyboard navigation, compact menus, palette persistence, opaque surfaces and mocked Spotify sign-in/device control. Run `npm test --prefix preview` after `node preview/build.mjs`.
 - Shared Spotify: six deterministic tests cover PKCE/state/expiry, replay including concurrent callbacks, refresh rotation, device transfer, rate limits, disconnect and safe artwork. Run `node --test integrations/spotify.test.cjs`.
 - Desktop suite: 90 tests passed. The additional concurrent OAuth replay regression passed separately after the final token change.
-- Packaged Windows: five native checks passed using the actual 0.9.0 executable in an isolated hidden profile: appearance, keyboard, widget create/move/resize/done/delete, encrypted persistence, and Spotify Client ID plus OS safeStorage/real loopback callback. Spotify's token endpoint was mocked; no real user's Spotify account was used.
+- Packaged Windows: five native checks passed using the actual 0.9.1 executable in an isolated hidden profile: appearance, keyboard, widget create/move/resize/done/delete, encrypted persistence, and Spotify Client ID plus OS safeStorage/real loopback callback. Spotify's token endpoint was mocked; no real user's Spotify account was used.
 - Website: Chromium and WebKit check the intro, routes, pricing, demo and footer. Six viewport widths (320–1440), eight product sections, zero Axe violations in the checked states, and Chromium autoplay passed. 276 consecutive halftone frames were captured at 30 fps. Windows WebKit cannot decode the available MP4/WebM in this environment; real Safari playback remains a separate gate.
 - Demo recording: `node website/capture-widget-demo.cjs` uses real hidden native window frames with a synthetic calendar and virtual backdrop, not the user's private desktop. The new 28.5-second video shows creation, dragging, responsive resizing, task completion and removal. Sampled frames were visually reviewed.
 - Android: `npm run typecheck --prefix mobile`, `npm run lint --prefix mobile`, ARM64 `:app:assembleRelease`, and `:fri-android:testDebugUnitTest` passed (9 Kotlin tests). Version 0.5.0 / code 7; APK signature verified. No Android device connected during this pass, so new native screens, live Spotify account authorization, launcher interaction and upgrade-over-old are not newly verified. Earlier emulator receipts do not establish those results for this version.
@@ -92,3 +92,8 @@ Install `preview`, `desktop`, `tests`, `website` and `mobile` dependencies first
 Windows installer retains app ID `com.fri.calendar`, replaces the installed binary through NSIS/updater and preserves local user data. It is unsigned; this pass verifies packaging and updater behavior, not Authenticode trust or a manual install over the user's running copy. Android keeps `com.fri.calendar.android` and the existing local alpha signing certificate, not Play Store signing. Mac downloads remain unchanged.
 
 No project-wide Spotify secret, paid provider service or analytics was added. Users supply their own public Client ID. Real Spotify controls depend on their developer-app access, Premium eligibility and an active device. Playback promises are bounded by those provider requirements.
+
+
+## 0.9.1 interaction follow-up
+
+CI found two issues after the first upload: the Docker build omitted the new shared integration module, and WebKit could lose a task click when Spotify refreshed the whole page on window focus. Docker now includes the module. Spotify refreshes only its own card, defers replacement until pointer release and restores the focused playback control. A regression test checks that calendar nodes remain attached and unfinished pointer actions remain intact. Targeted WebKit checks passed (11), including the original day-completion case. The 0.9.1 installer replaces 0.9.0 as the latest Windows release; Android remains 0.5.0.

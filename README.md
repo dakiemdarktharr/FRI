@@ -1,6 +1,6 @@
 # FRI
 
-[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows / Android](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.9.0)
+[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows / Android](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.9.1)
 
 The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and staged image/text/ICS/CSV/JSON imports; connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android is a locally debug-signed alpha, not full desktop parity.
 
@@ -10,8 +10,8 @@ A local-first calendar with a native glass workspace and desktop widgets. **Prem
 - **Installers:** [GitHub Releases](https://github.com/dakiemdarktharr/FRI/releases).
 - **Review files:** [website HTML](FRI-website.html) and [app HTML](FRI-liquid-glass.html), both self-contained.
 - **Design handoff:** [fri_design_guidebook.pdf](docs/fri_design_guidebook.pdf) and [Apple platform handoff](docs/apple-handoff.md).
-- **Latest UI:** [Aqua and Spotify](docs/palette-spotify-release.md) — 13 palettes, compact menus/forms, account-linked music, refreshed website demo; Windows 0.9.0 / Android 0.5.0.
-- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.9.0 reference contract over native Mac 0.8.2 build 8, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
+- **Latest UI:** [Aqua and Spotify](docs/palette-spotify-release.md) — 13 palettes, compact menus/forms, account-linked music, refreshed website demo; Windows 0.9.1 / Android 0.5.0.
+- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.9.1 reference contract over native Mac 0.8.2 build 8, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
 
 ## First-plan release
 
@@ -19,7 +19,7 @@ Windows **0.8.2** and Android **0.4.2/code 6** use the newest shared recognition
 
 ## Aqua and Spotify update
 
-Windows **0.9.0** / Android **0.5.0** add 13 approved palettes, compact forms and menus, and user-configurable Spotify account linking. [Release scope and verification](docs/palette-spotify-release.md) · [Apple rebuild contract](docs/apple/13-AQUA-SPOTIFY-REBUILD.md).
+Windows **0.9.1** / Android **0.5.0** add 13 approved palettes, compact forms and menus, and user-configurable Spotify account linking. [Release scope and verification](docs/palette-spotify-release.md) · [Apple rebuild contract](docs/apple/13-AQUA-SPOTIFY-REBUILD.md).
 
 ## Use FRI
 

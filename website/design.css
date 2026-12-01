@@ -42,3 +42,9 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 .hero-copy>.try-browser{display:flex;width:fit-content;max-width:100%;margin:12px auto 0}
 
 .hero .download-panel #primary-download{transform:none}
+
+/* Feed cells use one layout system at every size, with a fixed readable time column. */
+#live-app .task-tile{grid-template-columns:64px minmax(0,1fr)}
+#live-app .task-tile .task-time{position:static;left:auto;top:auto;padding:0;white-space:nowrap;font-size:18px;align-self:center}
+#live-app .task-tile .task-title{padding:0;min-width:0}
+@media(max-width:700px){#live-app .app-mosaic{grid-template-columns:minmax(0,1fr)}#live-app .demo-rail{display:none}#live-app .task-tile{grid-template-columns:58px minmax(0,1fr)}#live-app .task-tile .task-time{font-size:16px}}

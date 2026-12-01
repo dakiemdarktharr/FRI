@@ -1,7 +1,7 @@
 {
   "name": "fri-desktop",
   "productName": "FRI",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "A local calendar with a native glass workspace.",
   "author": "FRI contributors",
   "license": "UNLICENSED",
@@ -10,14 +10,16 @@
   "scripts": {
     "prepare:ui": "node prepare.cjs",
     "start": "npm run prepare:ui && electron .",
-    "test": "node --test --test-concurrency=1 spotify-native.test.cjs ../integrations/spotify.test.cjs ../brand/palettes.test.cjs meeting-agent.test.cjs desktop.test.cjs keyboard.test.cjs widget-persistence.test.cjs core.test.cjs planning.test.cjs widget.test.cjs brand.test.cjs ai-import.test.cjs network.test.cjs source-browser.test.cjs day.test.cjs day.integration.test.cjs updates.test.cjs document-text.test.cjs scripts/mac-release.test.cjs",
+    "test": "node --test --test-concurrency=1 spotify-native.test.cjs ../integrations/spotify.test.cjs ../brand/palettes.test.cjs meeting-agent.test.cjs desktop.test.cjs keyboard.test.cjs widget-persistence.test.cjs core.test.cjs planning.test.cjs widget.test.cjs brand.test.cjs ai-import.test.cjs network.test.cjs source-browser.test.cjs day.test.cjs day.integration.test.cjs updates.test.cjs document-text.test.cjs scripts/mac-release.test.cjs schedule-ocr.test.cjs source-image.test.cjs",
     "pack": "npm run prepare:ui && electron-builder --dir",
     "dist": "node scripts/dist.cjs",
     "dist:mac:development": "node scripts/build-mac.cjs --development",
-    "verify:mac": "node scripts/verify-mac.cjs"
+    "verify:mac": "node scripts/verify-mac.cjs",
+    "test:source-live": "node --test source-live.test.cjs"
   },
   "dependencies": {
     "@hicccc77/electron-liquid-glass": "0.3.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/vie": "1.0.0",
     "electron-updater": "6.8.11",
     "koffi": "3.3.8",
@@ -65,7 +67,8 @@
       "!node_modules/@tesseract.js-data/vie/4.0.0/**/*",
       "!node_modules/tesseract.js-core/*.wasm.js",
       "meeting-prompt.html",
-      "meeting-prompt-view.js"
+      "meeting-prompt-view.js",
+      "!node_modules/@tesseract.js-data/eng/4.0.0/**/*"
     ],
     "asar": true,
     "artifactName": "FRI-${version}-${os}-${arch}.${ext}",
@@ -124,7 +127,8 @@
       "ocr.ps1",
       "node_modules/@hicccc77/electron-liquid-glass/**/*",
       "node_modules/{tesseract.js,tesseract.js-core,wasm-feature-detect,regenerator-runtime,bmp-js,zlibjs,is-url}/**/*",
-      "node_modules/@tesseract.js-data/vie/4.0.0_best_int/*"
+      "node_modules/@tesseract.js-data/vie/4.0.0_best_int/*",
+      "node_modules/@tesseract.js-data/eng/4.0.0_best_int/*"
     ],
     "compression": "maximum",
     "electronLanguages": [

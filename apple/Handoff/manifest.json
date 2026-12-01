@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "referenceCommit": "f35b1c407b00130615c1423abf9483404277a091",
-  "designRevision": "2026-11-29",
-  "windows": "0.9.1",
-  "android": "0.5.0",
-  "nativeBaseline": "0.8.2 build 8; 2026-11-29 visual changes pending native verification",
+  "referenceCommit": "55e8f1eec438ed73252980a7bc764209e16e4fab",
+  "designRevision": "2026-12-01",
+  "windows": "0.10.0",
+  "android": "0.5.0 (new development paused by user)",
+  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0 pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "ba80d354a7619853959e74b9057888d1756c68fea7d6bcffc7e3b266ec7261aa"
+      "sha256": "52a0485dd8d3286ce22e66a5e9abeb44cf251c87d34beeff91beec02382b677b"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -185,7 +185,7 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "b5e0a655489ed43c93c6de5d9a64d23738abbccaba19dee19f7f876ad7086eb3"
+      "sha256": "2fddd7ae4fef9c53f4a4816dcda449346ca5cc057ee90bfcc2ecbd2d1aecc2d8"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -220,7 +220,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "e3bd2727f16d12fa6bda4531dba5eeccdf7c93b366e115fefd273ea25c0822df"
+      "sha256": "9c06d937f4d6ad9d02437c521cd3847517e8b3d6f41bae40a7b42d2c5dd4aa96"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -298,6 +298,36 @@
       "sha256": "02f5f00efd08f6b66ff52604f8b1cc700e67f18d7ca2ad158813d583db0cbbac"
     },
     {
+      "path": "desktop/schedule-layout.cjs",
+      "mode": "utf8-lf",
+      "sha256": "61d3379c75c10ead113ebbdbcafe504345214c104b92ab5a9d1f908b1ff10917"
+    },
+    {
+      "path": "desktop/schedule-ocr.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "5a7fd28b1dc4611371b12f9186ddc85f31bab2f7a2a4f7a959628cc72b177d97"
+    },
+    {
+      "path": "desktop/source-browser.cjs",
+      "mode": "utf8-lf",
+      "sha256": "2991bea3c4273c08163fef29a4559cc2e81b6f9999c0bd0ea8be7266a5bdf816"
+    },
+    {
+      "path": "desktop/source-image.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "9b2a77b7c262cd5bb938b9a60e1b71d6a832d7db5c8c7a3d67169a3db67d8af8"
+    },
+    {
+      "path": "desktop/source-live.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "bd1d231c832441210bbb911c8f267534ddee10929d194cb17f0d03c1fd6a5878"
+    },
+    {
+      "path": "desktop/source-policy.cjs",
+      "mode": "utf8-lf",
+      "sha256": "267ca731f93ab7b40ea05be1b4f0290baa494f8d5d7627b3a4f42a3266760f5e"
+    },
+    {
       "path": "desktop/spotify-native.test.cjs",
       "mode": "utf8-lf",
       "sha256": "1936f9df56dead53ce8be1348e507cd12c485c024b3fd831ab22a17b40a91e25"
@@ -360,7 +390,37 @@
     {
       "path": "docs/apple/13-AQUA-SPOTIFY-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "df41f0904d0e611f69e14fe714e795219ce7db6d34acec75cc51d1c518ebc807"
+      "sha256": "c3eeceba2ef5a4396e39b53e4bcf1f15e334c3698d2a28d7e07f4dc21a07ee63"
+    },
+    {
+      "path": "docs/apple/14-SOURCE-AUTOMATION-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "814f457ee0b25f8393aed94048841ccb1189feccfa28314de14ce3126dfa2025"
+    },
+    {
+      "path": "docs/apple/reference-010/README.md",
+      "mode": "utf8-lf",
+      "sha256": "ab714affe70c5ca995df60b9044435f1fe8598a6089837504e2b614776099959"
+    },
+    {
+      "path": "docs/apple/reference-010/choice-menu.png",
+      "mode": "binary",
+      "sha256": "c1d53cf21d1db1e79547dbd6554d20eba739d5ce6e9ae070a3cc0524d6445ac5"
+    },
+    {
+      "path": "docs/apple/reference-010/sidebar-compact.png",
+      "mode": "binary",
+      "sha256": "65950f6e4e5849e2ce866289121ba1e5f134dfbe1f9b75b689fd000c8e215420"
+    },
+    {
+      "path": "docs/apple/reference-010/source-dialog.png",
+      "mode": "binary",
+      "sha256": "c03fd694f6c33e69dfd5a7d4c21570294085a6fe699786dbc2c1bdda4b544f2d"
+    },
+    {
+      "path": "docs/apple/reference-010/source-import.png",
+      "mode": "binary",
+      "sha256": "e6f23a0ae89091c9d13f3b744b9a3d3f2b14e0c92f34fa2b99471fc4a3747f50"
     },
     {
       "path": "docs/apple/reference-082/README.md",
@@ -480,12 +540,12 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "2b97576d59c061a2ec3125710326f8eae195de2c76de7307b589b6f865b70c35"
+      "sha256": "06118d0faa7bfc8738204bd5de49b5af3709f00b8816f29cd15ae3b72e74917c"
     },
     {
       "path": "preview/chrome.js",
       "mode": "utf8-lf",
-      "sha256": "5748ed366dc0b92cda213721948462e5a0a610a2669ed5da9f16d68138bb38d8"
+      "sha256": "e1e10a70635801d1f410d89230ac5d1c01940b6b2d1991be6b70ad03bd2d5c89"
     },
     {
       "path": "preview/design.css",
@@ -510,7 +570,7 @@
     {
       "path": "preview/keyboard.js",
       "mode": "utf8-lf",
-      "sha256": "88e356dd9e15858f16de2ce4d4941279f9c5f408cf6f9ad62ac584e1b798a338"
+      "sha256": "4dc65d8c35e10e3539de7e82db743ceb43ee90d0e3c4178a20bd7dcce394dfaf"
     },
     {
       "path": "preview/keyboard.test.cjs",
@@ -518,19 +578,34 @@
       "sha256": "404fc9fdc6c348e59c6f68e7bfe3aa5ed24b866f6429ab26ed893da8d9da1754"
     },
     {
+      "path": "preview/navigation.css",
+      "mode": "utf8-lf",
+      "sha256": "ad3c76f4abcd8c84f11b5666e0dabf42d9b29ffae428f949aba0e1b7a0f3d34e"
+    },
+    {
+      "path": "preview/navigation.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "20bdc25dea9d17e40723a3bef299ea38a163139fb8d5db164e084379eacc58f9"
+    },
+    {
       "path": "preview/polish.css",
       "mode": "utf8-lf",
       "sha256": "96ae3232e43c8c7246ce418ee709bbc900ad0a440e6d326d24dc8169fa721754"
     },
     {
+      "path": "preview/select-menu.js",
+      "mode": "utf8-lf",
+      "sha256": "ed9625f9adfe1f178e7655ba1c70951ded277565ca9cedd082150f036cad1e8a"
+    },
+    {
       "path": "preview/shell.html",
       "mode": "utf8-lf",
-      "sha256": "927189b560bc74a2626017edb5680a1467c301bae064c64f062a6303ea646c01"
+      "sha256": "47c51aa370809b0057494d41e103649a829e8e707c7d81d98e67d26b4e1c5da7"
     },
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "9c4ac877a5498e69a74ab249ff7abbb77b9ef5c6a0d21567345c12a6287b6889"
+      "sha256": "9a65b10426353b189239a02bfd71448e0c97daba5ca75f08a45332a34fb09e31"
     },
     {
       "path": "preview/spotify.js",
@@ -543,9 +618,329 @@
       "sha256": "93a13d38d2a2f11eccd312441f9c8eb958c953df6298959d25da8c6c28431a5e"
     },
     {
+      "path": "test-portal/README.md",
+      "mode": "utf8-lf",
+      "sha256": "8983f2c352571529e985ea51a17a2f6d8961ccdf9098585e2f918cb6b50babf6"
+    },
+    {
+      "path": "test-portal/api/portal.js",
+      "mode": "utf8-lf",
+      "sha256": "90acfe77275b83771afe2b13407483468bbdc53735cbc9bca711f3330acfb8bb"
+    },
+    {
+      "path": "tests/fixtures/schedules/01-table.html",
+      "mode": "utf8-lf",
+      "sha256": "24fcbcf05698237de1ad17441b8c0ea9355b19c199d573e0d09214dbfbc8fbc0"
+    },
+    {
+      "path": "tests/fixtures/schedules/01-table.png",
+      "mode": "binary",
+      "sha256": "017b96c2bfc104450be5756e053197d1d33f6c526897940204faf84316a78f08"
+    },
+    {
+      "path": "tests/fixtures/schedules/02-agenda.html",
+      "mode": "utf8-lf",
+      "sha256": "fa0a42c9843c6d655831f573124db36a82ed30e26dd6ab3a304116da39f270bd"
+    },
+    {
+      "path": "tests/fixtures/schedules/02-agenda.png",
+      "mode": "binary",
+      "sha256": "c91422e0390fa1bddef06d0cb69766d02c95d788d609555e9afccc88d861e476"
+    },
+    {
+      "path": "tests/fixtures/schedules/03-cards.html",
+      "mode": "utf8-lf",
+      "sha256": "4ac7de9646ecc49fee40e732a0c9f3ee61593e8a36802331576f6641312b3191"
+    },
+    {
+      "path": "tests/fixtures/schedules/03-cards.png",
+      "mode": "binary",
+      "sha256": "a9a7c72f76ead2c63a543f17e0395f7562fccf74ac259cbc13cd4f73c0796dbc"
+    },
+    {
+      "path": "tests/fixtures/schedules/04-spreadsheet.html",
+      "mode": "utf8-lf",
+      "sha256": "498e485caeafe21c4e961889da62c4653da3c6c4bfd9622c479b17d7b0c01544"
+    },
+    {
+      "path": "tests/fixtures/schedules/04-spreadsheet.png",
+      "mode": "binary",
+      "sha256": "3090d65ca9fdbaeb00abf62722555947774e3731129db4c1a2f7dee302623f1b"
+    },
+    {
+      "path": "tests/fixtures/schedules/05-tickets.html",
+      "mode": "utf8-lf",
+      "sha256": "e0533e8954089ae0eda4b5b898844910eb30682b473c2e0e9d0896a38a2b77c1"
+    },
+    {
+      "path": "tests/fixtures/schedules/05-tickets.png",
+      "mode": "binary",
+      "sha256": "c4939d17b0a6b01e1d1aa4703b20c5ad8498c5cbe5f8c313503a7aa3d781256d"
+    },
+    {
+      "path": "tests/fixtures/schedules/06-shifts.html",
+      "mode": "utf8-lf",
+      "sha256": "4c55e73474d73ad9695d85ab2f2bcf8653c72d514196d16c0d08748213d3ec16"
+    },
+    {
+      "path": "tests/fixtures/schedules/06-shifts.png",
+      "mode": "binary",
+      "sha256": "078b78f167dcc352e412c04286d9a8fc3c1c76c47cd944e3d23f765005856f7b"
+    },
+    {
+      "path": "tests/fixtures/schedules/07-planner.html",
+      "mode": "utf8-lf",
+      "sha256": "f95c89e317fde3c6c355534efde3c33210b7260c3ffad699e3156f4da88b2bf0"
+    },
+    {
+      "path": "tests/fixtures/schedules/07-planner.png",
+      "mode": "binary",
+      "sha256": "3f8bb2b5fd4ced2030d7a3c828f711d390ea5cd94d01002b9875b8a16c544163"
+    },
+    {
+      "path": "tests/fixtures/schedules/08-notebook.html",
+      "mode": "utf8-lf",
+      "sha256": "6732f65ebcec9c550bdb444ad84c8a5225950836fbea014bc933ba5430a85792"
+    },
+    {
+      "path": "tests/fixtures/schedules/08-notebook.png",
+      "mode": "binary",
+      "sha256": "3ebb77d4613a49a0b65809e7d0c756ecb089b6ce397324133718c56014c1be08"
+    },
+    {
+      "path": "tests/fixtures/schedules/09-mobile.html",
+      "mode": "utf8-lf",
+      "sha256": "f66355f857f21913ab0f876f2b7c5ec3a36c9ff84cae17fe2f2db103e3a7a92d"
+    },
+    {
+      "path": "tests/fixtures/schedules/09-mobile.png",
+      "mode": "binary",
+      "sha256": "35e512d04257c5c964144201ac4c7ca279ca05a5ea04c78d4d0510519277b6ad"
+    },
+    {
+      "path": "tests/fixtures/schedules/10-timeline.html",
+      "mode": "utf8-lf",
+      "sha256": "954515156ca00d156126745feafefa1cadd985fffb7d2b6a2778a49a9d55ee74"
+    },
+    {
+      "path": "tests/fixtures/schedules/10-timeline.png",
+      "mode": "binary",
+      "sha256": "cf9c06c89aa4529980da502f4ed024f6e4421207ec7d143f8a5e723327448409"
+    },
+    {
+      "path": "tests/fixtures/schedules/11-table.html",
+      "mode": "utf8-lf",
+      "sha256": "631a60c7fd47c8a6bc14afea7ecadd61d5bc82686f48c421a2c9a2d318486fd6"
+    },
+    {
+      "path": "tests/fixtures/schedules/11-table.png",
+      "mode": "binary",
+      "sha256": "47e4228d8a7d59b9c21ede38da36b8173ff2b3e0310df05a685aef06f74027f9"
+    },
+    {
+      "path": "tests/fixtures/schedules/12-agenda.html",
+      "mode": "utf8-lf",
+      "sha256": "bda29ee0a33ccb6465db8f671ff5a89a7812109bba6b72ab1fd6dede634eece1"
+    },
+    {
+      "path": "tests/fixtures/schedules/12-agenda.png",
+      "mode": "binary",
+      "sha256": "9efff7c6be87b20d576702776ade6afc4b57b479a748330c13bf4c0033a56743"
+    },
+    {
+      "path": "tests/fixtures/schedules/13-cards.html",
+      "mode": "utf8-lf",
+      "sha256": "bcdb0be39f0169ff9ef0107b95137237ffc402b16301c27d7b1613410ba672ec"
+    },
+    {
+      "path": "tests/fixtures/schedules/13-cards.png",
+      "mode": "binary",
+      "sha256": "2ac1c79cd9a2b251b39735283fe77e727f274003d4c20c948048a1e24ffba621"
+    },
+    {
+      "path": "tests/fixtures/schedules/14-spreadsheet.html",
+      "mode": "utf8-lf",
+      "sha256": "8a699e2a799bedea2aa3178cbec0f6d7c711c1c2d84f4728179d0c9bf247f094"
+    },
+    {
+      "path": "tests/fixtures/schedules/14-spreadsheet.png",
+      "mode": "binary",
+      "sha256": "de5eaee793e01d742ca913705674a739efa51c3edba6053e8104021bbf0338ee"
+    },
+    {
+      "path": "tests/fixtures/schedules/15-tickets.html",
+      "mode": "utf8-lf",
+      "sha256": "250132699930ef7594758c1accd2ee052e4ac61bedf8a6f65cd39c07872c5e9b"
+    },
+    {
+      "path": "tests/fixtures/schedules/15-tickets.png",
+      "mode": "binary",
+      "sha256": "bddc380925f5a7ae0d3fd73f0395c968296772922e74748e8e23a69f7fec3ffa"
+    },
+    {
+      "path": "tests/fixtures/schedules/16-shifts.html",
+      "mode": "utf8-lf",
+      "sha256": "cbf4221bef84a0836165140021fdbd26c8c63d82c1b1f01fcebf3b5c16afe1f9"
+    },
+    {
+      "path": "tests/fixtures/schedules/16-shifts.png",
+      "mode": "binary",
+      "sha256": "a94d39bbe2c0d93aad301b86139e830bb520131875521aaa7a887abb06b81621"
+    },
+    {
+      "path": "tests/fixtures/schedules/17-planner.html",
+      "mode": "utf8-lf",
+      "sha256": "51a2acf6bf95dfe4157c82f65738f8bb9d7304a3c2dec15434d71e20db32a6af"
+    },
+    {
+      "path": "tests/fixtures/schedules/17-planner.png",
+      "mode": "binary",
+      "sha256": "53e936bdef4573a171768a4193e834177a6e380c07c3379f32eb4ddbe3048f0e"
+    },
+    {
+      "path": "tests/fixtures/schedules/18-notebook.html",
+      "mode": "utf8-lf",
+      "sha256": "2386980ba270ce283ef986f0eca41a64ee3b76e5ed9f4dcec89cd7b0b33e7ebd"
+    },
+    {
+      "path": "tests/fixtures/schedules/18-notebook.png",
+      "mode": "binary",
+      "sha256": "9dc87979640ccd282c7e62c83401802922078eb384e3ce5554dbf9f2ecc665d7"
+    },
+    {
+      "path": "tests/fixtures/schedules/19-mobile.html",
+      "mode": "utf8-lf",
+      "sha256": "1998788bca2d03064ba745e866103868542dabf9a28f0ba2a9b431493133ed7e"
+    },
+    {
+      "path": "tests/fixtures/schedules/19-mobile.png",
+      "mode": "binary",
+      "sha256": "1eb931302b81b5bcab59b3a88df952dde960b9ab9fda169de3dea756de948442"
+    },
+    {
+      "path": "tests/fixtures/schedules/20-timeline.html",
+      "mode": "utf8-lf",
+      "sha256": "04a63f32de9eeca25b18bc1986ab9c6f3201524ef7cdea451ca9f8a6599101ad"
+    },
+    {
+      "path": "tests/fixtures/schedules/20-timeline.png",
+      "mode": "binary",
+      "sha256": "ea1b5a5a09879223f8e1613add8227ca055c58afdab100ce87377c744405e3c3"
+    },
+    {
+      "path": "tests/fixtures/schedules/21-table.html",
+      "mode": "utf8-lf",
+      "sha256": "e53152d445e584eafc02442980e313c58e5dc131bcc56e67b356288de8f1ad65"
+    },
+    {
+      "path": "tests/fixtures/schedules/21-table.png",
+      "mode": "binary",
+      "sha256": "b9cf65829e3ed5252ca59ce2208d0b31d5d2d8ddfdc6bebfee6e5b83643c01ea"
+    },
+    {
+      "path": "tests/fixtures/schedules/22-agenda.html",
+      "mode": "utf8-lf",
+      "sha256": "b209827bdbb6fddd8ca79357eff1ea5d5d2534bd8b12dba4acde8ef5d7688cca"
+    },
+    {
+      "path": "tests/fixtures/schedules/22-agenda.png",
+      "mode": "binary",
+      "sha256": "be65a17239470855992b9fdefc5fd4332a057daa949d9f537f8beabad519241f"
+    },
+    {
+      "path": "tests/fixtures/schedules/23-cards.html",
+      "mode": "utf8-lf",
+      "sha256": "e3ce413bf622269e6c78f79362f379de2e58449b7d514e383a8e93c00b1b2b59"
+    },
+    {
+      "path": "tests/fixtures/schedules/23-cards.png",
+      "mode": "binary",
+      "sha256": "2511f465ea4a6847508b4e86737029c698e6ccc118e91e5885b1393947640df4"
+    },
+    {
+      "path": "tests/fixtures/schedules/24-spreadsheet.html",
+      "mode": "utf8-lf",
+      "sha256": "a0c3a20ac9781d5a2fccd290085bbd16e3190a28dbef3e349e6df1f1e20a5238"
+    },
+    {
+      "path": "tests/fixtures/schedules/24-spreadsheet.png",
+      "mode": "binary",
+      "sha256": "48697de6ee2e9c07bc0492390ac7e48f76a62c8431b0f88bd33229da1e23d161"
+    },
+    {
+      "path": "tests/fixtures/schedules/25-tickets.html",
+      "mode": "utf8-lf",
+      "sha256": "789892735c12ff6cb4156bd94222302c7eba794cb7c5932ae7ae124969f85099"
+    },
+    {
+      "path": "tests/fixtures/schedules/25-tickets.png",
+      "mode": "binary",
+      "sha256": "8f59f8d27982b494d7a3f6b9f1074cdab19e0e739c05b5bb2a38fe685545d4f6"
+    },
+    {
+      "path": "tests/fixtures/schedules/26-shifts.html",
+      "mode": "utf8-lf",
+      "sha256": "79a748306b257bd572206193bd2720264d333ce18ac5699f4b9d7014404dabf7"
+    },
+    {
+      "path": "tests/fixtures/schedules/26-shifts.png",
+      "mode": "binary",
+      "sha256": "c1f3f891b9eb62afb619887d5ab80750aea70499a804074d436e0de8eab6a2a4"
+    },
+    {
+      "path": "tests/fixtures/schedules/27-planner.html",
+      "mode": "utf8-lf",
+      "sha256": "1fed8981f3aff8ed60df7927a03df5dd88218626c02a0b8c24688f7667637432"
+    },
+    {
+      "path": "tests/fixtures/schedules/27-planner.png",
+      "mode": "binary",
+      "sha256": "4dc26390f17680bcdf2c60714637717f82ba32f6cd3f6bfc557f5f12eb44a69d"
+    },
+    {
+      "path": "tests/fixtures/schedules/28-notebook.html",
+      "mode": "utf8-lf",
+      "sha256": "0158b0a8c544e7e1d8680b3f310790e452679ca1bb2fb4deccc261e2306b9050"
+    },
+    {
+      "path": "tests/fixtures/schedules/28-notebook.png",
+      "mode": "binary",
+      "sha256": "64e333acdf06ce723adef377320d30a051687ef8c14db699612dddcf7b3a03fd"
+    },
+    {
+      "path": "tests/fixtures/schedules/29-mobile.html",
+      "mode": "utf8-lf",
+      "sha256": "7f2731fceacdd8310f5182fb6ea7faf9124e85e1fadf212e55dae042e3148b14"
+    },
+    {
+      "path": "tests/fixtures/schedules/29-mobile.png",
+      "mode": "binary",
+      "sha256": "9c8e17b293daf505d70d60e523a3e9823e5bc33eb6cb89a0148e8b81fb0585e8"
+    },
+    {
+      "path": "tests/fixtures/schedules/30-timeline.html",
+      "mode": "utf8-lf",
+      "sha256": "5c3f6427f1d862a56b5552890ada9ed46ff7df04d939260403a14b3d538c2670"
+    },
+    {
+      "path": "tests/fixtures/schedules/30-timeline.png",
+      "mode": "binary",
+      "sha256": "fa6f7d71afcb6eb9e560f560b3e3f0c44ff90ac2c7cd162f105accd80872672b"
+    },
+    {
+      "path": "tests/fixtures/schedules/README.md",
+      "mode": "utf8-lf",
+      "sha256": "e9cac1cbe2e1c8cb9f41aa744c0cd42a4ab4d533e05f33dbb87b462b03aac4ae"
+    },
+    {
+      "path": "tests/fixtures/schedules/manifest.json",
+      "mode": "utf8-lf",
+      "sha256": "cc3b67681fcdbaccdd7e3ea27afc16ec0f31e4e0e378dcaa7e61f4e8fc1a126d"
+    },
+    {
       "path": "website/design.css",
       "mode": "utf8-lf",
-      "sha256": "255978c3c4a06fccd95733585eea13a91163151547379ee6e8ca20f4cab842c9"
+      "sha256": "2cc0391e657e311853c1b1ffe5bfd94e31e8c7a039effe8135ad361f45ada621"
     }
   ]
 }

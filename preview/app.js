@@ -40,7 +40,7 @@ let feedDays=14;
 const focus=window.FriFocus;
 let editorBaseline='',modalGeneration=0;
 const draftForm=()=>$('#appointment-form,#edit-import,#source-intake');
-const draftValue=form=>JSON.stringify([...new FormData(form)].map(([k,v])=>[k,typeof v==='string'?v:[v.name,v.size,v.lastModified]]));
+const draftValue=form=>JSON.stringify([...new FormData(form)].map(([k,v])=>[k,typeof v==='string'?v:(v.name?[v.name,v.size,v.lastModified]:null)]));
 let view='day',collection=null,showCompleted=true,monthCursor=state.active,yearCursor=dateOf(state.active).getFullYear(),stackOpen=false,modalReturn=null,hoverTimer,toastTimer,undo=null,calendarPicker=false;
 const modal=$('#modal'),content=$('#modal-content');
 function save(){
@@ -57,7 +57,7 @@ function openModal(title,body,subtitle=''){
  const prior=focus.remember(),sameTitle=$('#modal-title')?.textContent===title;
  if(!modal.open)modalReturn=prior;
  const generation=++modalGeneration;
- content.innerHTML=`<div class="modal-body"><header class="modal-heading"><div><h2 id="modal-title" tabindex="-1">${escape(title)}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icon('close')}</button></header>${body}</div>`;
+ content.innerHTML=`<div class="modal-body"><header class="modal-heading"><div><h2 id="modal-title" tabindex="-1">${escape(title)}</h2></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">${icon('close')}</button></header>${body}</div>`;
  icons(content);window.FriTimePicker.decorate(content);if(!modal.open)modal.showModal();
  const form=draftForm();editorBaseline=form?draftValue(form):'';
  requestAnimationFrame(()=>{if(!modal.open||generation!==modalGeneration||$('#time-picker')?.open)return;

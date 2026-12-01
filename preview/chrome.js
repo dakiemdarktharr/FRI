@@ -17,7 +17,7 @@
   let trigger=null;
   const menus={
     new:[['One-time deadline','deadline','A single due date and time'],['Schedule','schedule','An appointment with a duration']],
-    file:[['New plan','menu:new'],['Add a source','intake'],['Add ready plans','refresh'],['Widgets','widgets'],['Calendar backup','menu:backup']],
+    file:[['New plan','menu:new'],['Add a source','intake'],['Check sources','refresh'],['Widgets','widgets'],['Calendar backup','menu:backup']],
     backup:[['Export calendar backup…','export'],['Restore calendar backup…','import']],
     tools:[['Find time for a task','focus'],['Calendar insights','insights'],['Find time together · Local preview','together']],
     edit:[['Undo last deletion','undo'],['Search appointments','search','Ctrl/⌘ F'],['Edit or delete appointments','manage'],['Planning tools','menu:tools'],['Settings','settings','Ctrl/⌘ ,']],
@@ -77,7 +77,8 @@
   function showMenu(button,kind){
     const wasOpen=!kind&&trigger===button&&!popover.hidden;closeMenu();if(wasOpen)return;
     trigger=button;button.setAttribute('aria-expanded','true');
-    popover.innerHTML=menus[kind||button.dataset.menu].map(item=>item?`<button role="menuitem" data-command="${item[1]}"><span>${item[0]}</span>${item[2]?`<small>${item[2]}</small>`:''}</button>`:'<hr role="separator">').join('');
+    const icons={'menu:new':'plus',intake:'folder',refresh:'check',widgets:'grid','menu:backup':'folder',export:'folder',import:'folder',deadline:'clock',schedule:'calendar',search:'search',settings:'settings','menu:tools':'settings',focus:'clock',insights:'grid',together:'calendar',day:'grid',week:'calendar',month:'calendar',year:'calendar',sidebar:'grid',fullscreen:'grid',undo:'check',manage:'calendar',shortcuts:'settings',updates:'check',about:'grid','meeting-agent':'calendar'};
+    popover.innerHTML=menus[kind||button.dataset.menu].map(item=>item?`<button role="menuitem" data-command="${item[1]}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${window.FriSymbols[icons[item[1]]||'grid']}"/></svg><span>${item[0]}</span>${item[2]?`<small>${item[2]}</small>`:''}</button>`:'<hr role="separator">').join('');
     popover.hidden=false;
     const r=button.getBoundingClientRect();popover.style.left=Math.max(8,Math.min(r.left,innerWidth-popover.offsetWidth-8))+'px';popover.style.top=Math.min(r.bottom+6,innerHeight-popover.offsetHeight-8)+'px';
     popover.querySelector('button')?.focus();

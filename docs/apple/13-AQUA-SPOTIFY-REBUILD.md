@@ -1,13 +1,13 @@
 # Aqua / Spotify: Windows 0.9.1 and Android 0.5.0 parity
 
-This contract supersedes older Cloud/Ink/Teal and Spotify Embed-only guidance. The user approved the 104 palette screenshots on 2026-11-29. Preserve native Mac 0.8.2 build 8 features and storage identities; these changes are not yet verified SwiftUI ports.
+This contract supersedes older Cloud/Ink/Teal and Spotify Embed-only guidance. The user approved the 104 palette screenshots on 2026-11-29. Native Mac 0.9.1 build 9 now includes the Aqua/Spotify port; see verification/mac-0.9.1-build9.md for its exact limits. Preserve those features and storage identities. The newer source/navigation behavior is specified in 14-SOURCE-AUTOMATION-REBUILD.md; new Android work is paused.
 
 ## Visual source of truth
 
 - `brand/palettes.json` contains all 13 palettes with identical semantic light/dark values. Default `aqua`; names are Aqua, Harbor, Peach, Bloom, Dune, Iris, Slate, Linen, Tide, Cedar, Berry, Grove, Meadow. Persist the ID, not derived colors. Migrate unknown legacy IDs to Aqua without altering calendar data.
 - `apple/Handoff/design-tokens.json` maps Aqua roles to native naming. Keep Be Vietnam Pro and Dynamic Type. Main workspace uses native material; cards, controls, menus and dialogs are opaque. Respect Reduce Transparency and Reduce Motion.
 - Use `preview/polish.css`, `preview/app.js`, `preview/chrome.js` and `desktop/widget.css` for the final spacing. Modal maximum width 480, inset 24 desktop / 20 compact; one full-width Confirm. Do not add outer and inner padding twice. Keep a visible dismiss affordance and Escape.
-- File menu: New plan, Add source, Add ready plans, Widgets, Calendar backup. Put planning tools and Settings in Edit. Preserve keyboard accessibility when removing decorative arrows; arrow key navigation still works.
+- File menu: New plan, Add source, Check sources, Widgets, Calendar backup. Put planning tools and Settings in Edit. Preserve keyboard accessibility when removing decorative arrows; arrow key navigation still works.
 - Custom file selection shows selected names/count, supports multiple files and folder selection. Advanced source settings retain explicit optional AI consent. Do not silently enable network inference.
 - Day ring label stays inside the circle. Widget size reveals more content without scaling all typography. Native calendar rows remain the scrollable daily feed, with week/month/year modes.
 - Sidebar/Day motion uses the selected palette's colors. Web shader speed is 0.24; reproduce its perceived movement, not the WebGL implementation, and stop animation offscreen or with Reduce Motion.

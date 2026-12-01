@@ -276,6 +276,66 @@
       ],
       "expected": "Fixed readable type, expanding content; launch app for account actions; no promise of continuous playback polling in WidgetKit.",
       "status": "pending-native-verification"
+    },
+    {
+      "id": "source-auto-insert",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Import a batch with one complete future event, one missing duration and one fixed overlap; answer the required field; restart.",
+      "expected": "Valid events appear immediately and persist; held rows ask separately; fixed overlaps are never silently moved; one answer cannot submit twice."
+    },
+    {
+      "id": "source-auth-handoff",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Use the source lab dashboard?slow=1, sign in manually, let Fri follow its three calendar links, quit and reopen, reread.",
+      "expected": "Bounded handoff retry; classes/exams/assignment work imported; past record excluded; encrypted/persistent sign-in restored; zero duplicates; no native bridge in source page."
+    },
+    {
+      "id": "source-cancel-isolation",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Cancel a source while navigation/OCR is pending; open a different draft; allow old response to finish.",
+      "expected": "Late result ignored, source browser stops, no old import or unrelated sheet replacement; genuine draft remains intact."
+    },
+    {
+      "id": "source-image-corpus",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Run real Vision recognition and local planner against each of the 30 PNGs in tests/fixtures/schedules and compare manifest.",
+      "expected": "Exact name/date/start/duration, four records per image and no extras; report failures instead of injecting expected rows or claiming untested formats."
+    },
+    {
+      "id": "source-dismiss",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Open an untouched source sheet then close; repeat with genuine text/file changes; test Keep editing and Discard.",
+      "expected": "Untouched sheet closes immediately; genuine edits are protected; Escape/Back/X/swipe have consistent behavior and focus returns."
+    },
+    {
+      "id": "sidebar-choice-navigation",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Toggle macOS expanded and icon rail; use all controls; test iPhone compact navigation and choice menus with VoiceOver/keyboard.",
+      "expected": "Controls remain discoverable and labeled; active state visible in all 13 palettes, text fits; disabled choices skipped; menu Escape/outside/Tab dismiss correctly."
     }
   ]
 }

@@ -85,6 +85,12 @@ body:not(.pricing-view) .topbar{background:#28171999;backdrop-filter:blur(14px)}
 
 .try-browser{display:inline-flex;margin-top:18px;min-height:44px;align-items:center;color:white;text-underline-offset:5px;font-size:15px}.topbar .try-fri{font-weight:600}.plan-extras summary{min-height:44px;cursor:pointer}.pole svg{overflow:visible}
 
+/* One split download control, with independent accessible actions. */
+.download-panel{display:inline-flex;align-items:stretch;gap:0!important;border-radius:16px;background:var(--accent,#437d83);overflow:hidden;border:1px solid transparent;box-shadow:0 5px 14px #173f4515}
+.download-panel #primary-download{border:0!important;border-radius:0!important;margin:0;box-shadow:none;min-height:52px;padding:16px 22px;background:#437d83;color:white;display:flex;align-items:center;justify-content:center}
+.download-panel #platform-picker{border:0;border-left:1px solid #ffffff50;border-radius:0!important;margin:0;min-width:48px;width:48px;height:auto;background:#437d83;color:white;display:grid;place-items:center}
+#platform-picker svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.download-panel #platform-picker:hover,.download-panel #primary-download:hover{background:#365f65}.download-panel :focus-visible{outline:2px solid white;outline-offset:-5px}
+
 .product-story{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8%;padding:72px 8%;max-width:1440px;margin:auto;border-top:1px solid #e4ebf0;min-height:370px}.product-story h2{font-size:clamp(38px,4.6vw,68px);line-height:1.06;letter-spacing:-.055em;font-weight:550;max-width:620px}.product-story:nth-child(even) .story-copy{order:2}.product-story:nth-child(even) .scene{order:1}.scene{position:relative;height:260px;display:grid;place-items:center;border-radius:28px;background:#e6fdfd;overflow:hidden;color:#1c3d43;isolation:isolate}.scene *{animation-play-state:paused!important}.scene.is-visible *{animation-play-state:running!important}.scene .scene-paper{background:#fff;border:1px solid #daf1f2;border-radius:20px;padding:20px;box-shadow:0 8px 25px #4327240c}.scene-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#556e73}.scene strong{font-size:18px;font-weight:550;letter-spacing:-.5px}.scene .accent{background:#437d83;color:#fff}.scene .scene-dot{width:9px;height:9px;border-radius:50%;background:#437d83}
 .unified-day{width:76%;display:grid;grid-template-columns:48px 1fr;gap:9px;padding:20px!important}.unified-day>strong{grid-column:1/-1;margin-bottom:6px}.unified-day .time-label{font-size:12px;color:#556e73;padding-top:10px}.unified-day .plan-line{padding:10px;border-radius:10px;background:#edfefe;font-size:13px;animation:plan-in 4.8s infinite both}.unified-day .plan-line:nth-of-type(2){animation-delay:.3s}.unified-day .plan-line:last-child{animation-delay:.6s}
 .focus-scene{display:flex;flex-direction:column;gap:18px}.calm-ring{height:126px;width:126px;border:5px solid #daf1f2;border-top-color:#437d83;border-right-color:#437d83;border-bottom-color:#437d83;border-radius:50%;display:grid;place-items:center;font-size:40px;color:#437d83;animation:calm-done 4.8s infinite}.focus-caption{font-size:15px;color:#556e73}.private-space{width:73%;height:170px;display:flex;flex-direction:column;justify-content:center;gap:18px;align-items:center}.private-space svg{width:42px;height:42px;stroke:#437d83;fill:none;stroke-width:1.5}.private-orbit{position:absolute;inset:25px;border:1px dashed #bfd2dc;border-radius:22px;animation:private-pulse 4s infinite}
@@ -303,6 +309,15 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 .selected,.workflow-rail>span,.effort-chips>span,.prep-work,.prep-work small,.offer-zero>span,.pricing-story-link{color:var(--ink,#1c3d43)}
 #live-app .demo-form .form-chip.selected{color:var(--ink,#1c3d43)}
 #live-app .demo-refresh,#live-app .demo-sources,#live-app .demo-sources>div,#live-app .demo-source-state{color:var(--ink,#1c3d43)}
+
+/* Same grouped opaque navigation as the installed app. */
+.app-sidebar .app-brand{padding-bottom:18px;border-bottom:1px solid #daf1f2}.app-sidebar .app-nav{border-radius:10px;padding:10px 12px;min-height:38px}.app-sidebar .app-nav.current{background:#fff;color:#1c3d43;border:1px solid #daf1f2;box-shadow:0 2px 5px #122f3710}.demo-sources{border-top:1px solid #daf1f2;padding-top:16px}.app-profile{border:1px solid #daf1f2;background:#fff;border-radius:12px;padding:8px}
+
+/* Keep the split action compact; older platform-panel sizing must not stretch it. */
+.hero .download-panel{display:flex;width:fit-content;max-width:100%;margin:0 auto;padding:0;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap}
+.hero-copy>.try-browser{display:flex;width:fit-content;max-width:100%;margin:12px auto 0}
+
+.hero .download-panel #primary-download{transform:none}
 </style>
 </head>
 <body class="intro-active">
@@ -342,8 +357,8 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
       <h1 id="hero-title" tabindex="-1" aria-label="Fri. Make time for your life."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>
 </span></h1>
       <div class="download-panel" id="downloads" role="group" aria-label="Download Fri" tabindex="-1">
-        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.9.1-win-x64.exe">Download for Windows</a>
-        <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog">⌄</button>
+        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-0.10.0-win-x64.exe">Download for Windows</a>
+        <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
       </div>
       <a class="try-browser" href="/app/">Try it in your browser</a>
     </div>
@@ -438,10 +453,10 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 <dialog id="info-dialog" aria-labelledby="dialog-title"><button class="dialog-close icon-button" aria-label="Close dialog">×</button><span class="pole"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>
 </span><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog>
 <template id="all-download-options">
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.9.1-win-x64.exe">Windows x64 · unsigned</a>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.5.0-android-arm64.apk">Android ARM64 · local alpha</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-0.10.0-win-x64.exe">Windows x64 · unsigned</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.5.0-android-arm64.apk">Android ARM64 · previous alpha</a>
   <button class="pill dark" id="mac-download">macOS preview</button>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-liquid-glass.html">Linux · browser preview</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-liquid-glass.html">Linux · browser preview</a>
 </template>
 <template id="mac-download-options">
   <p class="download-detail">Native Mac preview 0.8.2 (build 8) for Apple silicon and Intel. Ad-hoc signed for testing; not notarized.</p>
@@ -559,7 +574,7 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
   const platform=navigator.userAgentData?.platform||navigator.platform;
   const primary=$('#primary-download');
   if(/Mac/i.test(platform)){primary.textContent='Download for macOS';primary.href=$('#mac-download-options').content.querySelector('a').href;primary.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();macOptions()}}
-  else if(/Linux/i.test(platform)&&!/Android/i.test(navigator.userAgent)){primary.textContent='Download for Linux';primary.href='https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-liquid-glass.html'}
+  else if(/Linux/i.test(platform)&&!/Android/i.test(navigator.userAgent)){primary.textContent='Download for Linux';primary.href='https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-liquid-glass.html'}
   else if(/Android/i.test(navigator.userAgent)){primary.textContent='Download Android alpha';primary.href='https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.5.0-android-arm64.apk'}
   else if(/iPhone|iPad/i.test(navigator.userAgent)){primary.textContent='Get Fri for desktop';primary.href='#downloads';primary.onclick=e=>{e.preventDefault();$('#platform-picker').click()}}
   $('.dialog-close').addEventListener('click',()=>dialog.close());
@@ -571,7 +586,7 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
     return '<div class="task-tile '+classes+(done?' completed':'')+'"><div class="task-meta"><span>Personal</span><span>'+duration+'</span></div><div class="task-time">'+time+'<small>'+period+'</small></div><div class="task-title">'+title+'</div><div class="task-place">'+place+'</div><span class="task-check '+(done?'done':'')+'">'+(done?'✓':'')+'</span></div>';
   }
   function appSkeleton(){
-    return '<div class="app-chrome"><span class="traffic"><i></i><i></i><i></i></span><span>File</span><span>Edit</span><span>View</span><span>Help</span><span class="demo-refresh">Add ready plans</span><span class="chrome-label">FRI</span></div><div class="app-body"><aside class="app-sidebar"><div class="app-brand">fri.<i class="search-glyph"></i></div><div class="app-today"><span>Prev</span>Today<span>Next</span></div><div class="app-new">＋ New</div><div class="app-nav current">My feed</div><div class="app-nav">Calendar</div><div class="demo-sources"><span>SOURCES</span><div>＋ Add a source</div><span class="demo-source-state"></span></div><div class="app-profile"><span class="app-avatar">A</span>Alex Morgan</div></aside><div class="app-content"><div class="app-date"><div><h3>Sunday</h3><p>November 29, 2026</p></div><div class="app-date-ring"><svg viewBox="0 0 50 50"><circle class="ring-track" cx="25" cy="25" r="22"/><circle class="ring-fill" cx="25" cy="25" r="22"/></svg><span>✓</span></div></div><div class="demo-view"><span>Feed</span><span>Today</span></div><div class="app-mosaic"><div class="task-column">'+task('A slow start','8:00','AM','30m','At home','',true)+task('Make something meaningful','9:00','AM','2h','The studio','dark-tile')+'</div><div class="task-column coffee-column">'+task('A little room to read','4:00','PM','1h','Your favourite corner')+'</div><div class="task-column demo-rail"><div class="task-upnext"><span>Up next</span><div class="upnext-line"></div><h4>9:00 <small>AM</small></h4><b>Make something<br>meaningful</b><p>The studio</p></div><div class="app-dot"><i class="demo-day-orb"></i><span>Day</span></div></div></div><div class="demo-overlay"><div class="demo-form"></div></div><div class="demo-cursor">'+cursor+'</div></div></div>';
+    return '<div class="app-chrome"><span class="traffic"><i></i><i></i><i></i></span><span>File</span><span>Edit</span><span>View</span><span>Help</span><span class="demo-refresh">Sources</span><span class="chrome-label">FRI</span></div><div class="app-body"><aside class="app-sidebar"><div class="app-brand">fri.<i class="search-glyph"></i></div><div class="app-today"><span>Prev</span>Today<span>Next</span></div><div class="app-new">＋ New</div><div class="app-nav current">My feed</div><div class="app-nav">Calendar</div><div class="demo-sources"><span>SOURCES</span><div>＋ Add a source</div><span class="demo-source-state"></span></div><div class="app-profile"><span class="app-avatar">A</span>Alex Morgan</div></aside><div class="app-content"><div class="app-date"><div><h3>Sunday</h3><p>November 29, 2026</p></div><div class="app-date-ring"><svg viewBox="0 0 50 50"><circle class="ring-track" cx="25" cy="25" r="22"/><circle class="ring-fill" cx="25" cy="25" r="22"/></svg><span>✓</span></div></div><div class="demo-view"><span>Feed</span><span>Today</span></div><div class="app-mosaic"><div class="task-column">'+task('A slow start','8:00','AM','30m','At home','',true)+task('Make something meaningful','9:00','AM','2h','The studio','dark-tile')+'</div><div class="task-column coffee-column">'+task('A little room to read','4:00','PM','1h','Your favourite corner')+'</div><div class="task-column demo-rail"><div class="task-upnext"><span>Up next</span><div class="upnext-line"></div><h4>9:00 <small>AM</small></h4><b>Make something<br>meaningful</b><p>The studio</p></div><div class="app-dot"><i class="demo-day-orb"></i><span>Day</span></div></div></div><div class="demo-overlay"><div class="demo-form"></div></div><div class="demo-cursor">'+cursor+'</div></div></div>';
   }
   const apps=[$('#live-app')];
   apps.forEach(a=>{a.innerHTML=appSkeleton();a.setAttribute('aria-hidden','true')});
@@ -598,7 +613,7 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
       arrow.style.left=mode==='add'?(t>3100?'58%':'47%'):mode==='clarify'?(t>7400?'58%':'49%'):'29%';
       arrow.style.top=mode==='add'?(t>3100?'65%':'48%'):mode==='clarify'?(t>7400?'61%':'49%'):'87%';
       arrow.classList.toggle('click',(t>3100&&t<3550)||(t>7400&&t<7850)||(t>12000&&t<12450));
-      a.querySelector('.demo-source-state').textContent=mode==='add'?'Reading calendar.ics…':mode==='clarify'?'One detail needed':t<9500?'Ready to add':'Calendar updated';a.querySelector('.demo-refresh').classList.toggle('refreshing',mode==='calendar'&&t<9500);
+      a.querySelector('.demo-source-state').textContent=mode==='add'?'Reading calendar.ics…':mode==='clarify'?'One detail needed':'Calendar updated';a.querySelector('.demo-refresh').classList.toggle('refreshing',mode==='calendar'&&t<9500);
       const column=a.querySelector('.coffee-column');
       if(mode==='calendar'&&t>=9500&&!column.querySelector('.new-task'))column.insertAdjacentHTML('afterbegin',task('Coffee with Jamie','11:30','AM','45m','The little coffee shop','new-task'));
       if(mode!=='calendar')column.querySelector('.new-task')?.remove();

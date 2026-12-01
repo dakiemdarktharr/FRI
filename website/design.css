@@ -33,3 +33,12 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 .selected,.workflow-rail>span,.effort-chips>span,.prep-work,.prep-work small,.offer-zero>span,.pricing-story-link{color:var(--ink,#1c3d43)}
 #live-app .demo-form .form-chip.selected{color:var(--ink,#1c3d43)}
 #live-app .demo-refresh,#live-app .demo-sources,#live-app .demo-sources>div,#live-app .demo-source-state{color:var(--ink,#1c3d43)}
+
+/* Same grouped opaque navigation as the installed app. */
+.app-sidebar .app-brand{padding-bottom:18px;border-bottom:1px solid #daf1f2}.app-sidebar .app-nav{border-radius:10px;padding:10px 12px;min-height:38px}.app-sidebar .app-nav.current{background:#fff;color:#1c3d43;border:1px solid #daf1f2;box-shadow:0 2px 5px #122f3710}.demo-sources{border-top:1px solid #daf1f2;padding-top:16px}.app-profile{border:1px solid #daf1f2;background:#fff;border-radius:12px;padding:8px}
+
+/* Keep the split action compact; older platform-panel sizing must not stretch it. */
+.hero .download-panel{display:flex;width:fit-content;max-width:100%;margin:0 auto;padding:0;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap}
+.hero-copy>.try-browser{display:flex;width:fit-content;max-width:100%;margin:12px auto 0}
+
+.hero .download-panel #primary-download{transform:none}

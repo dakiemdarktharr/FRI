@@ -5,3 +5,8 @@ test('source crawling follows only observed same-origin read-only views',()=>{
  assert.equal(relatedLinks({url:root,links}).length,3);
  assert.notEqual(partitionFor(root),partitionFor('https://other.example'));assert.match(partitionFor(root),/^persist:fri-source-[a-f0-9]{24}$/);
 });
+
+test('school dashboards retain safe schedule links and reject mutations/other origins',()=>{
+ const root='https://school.example',urls=['/Home/Schedules','/schedules?semester=2','/exams','/assignments','/assignments?action=delete','/exams?token=private','https://other.example/exams','/logout','/billing'];
+ const selected=relatedLinks({url:root+'/dashboard',links:urls.map(url=>({title:'Synthetic page',url:new URL(url,root).href}))});assert.equal(selected.length,4);assert(selected.every(l=>new URL(l.url).origin===root));
+});

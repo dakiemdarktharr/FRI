@@ -19,6 +19,7 @@ function createServices({store,changed}){
   if(action==='ai-config'){const fs=require('node:fs/promises');try{await fs.access(ai.configPath)}catch{await fs.writeFile(ai.configPath,JSON.stringify({provider:'openai',apiKey:'',model:require('./ai-import.cjs').DEFAULT_MODEL,enabled:true},null,2))}await shell.openPath(ai.configPath);return true}
   if(action==='source-read')return sources.read(input);
   if(action==='source-related')return sources.related(input);
+  if(action==='source-cancel'){sources.close();return true}
   if(action==='source-open')return sources.open(input);
   if(action==='source-sessions')return sources.list();
   if(action==='source-forget')return sources.forget(input);

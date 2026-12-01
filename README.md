@@ -1,8 +1,8 @@
 # FRI
 
-[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows / Android](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.9.1)
+[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.0](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.0)
 
-The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and staged image/text/ICS/CSV/JSON imports; connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android is a locally debug-signed alpha, not full desktop parity.
+The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and automatic valid image/text/ICS/CSV/JSON imports; connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android remains at the previous locally debug-signed 0.5.0 alpha; new Android work is paused. Current platform focus is Windows and native macOS/iOS.
 
 A local-first calendar with a native glass workspace and desktop widgets. **Premium: 50,000 VND/month, coming soon. No payments or account signup are enabled.**
 
@@ -10,8 +10,8 @@ A local-first calendar with a native glass workspace and desktop widgets. **Prem
 - **Installers:** [GitHub Releases](https://github.com/dakiemdarktharr/FRI/releases).
 - **Review files:** [website HTML](FRI-website.html) and [app HTML](FRI-liquid-glass.html), both self-contained.
 - **Design handoff:** [fri_design_guidebook.pdf](docs/fri_design_guidebook.pdf) and [Apple platform handoff](docs/apple-handoff.md).
-- **Latest UI:** [Aqua and Spotify](docs/palette-spotify-release.md) — 13 palettes, compact menus/forms, account-linked music, refreshed website demo; Windows 0.9.1 / Android 0.5.0.
-- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.9.1 reference contract over native Mac 0.8.2 build 8, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
+- **Latest update:** [Source automation and navigation](docs/source-automation-010.md) — automatic valid imports, authenticated portal verification, 30-image OCR corpus, two-state sidebar and custom menus; Windows 0.10.0. All 13 approved palettes remain.
+- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.10.0 reference contract over native Mac 0.9.1 build 9, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
 
 ## First-plan release
 
@@ -27,7 +27,7 @@ Start with **New → Schedule** or **One-time deadline**. Name your plan, choose
 
 **File → Widgets → Create on desktop** opens a drawing overlay. Drag out an area, then release. Move the widget by its header, resize from its bottom-right grip (or use arrow keys on the focused header/grip), and complete the current task directly. Its content adapts to the available space. Windows Explorer icons move out of its area when Auto arrange icons is off, and unchanged positions are restored when the last widget closes. On macOS this is currently a floating window; Finder icon reflow and WidgetKit are not implemented.
 
-**Sources → Add a source** accepts links, images, folders and files (ICS, JSON, CSV, text, HTML, PDF with text, DOCX). Structured readers and Windows OCR run locally; optional OpenAI handles complex sources. Day asks only for required details, then stores a prepared batch. Add more sources and press **Add ready plans** in the menu bar: valid plans are added, past/duplicate records are skipped, and fixed-time conflicts stay in Sources for review. Reading alone never changes the calendar. [Import flow and boundaries](docs/smart-import.md).
+**Sources → Add a source** accepts links, images, folders and files (ICS, JSON, CSV, text, HTML, PDF with text, DOCX). Structured readers and Windows OCR run locally; optional OpenAI handles complex sources. Valid future plans are added automatically. Required missing details appear one card at a time, and fixed-time conflicts stay in Sources for review. Past/duplicate records are skipped. **Check sources** retries held records; it is no longer required after a successful import. [Import flow and boundaries](docs/smart-import.md).
 
 Weather fetches a real Open-Meteo forecast for a chosen city. Spotify links your account with your own Client ID via PKCE. Add the widget, enter the ID, register the displayed Redirect URI, and connect. Choose an active Spotify device to control playback and see its album cover. Spotify Premium and developer-app access apply; no Client Secret is required. Maps opens an interactive OpenStreetMap view for a city you choose. Health is a manual step entry. These optional actions disclose the provider receiving the request. [Privacy boundaries](docs/privacy.md).
 

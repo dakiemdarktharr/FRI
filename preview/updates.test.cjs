@@ -19,6 +19,7 @@ async function setup(t,{native=true,platform='win32',width=1100}={}){
    return window.updateFixture;
   }};
  },{native,platform});
+ await page.addScriptTag({content:'window.FriSymbols='+fs.readFileSync(path.join(__dirname,'../brand/symbols.json'),'utf8')});
  await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'chrome.js'),'utf8')});return page;
 }
 test('titlebar update pill follows actual progress and waits for saves before install',async t=>{

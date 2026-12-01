@@ -22,13 +22,13 @@
  function preserve(mark){if(mark?.el&&!mark.el.isConnected&&(!$('#modal')?.open||mark.inModal))restore(mark)}
  function syncSidebar(){
   const app=$('#app'),sidebar=$('#sidebar'),mobile=innerWidth<=820,open=mobile?app.classList.contains('sidebar-open'):!app.classList.contains('sidebar-collapsed');
-  sidebar.inert=!open;
+  sidebar.inert=mobile&&!open;
   all('[data-action=sidebar]').forEach(b=>{b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-controls','sidebar')});
   $('#main').inert=mobile&&open;
   return {mobile,open};
  }
  function shortcutHelp(){return `<dl class="shortcut-list">${[
-  ['New plan','N'],['New schedule','Ctrl / ⌘ + N'],['Search','/ or Ctrl / ⌘ + K / F'],['Settings','Ctrl / ⌘ + ,'],['Toggle sidebar','Ctrl / ⌘ + B'],['Move between areas','F6 · Shift + F6'],['Today','T'],['Feed / Week / Month / Year','1 / 2 / 3 / 4'],['Add ready plans','R'],['Help','?'],['Save the current form','Ctrl / ⌘ + Enter'],['Move within a calendar','Arrow keys · Home / End'],['Previous / next month','Page Up / Page Down'],['Previous / next year','Shift + Page Up / Page Down'],['Move between plans or results','↑ / ↓ · Home / End'],['Move between day tabs','← / → · Home / End'],['Close focused day tab','Delete'],['Close or go back','Escape']
+  ['New plan','N'],['New schedule','Ctrl / ⌘ + N'],['Search','/ or Ctrl / ⌘ + K / F'],['Settings','Ctrl / ⌘ + ,'],['Toggle sidebar','Ctrl / ⌘ + B'],['Move between areas','F6 · Shift + F6'],['Today','T'],['Feed / Week / Month / Year','1 / 2 / 3 / 4'],['Check sources','R'],['Help','?'],['Save the current form','Ctrl / ⌘ + Enter'],['Move within a calendar','Arrow keys · Home / End'],['Previous / next month','Page Up / Page Down'],['Previous / next year','Shift + Page Up / Page Down'],['Move between plans or results','↑ / ↓ · Home / End'],['Move between day tabs','← / → · Home / End'],['Close focused day tab','Delete'],['Close or go back','Escape']
  ].map(([label,key])=>`<div><dt>${label}</dt><dd><kbd>${key}</kbd></dd></div>`).join('')}</dl><p class="form-hint">Single-letter shortcuts pause while you type. Enter opens the focused item; Space activates its button. On desktop widgets, arrow keys move or resize from the focused handle; Shift uses larger steps.</p>`}
  window.FriFocus={remember,restore,preserve,syncSidebar,editable,visible,shortcutHelp};
  window.setupKeyboard=ctx=>{

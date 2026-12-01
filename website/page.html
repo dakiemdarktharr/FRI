@@ -40,12 +40,11 @@
 </header>
 <main id="main">
 <div id="home-page">
-  <section class="hero" id="home" aria-labelledby="hero-title hero-promise">
+  <section class="hero" id="home" aria-labelledby="hero-title">
     <div class="ocean" aria-hidden="true"><video id="surf" src="__SURF__" muted playsinline loop preload="auto" tabindex="-1"></video><canvas id="sea"></canvas><div class="sea-fallback"></div></div>
     <div class="hero-copy">
 
       <h1 id="hero-title" tabindex="-1" aria-label="Fri."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden>__POLE__</span></h1>
-      <h2 class="hero-promise" id="hero-promise">Life doesn’t come in calendar format. <span class="promise-punch">Fri fixes that.</span></h2>
       <div class="download-panel" id="downloads" role="group" aria-label="Download Fri" tabindex="-1">
         <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.4/FRI-0.10.4-win-x64.exe">Download for Windows</a>
         <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
@@ -58,6 +57,19 @@
     <div class="demo-stage"><div id="live-app" class="app-window"></div></div>
     <div class="demo-sound-control"><button id="demo-sound" type="button" aria-pressed="false">Sound off</button></div>
     <p id="demo-status" class="sr-only" aria-live="polite"></p>
+  </section>
+  <section class="brand-film" id="film" aria-labelledby="film-title">
+    <h2 id="film-title">Your chaos has <br><span>a time slot.</span></h2>
+    <div class="film-frame">
+      <video id="brand-film" muted playsinline loop preload="none" poster="__FILM_POSTER__" data-src="__FILM_VIDEO__" data-src-mobile="__FILM_MOBILE__" disablepictureinpicture aria-label="Fri in motion: bring in your schedule, make it yours, and check off your plans."></video>
+    </div>
+    <div class="film-actions">
+      <button id="film-sound" type="button" aria-label="Turn on film sound" aria-pressed="false" aria-controls="brand-film">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-muted" d="m16 9 5 6m0-6-5 6"/></svg>
+        <span>Sound off</span>
+      </button>
+    </div>
+    <p id="film-status" class="sr-only" aria-live="polite"></p>
   </section>
   <!--__PRODUCT_STORIES__-->
 </div>
@@ -97,5 +109,6 @@
 <script>/*__SCRIPT__*/</script>
 <script>/*__MOTION__*/</script>
 <script>/*__STORIES__*/</script>
+<script>/*__FILM__*/</script>
 </body>
 </html>

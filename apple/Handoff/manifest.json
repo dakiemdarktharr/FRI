@@ -1115,12 +1115,12 @@
     {
       "path": "website/app.js",
       "mode": "utf8-lf",
-      "sha256": "2a77f7542c72f9fac31a802976486b4ac71fe8de1bade412c6d7aa11b1484ad8"
+      "sha256": "727d9bc84a7211b3b34726eee48bec276cf69116338180f3c3b6cb7eaf67ead3"
     },
     {
       "path": "website/design.css",
       "mode": "utf8-lf",
-      "sha256": "6784e781fccb3c7617e7b6f4ed6ad1287cac6bc789bf5e6de6d6606f1815ad8e"
+      "sha256": "da35db3abf9db34fd0dc584359df5b599f3ad9dd3758c1288e5ff9cdcfbbf544"
     }
   ]
 }

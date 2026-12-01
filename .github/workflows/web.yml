@@ -65,6 +65,7 @@ jobs:
 
       - run: node website/verify-responsive.cjs
       - run: node website/verify-positioning.cjs
+      - run: node --test website/verify-film.cjs
 
   container:
     name: Container build inputs

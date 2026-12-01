@@ -541,10 +541,9 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
     document.body.classList.add('intro-active');site.inert=true;window.scrollTo(0,0);stamp('loading');
     const progress=v=>{$('#load-progress').style.width=v+'%';$('#load-value').textContent=v+'%'};
     progress(10);
-    const surf=$('#surf');
-    const ready=surf.readyState>=2?Promise.resolve():new Promise(resolve=>{surf.addEventListener('loadeddata',resolve,{once:true});surf.addEventListener('error',resolve,{once:true});setTimeout(resolve,8000)});
-    const fonts=document.fonts.ready;
-    await Promise.all([ready.then(()=>progress(65)),fonts.then(()=>progress(35)),new Promise(r=>setTimeout(r,reduced.matches?150:950))]);
+    // Intro timing must never depend on media/font loading (notably WebKit streaming).
+    // The ocean has its own poster fallback and becomes live when video is ready.
+    await new Promise(r=>setTimeout(r,reduced.matches?150:950));
     if(run!==introRun||entered)return;
     progress(100);later(beginStory,300);
   }

@@ -8,7 +8,7 @@ Verified 2026-12-01 on Windows 11. User decision: automatically add valid future
 - Local OCR bundles English and Vietnamese models and reconstructs table/card geometry before parsing. It preserves explicit duration and does not borrow an end time from a neighboring row. Structured sources and the synthetic benchmark use no LLM/API key.
 - Valid upcoming plans auto-apply; incomplete/conflicting records remain in Sources. Answers re-run local planning. Fixed events never shift automatically. Duplicate and past records are excluded. **Check sources** replaces the old initial **Add ready plans** gate.
 - Untouched source forms close with X; empty File placeholders no longer trigger false dirty-draft protection. Genuine edits still offer Keep editing/Discard. Question submissions are guarded while processing.
-- Expanded sidebar or compact accessible icon rail; grouped opaque menus with canonical Fri symbols; custom choice popovers with pointer/keyboard/disabled-item/focus handling. Download action and platform picker share a single split-control outline. The website demo labels match automatic import.
+- Expanded sidebar or compact accessible icon rail; grouped opaque menus with canonical Fri symbols; custom choice popovers with pointer/keyboard/disabled-item/focus handling. Download action and platform picker share a single split-control outline. The website demo labels match automatic import. Intro timing is independent of media/font readiness, with a poster fallback when the ocean video is slow or unavailable. Mobile demo time/title columns cannot overlap.
 
 ## Evidence
 

@@ -336,6 +336,26 @@
       "status": "pending-native-verification",
       "steps": "Toggle macOS expanded and icon rail; use all controls; test iPhone compact navigation and choice menus with VoiceOver/keyboard.",
       "expected": "Controls remain discoverable and labeled; active state visible in all 13 palettes, text fits; disabled choices skipped; menu Escape/outside/Tab dismiss correctly."
+    },
+    {
+      "id": "sound-input-and-mute",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Verify all four cues, disabled controls, keyboard, pointer dwell, mute while playing, restart and shared widget mute.",
+      "expected": "Quiet local feedback, no duplicate cues, mute persists; visual states remain complete without sound."
+    },
+    {
+      "id": "sound-system-behavior",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Test Silent/lock/background/interruption/headphones with music; inspect notification sounds and WidgetKit target.",
+      "expected": "Music uninterrupted; optional effects respect silent/background; no double notification, no WidgetKit audio, no background-audio entitlement."
     }
   ]
 }

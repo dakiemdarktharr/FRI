@@ -4,8 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#087f8c">
-<meta name="description" content="Less noise. More life. A free personal desktop calendar for classes, projects and daily plans. Import sources, prepare deadlines and keep your next task on your desktop.">
-<title>Fri. — Less noise. More life.</title>
+<meta name="description" content="All your plans. One clear day. A free personal desktop calendar for classes, projects and daily plans. Import sources, prepare deadlines and keep your next task on your desktop.">
+<meta property="og:title" content="Fri. — All your plans. One clear day.">
+<meta property="og:description" content="Bring classes, deadlines and everyday plans into one calendar. Read your sources, fill the gaps and see what comes next.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://getfri.vercel.app/">
+<meta name="twitter:card" content="summary">
+<title>Fri. — All your plans. One clear day.</title>
 <style>/*__STYLE__*/</style>
 </head>
 <body class="intro-active">
@@ -35,13 +40,14 @@
 </header>
 <main id="main">
 <div id="home-page">
-  <section class="hero" id="home" aria-labelledby="hero-title">
+  <section class="hero" id="home" aria-labelledby="hero-title hero-promise">
     <div class="ocean" aria-hidden="true"><video id="surf" src="__SURF__" muted playsinline loop preload="auto" tabindex="-1"></video><canvas id="sea"></canvas><div class="sea-fallback"></div></div>
     <div class="hero-copy">
 
-      <h1 id="hero-title" tabindex="-1" aria-label="Fri. Make time for your life."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden>__POLE__</span></h1>
+      <h1 id="hero-title" tabindex="-1" aria-label="Fri."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden>__POLE__</span></h1>
+      <h2 class="hero-promise" id="hero-promise">All your plans.<br>One clear day.</h2>
       <div class="download-panel" id="downloads" role="group" aria-label="Download Fri" tabindex="-1">
-        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-0.10.0-win-x64.exe">Download for Windows</a>
+        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.1/FRI-0.10.1-win-x64.exe">Download for Windows</a>
         <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
       </div>
       <a class="try-browser" href="/app/">Try it in your browser</a>
@@ -50,6 +56,7 @@
   <section class="demo-section section-pad" id="demo" aria-labelledby="demo-title">
     <h2 id="demo-title" class="sr-only">A day. Coming together.</h2>
     <div class="demo-stage"><div id="live-app" class="app-window"></div></div>
+    <div class="demo-sound-control"><button id="demo-sound" type="button" aria-pressed="false">Sound off</button></div>
     <p id="demo-status" class="sr-only" aria-live="polite"></p>
   </section>
   <!--__PRODUCT_STORIES__-->
@@ -66,7 +73,7 @@
 <footer id="footer">
   <div id="footer-gallery" aria-hidden="true"></div>
   <div class="footer-top footer-safe"><span class="brand"><span class="pole">__POLE__</span><span>fri.</span></span></div>
-  <h2 class="footer-safe">Less noise.<br>More life.</h2>
+  <h2 class="footer-safe">All your plans.<br>One clear day.</h2>
   <a class="pill light download-jump footer-safe" href="/#downloads"><span class="os-icon" aria-hidden="true"></span><span class="download-label">Download Fri</span></a>
   <figure class="quote footer-safe"><blockquote>“Your time is limited, so don’t waste it living someone else’s life.”</blockquote><figcaption><a href="https://news.stanford.edu/stories/2005/06/steve-jobs-2005-graduates-stay-hungry-stay-foolish" target="_blank" rel="noopener noreferrer">Steve Jobs · Stanford, 2005</a></figcaption></figure>
 </footer>
@@ -76,10 +83,10 @@
 <button id="motion-access" class="skip-link">Pause animations</button>
 <dialog id="info-dialog" aria-labelledby="dialog-title"><button class="dialog-close icon-button" aria-label="Close dialog">×</button><span class="pole">__POLE__</span><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog>
 <template id="all-download-options">
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-0.10.0-win-x64.exe">Windows x64 · unsigned</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.1/FRI-0.10.1-win-x64.exe">Windows x64 · unsigned</a>
   <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.5.0-android-arm64.apk">Android ARM64 · previous alpha</a>
   <button class="pill dark" id="mac-download">macOS preview</button>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.0/FRI-liquid-glass.html">Linux · browser preview</a>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.1/FRI-liquid-glass.html">Linux · browser preview</a>
 </template>
 <template id="mac-download-options">
   <p class="download-detail">Native Mac preview 0.8.2 (build 8) for Apple silicon and Intel. Ad-hoc signed for testing; not notarized.</p>

@@ -2,15 +2,15 @@
   "schema": 1,
   "referenceCommit": "55e8f1eec438ed73252980a7bc764209e16e4fab",
   "designRevision": "2026-12-01",
-  "windows": "0.10.0",
+  "windows": "0.10.1",
   "android": "0.5.0 (new development paused by user)",
-  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0 pending native verification",
+  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0 and sound feedback 0.10.1 pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "52a0485dd8d3286ce22e66a5e9abeb44cf251c87d34beeff91beec02382b677b"
+      "sha256": "1f76b5a0acc6af5df5ec689d1f976cd35be89e8339cc54053539f84cc1320de1"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -183,9 +183,34 @@
       "sha256": "e7bd895f1d399f3a946f72a5025ef3154d37b5d37f3fc64c9dbb1e3c033fee4c"
     },
     {
+      "path": "apple/Handoff/FriSoundFeedback.swift",
+      "mode": "utf8-lf",
+      "sha256": "143fd6922a652103f3f08f16eebe2ee767ab6ee57093517d828290ed2ea5028c"
+    },
+    {
+      "path": "apple/Handoff/Sounds/fri-click.wav",
+      "mode": "binary",
+      "sha256": "f56e4f51958cdfeb007b187564e398057b88dc2c12634614aca396326e338eb7"
+    },
+    {
+      "path": "apple/Handoff/Sounds/fri-hover.wav",
+      "mode": "binary",
+      "sha256": "310ac1ba9d4064e1c72896bf555d02d7ac8779cd9baa4dc39d288efa377f2ae3"
+    },
+    {
+      "path": "apple/Handoff/Sounds/fri-notification.wav",
+      "mode": "binary",
+      "sha256": "79d517516ea61617a6d74d5b166d5bb05242adfa4d8616abb29ec8650ce33066"
+    },
+    {
+      "path": "apple/Handoff/Sounds/fri-success.wav",
+      "mode": "binary",
+      "sha256": "c2d656e250c9f8850799df75c0282afe6dc4af6ffa516ae8867e9da1c2f30c53"
+    },
+    {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "2fddd7ae4fef9c53f4a4816dcda449346ca5cc057ee90bfcc2ecbd2d1aecc2d8"
+      "sha256": "0cc70a1cfb4c928ca6694f1274b70aedecc0723d8b5a2b8b695c868cf94a31fa"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -220,7 +245,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "9c06d937f4d6ad9d02437c521cd3847517e8b3d6f41bae40a7b42d2c5dd4aa96"
+      "sha256": "3bcbab84fc77374f8138447de48e456764afe092d7436090243237435b45a4dd"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -231,6 +256,11 @@
       "path": "brand/README.md",
       "mode": "utf8-lf",
       "sha256": "c54c4e7eff38a5386fb8212f2f13ecf593ac593e723740a82fd77dee3624df54"
+    },
+    {
+      "path": "brand/export-sounds.cjs",
+      "mode": "utf8-lf",
+      "sha256": "16287b6860b305fc24dbf7be3b5c3af474b01da09b4293ba55e52d46f44b0fdb"
     },
     {
       "path": "brand/first-plan.svg",
@@ -273,6 +303,11 @@
       "sha256": "cd4a32ce79be8bd5b899a4e56030809a4f17cc54f9195b8c4f9cbe9d2da8f3ee"
     },
     {
+      "path": "brand/sounds.cjs",
+      "mode": "utf8-lf",
+      "sha256": "045075cedcb8acd97cf163a4916611feb453b806b25bbf5738311b5e2ccfc1fa"
+    },
+    {
       "path": "brand/spotify/README.md",
       "mode": "utf8-lf",
       "sha256": "bef7b942abbcd143f2d2d723718d0bc50782e3429aafd88dc613cc42143dafdb"
@@ -306,6 +341,11 @@
       "path": "desktop/schedule-ocr.test.cjs",
       "mode": "utf8-lf",
       "sha256": "5a7fd28b1dc4611371b12f9186ddc85f31bab2f7a2a4f7a959628cc72b177d97"
+    },
+    {
+      "path": "desktop/sound.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "686032d55fc9daf4f8b802b44cae94d066219992e86e410f9082705c5b02d9c7"
     },
     {
       "path": "desktop/source-browser.cjs",
@@ -355,7 +395,7 @@
     {
       "path": "desktop/widget.html",
       "mode": "utf8-lf",
-      "sha256": "979a98441aa991d05df2045ef2968deda18974e63a46f7d4a8c9cd3ae227b43e"
+      "sha256": "0a215c120ce88d66cc5e3c7a73a8c5f402bd2e59188ad37ad5cf41802fd2f3b3"
     },
     {
       "path": "desktop/widgets.cjs",
@@ -396,6 +436,11 @@
       "path": "docs/apple/14-SOURCE-AUTOMATION-REBUILD.md",
       "mode": "utf8-lf",
       "sha256": "814f457ee0b25f8393aed94048841ccb1189feccfa28314de14ce3126dfa2025"
+    },
+    {
+      "path": "docs/apple/15-SOUND-FEEDBACK-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "5ad1d56b363fc0e16a6a34d06adba3273f4eca77709adf7331c7253464392909"
     },
     {
       "path": "docs/apple/reference-010/README.md",
@@ -540,7 +585,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "06118d0faa7bfc8738204bd5de49b5af3709f00b8816f29cd15ae3b72e74917c"
+      "sha256": "27917629eed32e80e18ccb67e3e6fec8bdf28985d7dd73d5e509781b7c0fca5e"
     },
     {
       "path": "preview/chrome.js",
@@ -580,7 +625,7 @@
     {
       "path": "preview/navigation.css",
       "mode": "utf8-lf",
-      "sha256": "ad3c76f4abcd8c84f11b5666e0dabf42d9b29ffae428f949aba0e1b7a0f3d34e"
+      "sha256": "03aa469673347c0454ba0f5f0a80f2b5aad93a073b8eef16dd55e2f5e2b369a9"
     },
     {
       "path": "preview/navigation.test.cjs",
@@ -606,6 +651,16 @@
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
       "sha256": "9a65b10426353b189239a02bfd71448e0c97daba5ca75f08a45332a34fb09e31"
+    },
+    {
+      "path": "preview/sound.js",
+      "mode": "utf8-lf",
+      "sha256": "6d91fa9538750f296d42ecc6d9cd3f4d058620b657ed42e2ac30e0f9d7b6adcc"
+    },
+    {
+      "path": "preview/sound.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "bda37754adf3605c4edf8a554d4c403cb5ed3c4a1264872ff2285633584eaf06"
     },
     {
       "path": "preview/spotify.js",
@@ -940,7 +995,7 @@
     {
       "path": "website/design.css",
       "mode": "utf8-lf",
-      "sha256": "bf9e8915422bcc0cf4d4b60b46431b6a2680272a75292da7bc899025398055e6"
+      "sha256": "f52334c68566dce714c68af6437442f2007a4a563d7df9a5d5f813ca54e54098"
     }
   ]
 }

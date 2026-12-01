@@ -57,10 +57,11 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 .demo-sound-setting i{width:42px;height:26px;flex:none;border-radius:99px;background:#437d83;position:relative}
 .demo-sound-setting i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:white;right:3px;top:3px}
 
-/* Product promise stays readable while the brand mark animates above it. */
+/* Product headline stays readable while the brand mark animates above it. */
 .hero h1{height:145px;font-size:132px;margin-bottom:12px}
 .hero h1.mission{font-size:46px;letter-spacing:-2px;line-height:1.1}
 .hero h1 .pole{width:74px;height:120px}
-.hero-promise{font-size:clamp(30px,3.5vw,46px);font-weight:600;line-height:1.12;letter-spacing:-.045em;margin:0 auto 24px;padding:0 20px;color:#1c3d43}
-footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-spacing:-.05em;max-width:14ch}
-@media(max-width:700px){.hero h1{height:125px;font-size:112px;margin-bottom:10px}.hero h1.mission{font-size:34px;letter-spacing:-1.5px}.hero h1 .pole{width:66px;height:104px}.hero-promise{font-size:32px;margin-bottom:24px}footer h2.footer-safe{font-size:clamp(38px,10.5vw,64px)}}
+.hero-promise{max-width:26ch;text-wrap:balance;font-size:clamp(30px,3.5vw,46px);font-weight:600;line-height:1.12;letter-spacing:-.045em;margin:0 auto 24px;padding:0 20px;color:#1c3d43}
+.hero-promise .promise-punch{display:block}
+#footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-spacing:-.05em;max-width:14ch}
+@media(max-width:700px){.hero h1{height:125px;font-size:112px;margin-bottom:10px}.hero h1.mission{font-size:34px;letter-spacing:-1.5px}.hero h1 .pole{width:66px;height:104px}.hero-promise{font-size:clamp(26px,7.6vw,32px);margin-bottom:24px;padding-inline:16px}#footer h2.footer-safe{font-size:clamp(38px,10.5vw,64px)}}

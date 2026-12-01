@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#087f8c">
-<meta name="description" content="Your plans. Organized for you. A free personal desktop calendar for classes, projects and daily plans. Import sources, prepare deadlines and keep your next task on your desktop.">
-<meta property="og:title" content="Fri. — Your plans. Organized for you.">
-<meta property="og:description" content="Bring classes, deadlines and everyday plans into one calendar. Read your sources, fill the gaps and see what comes next.">
+<meta name="description" content="Your chaos has a time slot. A free personal desktop calendar for classes, projects and daily plans. Import sources, prepare deadlines and keep your next task on your desktop.">
+<meta property="og:title" content="Fri. — Your chaos has a time slot.">
+<meta property="og:description" content="Life doesn’t come in calendar format. Fri fixes that. Bring classes, deadlines and everyday plans into one calendar.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://getfri.vercel.app/">
 <meta name="twitter:card" content="summary">
-<title>Fri. — Your plans. Organized for you.</title>
+<title>Fri. — Your chaos has a time slot.</title>
 <style>:root{--marsala:#437d83;--ink:#1c3d43;--paper:#fff;--muted:#556e73;--line:#daf1f2;--radius:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);font-synthesis:none}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:28px}body{margin:0;background:var(--paper)}button,a,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a{color:inherit;text-decoration:none}button{color:inherit;border:0;background:none}button:focus-visible,a:focus-visible{outline:3px solid #437d83;outline-offset:5px}button:disabled{cursor:default}svg{display:block;width:100%;height:100%}h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-weight:500}em{font-style:normal}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.skip-link{position:fixed;z-index:300;top:14px;left:20px;background:white;color:#222;padding:12px 20px;transform:translateY(-160%)}.skip-link:focus{transform:none}
 .pole{display:inline-flex;width:32px;height:43px;flex:none}.brand{display:inline-flex;gap:10px;align-items:center;font-size:31px;letter-spacing:-2px;font-weight:650}.brand .pole{width:22px;height:32px}.pill{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:56px;border-radius:99px;padding:16px 24px;font-size:15px;font-weight:550;transition:transform .25s,box-shadow .25s}.pill:hover{transform:translateY(-3px);box-shadow:0 8px 25px #0002}.pill>span:last-child{margin-left:12px;font-size:21px;line-height:1}.pill.light{background:#fff;color:#437d83}.pill.dark{background:var(--marsala);color:#fff}.icon-button{width:44px;height:44px;display:inline-flex;justify-content:center;align-items:center;border-radius:50%;border:1px solid currentColor;font-size:22px;flex:none;transition:background .2s}.icon-button:hover{background:#437d8312}
@@ -338,13 +338,14 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 .demo-sound-setting i{width:42px;height:26px;flex:none;border-radius:99px;background:#437d83;position:relative}
 .demo-sound-setting i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:white;right:3px;top:3px}
 
-/* Product promise stays readable while the brand mark animates above it. */
+/* Product headline stays readable while the brand mark animates above it. */
 .hero h1{height:145px;font-size:132px;margin-bottom:12px}
 .hero h1.mission{font-size:46px;letter-spacing:-2px;line-height:1.1}
 .hero h1 .pole{width:74px;height:120px}
-.hero-promise{font-size:clamp(30px,3.5vw,46px);font-weight:600;line-height:1.12;letter-spacing:-.045em;margin:0 auto 24px;padding:0 20px;color:#1c3d43}
-footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-spacing:-.05em;max-width:14ch}
-@media(max-width:700px){.hero h1{height:125px;font-size:112px;margin-bottom:10px}.hero h1.mission{font-size:34px;letter-spacing:-1.5px}.hero h1 .pole{width:66px;height:104px}.hero-promise{font-size:32px;margin-bottom:24px}footer h2.footer-safe{font-size:clamp(38px,10.5vw,64px)}}
+.hero-promise{max-width:26ch;text-wrap:balance;font-size:clamp(30px,3.5vw,46px);font-weight:600;line-height:1.12;letter-spacing:-.045em;margin:0 auto 24px;padding:0 20px;color:#1c3d43}
+.hero-promise .promise-punch{display:block}
+#footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-spacing:-.05em;max-width:14ch}
+@media(max-width:700px){.hero h1{height:125px;font-size:112px;margin-bottom:10px}.hero h1.mission{font-size:34px;letter-spacing:-1.5px}.hero h1 .pole{width:66px;height:104px}.hero-promise{font-size:clamp(26px,7.6vw,32px);margin-bottom:24px;padding-inline:16px}#footer h2.footer-safe{font-size:clamp(38px,10.5vw,64px)}}
 </style>
 </head>
 <body class="intro-active">
@@ -383,7 +384,7 @@ footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-
 
       <h1 id="hero-title" tabindex="-1" aria-label="Fri."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>
 </span></h1>
-      <h2 class="hero-promise" id="hero-promise">Your plans.<br>Organized for you.</h2>
+      <h2 class="hero-promise" id="hero-promise">Life doesn’t come in calendar format. <span class="promise-punch">Fri fixes that.</span></h2>
       <div class="download-panel" id="downloads" role="group" aria-label="Download Fri" tabindex="-1">
         <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.1/FRI-0.10.1-win-x64.exe">Download for Windows</a>
         <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
@@ -470,7 +471,7 @@ footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-
   <div id="footer-gallery" aria-hidden="true"></div>
   <div class="footer-top footer-safe"><span class="brand"><span class="pole"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>
 </span><span>fri.</span></span></div>
-  <h2 class="footer-safe">Your plans.<br>Organized for you.</h2>
+  <h2 class="footer-safe">Your chaos has<br>a time slot.</h2>
   <a class="pill light download-jump footer-safe" href="/#downloads"><span class="os-icon" aria-hidden="true"></span><span class="download-label">Download Fri</span></a>
   <figure class="quote footer-safe"><blockquote>“Your time is limited, so don’t waste it living someone else’s life.”</blockquote><figcaption><a href="https://news.stanford.edu/stories/2005/06/steve-jobs-2005-graduates-stay-hungry-stay-foolish" target="_blank" rel="noopener noreferrer">Steve Jobs · Stanford, 2005</a></figcaption></figure>
 </footer>
@@ -822,7 +823,7 @@ footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-
   function showRoute(route,push=false){
     activeRoute=route;const pricing=route==='pricing';$('#home-page').hidden=pricing;$('#pricing-page').hidden=!pricing;
     document.body.classList.toggle('pricing-view',pricing);$('.topbar .nav-link[data-route]').setAttribute('aria-current',pricing?'page':'false');
-    $('.topbar .brand').setAttribute('href',location.protocol==='file:'?'#home':'/');document.title=pricing?'Pricing — Fri.':'Fri. — Your plans. Organized for you.';
+    $('.topbar .brand').setAttribute('href',location.protocol==='file:'?'#home':'/');document.title=pricing?'Pricing — Fri.':'Fri. — Your chaos has a time slot.';
     if(push){const dest=location.protocol==='file:'?(pricing?'#pricing':'#home'):(pricing?'/pricing/':'/');history.pushState({route},'',dest)}
     scrollTo(0,0);if(!pricing)resizeSea();measureFooter();footerReveal();
     const downloads=!pricing&&location.hash==='#downloads'?$('#downloads'):null;

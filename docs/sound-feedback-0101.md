@@ -13,7 +13,7 @@ December 1, 2026. Windows and browser release; Android development remains pause
 
 ## Product promise
 
-**Your plans. Organized for you.** is the new website slogan. It is persistent in the hero, repeated in the footer and applied to page/social metadata. It promises to organize the plans people supply, backed by source extraction, automatic valid imports and targeted clarification; it does not claim that every arbitrary source is supported or that fixed commitments can be automatically rescheduled. The existing product stories demonstrate import, clarification, conflict review and preparation.
+**Your chaos has a time slot.** is the new website slogan. It appears in the footer and page/social metadata. The hero headline is “Life doesn’t come in calendar format. Fri fixes that.” It promises to organize the plans people supply, backed by source extraction, automatic valid imports and targeted clarification; it does not claim that every arbitrary source is supported or that fixed commitments can be automatically rescheduled. The existing product stories demonstrate import, clarification, conflict review and preparation.
 
 ## Verification
 

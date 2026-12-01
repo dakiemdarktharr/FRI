@@ -1,6 +1,6 @@
 # FRI
 
-**Your plans. Organized for you.**
+**Your chaos has a time slot.**
 
 [Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.1](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.1)
 

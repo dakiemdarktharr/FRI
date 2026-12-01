@@ -63,5 +63,19 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 .hero h1 .pole{width:74px;height:120px}
 .hero-promise{max-width:26ch;text-wrap:balance;font-size:clamp(30px,3.5vw,46px);font-weight:600;line-height:1.12;letter-spacing:-.045em;margin:0 auto 24px;padding:0 20px;color:#1c3d43}
 .hero-promise .promise-punch{display:block}
+/* Demo navigation matches the Windows/browser sidebar. */
+#live-app .app-sidebar{background:#c7e5e6;border-right:1px solid #acc5c6;display:flex;flex-direction:column;gap:0;padding:20px 14px}
+#live-app .app-sidebar>*{flex-shrink:0}
+#live-app .app-brand{display:flex;align-items:center;justify-content:space-between;border:0;padding-bottom:14px;margin-bottom:0;font-size:26px;line-height:1.1}
+.demo-collapse{width:22px;height:20px;border:1.5px solid #55777b;border-radius:6px;position:relative}.demo-collapse:after{content:"";position:absolute;left:6px;inset-block:0;border-left:1px solid #55777b}
+.app-search{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:34px;margin-bottom:10px;border:1px solid #acc5c6;border-radius:10px;background:#e6f3f4;color:#47666b;font-size:11px}
+.app-search .search-glyph{position:relative;inset:auto;flex:none;transform:scale(.8)}.app-search kbd{margin-left:auto;padding:0 4px;border:1px solid #acc5c6;border-radius:4px;background:white;font:inherit}
+#live-app .app-today{background:transparent;border:0;min-height:32px;height:32px;margin:0 0 8px}#live-app .app-new{margin:0;border-radius:10px;padding:10px}
+.demo-group-label{border-top:1px solid #acc5c6;margin-top:14px;padding:12px 10px 6px;color:#47666b;font-size:9px;font-weight:600}
+#live-app .app-sidebar .app-nav{display:flex;align-items:center;gap:10px;margin:2px 0;padding:8px 10px;font-size:11px;min-height:34px}
+#live-app .app-sidebar .app-nav.current{border-color:#acc5c6}.demo-feed-icon,.demo-calendar-icon{display:block;flex:none;width:14px;height:14px;border:1.4px solid currentColor;border-radius:3px;position:relative}.demo-feed-icon{background:linear-gradient(90deg,transparent 44%,currentColor 45% 55%,transparent 56%),linear-gradient(transparent 44%,currentColor 45% 55%,transparent 56%)}.demo-calendar-icon:after{content:"";position:absolute;top:3px;left:0;right:0;border-top:1px solid currentColor}
+#live-app .demo-sources{border-top:1px solid #acc5c6;margin-top:14px;padding-top:10px}#live-app .demo-sources>span:first-child{letter-spacing:.2px;font-size:9px;text-transform:capitalize;color:#47666b}#live-app .demo-sources>div{background:transparent;color:#1c3d43;padding-left:10px}
+.demo-settings{margin-top:auto;border-top:1px solid #acc5c6;padding:10px;color:#1c3d43;font-size:11px}#live-app .app-profile{position:static;margin:0;padding:6px;border:1px solid #acc5c6;border-radius:12px;background:#fff;font-size:10px}
+@media(max-width:700px){#live-app .app-sidebar{display:none}}
 #footer h2.footer-safe{font-size:clamp(56px,7.5vw,112px);line-height:1.08;letter-spacing:-.05em;max-width:14ch}
 @media(max-width:700px){.hero h1{height:125px;font-size:112px;margin-bottom:10px}.hero h1.mission{font-size:34px;letter-spacing:-1.5px}.hero h1 .pole{width:66px;height:104px}.hero-promise{font-size:clamp(26px,7.6vw,32px);margin-bottom:24px;padding-inline:16px}#footer h2.footer-safe{font-size:clamp(38px,10.5vw,64px)}}

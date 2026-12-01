@@ -28,10 +28,17 @@
   light.bg=accessible(bg,light.muted,5,paper);
   const night=mix(darkest,'#10151b',.91),nightPaper=mix(darkest,'#202730',.88),nightInk=mix(lightest,paper,.65);
   const dark={bg:night,paper:nightPaper,ink:nightInk,muted:accessible(mix(lightest,nightPaper,.25),nightPaper,4.6,nightInk),line:mix(lightest,nightPaper,.75),control:accessible(mix(lightest,nightPaper,.4),nightPaper,3.2,nightInk),accent:accessible(mix(chromatic,paper,.52),nightPaper,4.6,paper),onAccent:night,tint:mix(chromatic,nightPaper,.76),alt:mix(lightest,nightPaper,.92)};
+  // Navigation has its own plane: tinted in Light, gently raised in Dark.
+  for(const [mode,t] of [['light',light],['dark',dark]]){
+   t.sidebar=mix(t.bg,mode==='light'?t.accent:t.ink,mode==='light'?.19:.085);
+   t.sidebarMuted=accessible(t.muted,t.sidebar,4.8,t.ink);
+   t.sidebarLine=mix(t.sidebar,t.ink,.16);
+   t.sidebarHover=mix(t.sidebar,t.paper,.55);
+  }
   return {id:name.toLowerCase(),name,swatches,gradient:[lightest,chromatic,swatches[2]],light,dark};
  });
  const get=id=>palettes.find(p=>p.id===id)||palettes[0];
- function variables(id,mode='light'){const t=get(id)[mode==='dark'?'dark':'light'];return {'--cloud':t.bg,'--paper':t.paper,'--surface':t.paper,'--surface-alt':t.alt,'--ink':t.ink,'--beige':t.ink,'--muted':t.muted,'--line':t.line,'--edge':t.line,'--control-edge':t.control,'--accent':t.accent,'--marsala':t.accent,'--on-accent':t.onAccent,'--tint':t.tint,'--focus':t.accent};}
+ function variables(id,mode='light'){const t=get(id)[mode==='dark'?'dark':'light'];return {'--cloud':t.bg,'--paper':t.paper,'--surface':t.paper,'--surface-alt':t.alt,'--ink':t.ink,'--beige':t.ink,'--muted':t.muted,'--line':t.line,'--edge':t.line,'--control-edge':t.control,'--accent':t.accent,'--marsala':t.accent,'--on-accent':t.onAccent,'--tint':t.tint,'--focus':t.accent,'--sidebar-bg':t.sidebar,'--sidebar-muted':t.sidebarMuted,'--sidebar-line':t.sidebarLine,'--sidebar-hover':t.sidebarHover};}
  function apply(id,mode='light',node=document.documentElement){node.dataset.palette=get(id).id;for(const[k,v]of Object.entries(variables(id,mode)))node.style.setProperty(k,v);}
  return {palettes,get,variables,apply,contrast};
 });

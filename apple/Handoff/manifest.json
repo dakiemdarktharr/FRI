@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "referenceCommit": "341de4295d02b48f42f283e6930f9e7bee866246",
+  "referenceCommit": "ffff3d2fc3a0d0e3c35f9b9d4ee6e81afb4e0c1a",
   "designRevision": "2026-12-01",
-  "windows": "0.10.2",
+  "windows": "0.10.3",
   "android": "0.5.0 (new development paused by user)",
-  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0, sound feedback 0.10.1 and opaque workspace 0.10.2 pending native verification",
+  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0, sound feedback 0.10.1 and opaque workspace 0.10.2 and sidebar 0.10.3 pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "4bbd42043ef59a2b6ed2c2a2625d2b172101804d7510a09d7b9ccb161831f2d3"
+      "sha256": "cb45e2eaf3aed6e5345cebbf007426e14e02aa2838b7a6d4c39d853dcc23c520"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -210,7 +210,7 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "f25646dade8755227f6720b000a95d53cce6fb675ab4e48f330da30fae6caba2"
+      "sha256": "22ce34670cb25812395f30f6fd4e350360ad936acf87b936808c3681b8f51e9a"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -245,7 +245,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "71ecf35e27f006b507cd693b2a15978330a402f7c8d6b4fb670d796e270941b5"
+      "sha256": "aac2c0b2757e2ab5d2e0589fb4c98f26e3ecd9025ff4f13ec3259ced4c49be1c"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -295,12 +295,12 @@
     {
       "path": "brand/palettes.cjs",
       "mode": "utf8-lf",
-      "sha256": "23006ea2c1f5692367106e081c2c73bac3688bca042da1856a3bc19015904632"
+      "sha256": "5d3eaf0d32a7cf269016e45f714c14fa4977450bbe62bcc49fdd7a3323ad0a2d"
     },
     {
       "path": "brand/palettes.json",
       "mode": "utf8-lf",
-      "sha256": "5764c985d3f1fe9fdee5723df91a18d32b4b39931c8c9690c05d51ceddac38b2"
+      "sha256": "8c0504c63f8ea53df3c4d13a846541c574a0ea1322b446b059360eb97296c75f"
     },
     {
       "path": "brand/sounds.cjs",
@@ -458,6 +458,11 @@
       "sha256": "49e41ab8748d695553fdafc8c5142d6c189c682dafbffffe632c0f88f5b4ee43"
     },
     {
+      "path": "docs/apple/17-SIDEBAR-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "0749fceb1dc25f713e409bccb47f2901d677e27a83b8da9abceb4296f7eee7a3"
+    },
+    {
       "path": "docs/apple/reference-010/README.md",
       "mode": "utf8-lf",
       "sha256": "ab714affe70c5ca995df60b9044435f1fe8598a6089837504e2b614776099959"
@@ -516,6 +521,31 @@
       "path": "docs/apple/reference-0102/overview-light.png",
       "mode": "binary",
       "sha256": "336c206b6d66fe08b71e8136373148f8ad65671903b537ec03dc0cd4bdef36d4"
+    },
+    {
+      "path": "docs/apple/reference-0103/README.md",
+      "mode": "utf8-lf",
+      "sha256": "51181d382285ff9ae2ffedbf81958c18bc72c2175ba1c33d585b4e3b979cfd75"
+    },
+    {
+      "path": "docs/apple/reference-0103/aqua-dark.png",
+      "mode": "binary",
+      "sha256": "7526cda4bcea6f52a1b70d782f2737716e7e9df8d818dce468a3a72af48084fc"
+    },
+    {
+      "path": "docs/apple/reference-0103/aqua-light.png",
+      "mode": "binary",
+      "sha256": "aae75e2db02b8bb40d5e36a1c28ba7da2a8159dcd03ea86322e69ac6af82e4f8"
+    },
+    {
+      "path": "docs/apple/reference-0103/compact.png",
+      "mode": "binary",
+      "sha256": "e44ecf30554fb877bfbba076e7c391e6851a4e65911116460996358278a3e9f5"
+    },
+    {
+      "path": "docs/apple/reference-0103/mobile.png",
+      "mode": "binary",
+      "sha256": "11960e9ca5e063703ce9d18bc2fd2ab640053cdf857333509e3f02ff830baf6e"
     },
     {
       "path": "docs/apple/reference-082/README.md",
@@ -680,7 +710,7 @@
     {
       "path": "preview/navigation.css",
       "mode": "utf8-lf",
-      "sha256": "03aa469673347c0454ba0f5f0a80f2b5aad93a073b8eef16dd55e2f5e2b369a9"
+      "sha256": "6eecd3fe84ed91d2a5443caae3f618eb83af702567f6e54be0354d5e4f21db31"
     },
     {
       "path": "preview/navigation.test.cjs",
@@ -705,7 +735,12 @@
     {
       "path": "preview/shell.html",
       "mode": "utf8-lf",
-      "sha256": "24b7da0eae2070f24629ab9199df2322cbe01247c2e392fc921d80f66f7deb3c"
+      "sha256": "c4af8e43a2a20576c53072f8541572cf4eaf8412c774f95efe2862a77abb4538"
+    },
+    {
+      "path": "preview/sidebar.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "c31ce20b2beca1b0582a05eb529e94a794037d0622f91acbfeb96560e44fdaa9"
     },
     {
       "path": "preview/smart-intake.js",
@@ -1053,9 +1088,14 @@
       "sha256": "cc3b67681fcdbaccdd7e3ea27afc16ec0f31e4e0e378dcaa7e61f4e8fc1a126d"
     },
     {
+      "path": "website/app.js",
+      "mode": "utf8-lf",
+      "sha256": "2a77f7542c72f9fac31a802976486b4ac71fe8de1bade412c6d7aa11b1484ad8"
+    },
+    {
       "path": "website/design.css",
       "mode": "utf8-lf",
-      "sha256": "2e720c941b84dade195f7978ab9546569b689871b113d0bb24c12e7501658981"
+      "sha256": "6784e781fccb3c7617e7b6f4ed6ad1287cac6bc789bf5e6de6d6606f1815ad8e"
     }
   ]
 }

@@ -376,6 +376,16 @@
       "status": "pending-native-verification",
       "steps": "Upgrade an existing calendar, launch from cold start, explicitly enable transparency, restart, then Restore look.",
       "expected": "One-time migration selects opaque without changing plans. No transparent startup flash. Explicit opt-in persists. Restore look is opaque; no glass/refraction work runs while disabled."
+    },
+    {
+      "id": "sidebar-navigation-surfaces",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Check all 13 palettes in Light/Dark; resize navigation, use Search, add/close source, Settings and profile; verify keyboard and large text.",
+      "expected": "Sidebar is visibly distinct from opaque main space. Text contrast is at least 4.5:1; selected view is clear; compact and mobile navigation stay accessible with all actions reachable."
     }
   ]
 }

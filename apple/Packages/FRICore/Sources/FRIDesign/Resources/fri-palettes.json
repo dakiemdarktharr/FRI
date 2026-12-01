@@ -26,7 +26,11 @@
         "accent": "#437d83",
         "onAccent": "#ffffff",
         "tint": "#ebf7f8",
-        "alt": "#edfefe"
+        "alt": "#edfefe",
+        "sidebar": "#c7e5e6",
+        "sidebarMuted": "#486368",
+        "sidebarLine": "#accacc",
+        "sidebarHover": "#e6f3f4"
       },
       "dark": {
         "bg": "#19252b",
@@ -38,7 +42,11 @@
         "accent": "#bbe5e7",
         "onAccent": "#19252b",
         "tint": "#3b5c64",
-        "alt": "#394a52"
+        "alt": "#394a52",
+        "sidebar": "#2c373d",
+        "sidebarMuted": "#b5cccf",
+        "sidebarLine": "#4c575c",
+        "sidebarHover": "#2b3940"
       }
     },
     {
@@ -65,7 +73,11 @@
         "accent": "#112D4E",
         "onAccent": "#ffffff",
         "tint": "#dee2e6",
-        "alt": "#fbfafa"
+        "alt": "#fbfafa",
+        "sidebar": "#ced1d8",
+        "sidebarMuted": "#485860",
+        "sidebarLine": "#aeb4bc",
+        "sidebarHover": "#e9eaed"
       },
       "dark": {
         "bg": "#101720",
@@ -77,7 +89,11 @@
         "accent": "#8d9aaa",
         "onAccent": "#101720",
         "tint": "#1b293a",
-        "alt": "#303944"
+        "alt": "#303944",
+        "sidebar": "#242a33",
+        "sidebarMuted": "#c2c3c6",
+        "sidebarLine": "#474c53",
+        "sidebarHover": "#212934"
       }
     },
     {
@@ -104,7 +120,11 @@
         "accent": "#a06567",
         "onAccent": "#ffffff",
         "tint": "#fff0f0",
-        "alt": "#fff9ed"
+        "alt": "#fff9ed",
+        "sidebar": "#eddacf",
+        "sidebarMuted": "#615c60",
+        "sidebarLine": "#d0bfb7",
+        "sidebarHover": "#f7eee9"
       },
       "dark": {
         "bg": "#262026",
@@ -116,7 +136,11 @@
         "accent": "#ffcccc",
         "onAccent": "#262026",
         "tint": "#6a4b51",
-        "alt": "#4b4349"
+        "alt": "#4b4349",
+        "sidebar": "#383338",
+        "sidebarMuted": "#cec5ba",
+        "sidebarLine": "#585356",
+        "sidebarHover": "#3a343a"
       }
     },
     {
@@ -143,7 +167,11 @@
         "accent": "#816f7c",
         "onAccent": "#ffffff",
         "tint": "#fdf6f9",
-        "alt": "#fbf9f9"
+        "alt": "#fbf9f9",
+        "sidebar": "#e3dce0",
+        "sidebarMuted": "#5a5e65",
+        "sidebarLine": "#c7c2c7",
+        "sidebarHover": "#f2eff1"
       },
       "dark": {
         "bg": "#24242b",
@@ -155,7 +183,11 @@
         "accent": "#f9e0e9",
         "onAccent": "#24242b",
         "tint": "#655965",
-        "alt": "#484851"
+        "alt": "#484851",
+        "sidebar": "#36363d",
+        "sidebarMuted": "#c9c6c9",
+        "sidebarLine": "#56565c",
+        "sidebarHover": "#383840"
       }
     },
     {
@@ -182,7 +214,11 @@
         "accent": "#867160",
         "onAccent": "#ffffff",
         "tint": "#f4efeb",
-        "alt": "#fffcf1"
+        "alt": "#fffcf1",
+        "sidebar": "#e8e1d1",
+        "sidebarMuted": "#5b6161",
+        "sidebarLine": "#c9c5b7",
+        "sidebarHover": "#f5f2ea"
       },
       "dark": {
         "bg": "#1e2023",
@@ -194,7 +230,11 @@
         "accent": "#d8c7bc",
         "onAccent": "#1e2023",
         "tint": "#4f4846",
-        "alt": "#414346"
+        "alt": "#414346",
+        "sidebar": "#313335",
+        "sidebarMuted": "#ccc9bd",
+        "sidebarLine": "#525354",
+        "sidebarHover": "#313337"
       }
     },
     {
@@ -221,7 +261,11 @@
         "accent": "#424874",
         "onAccent": "#ffffff",
         "tint": "#e5e5ec",
-        "alt": "#f8f4ff"
+        "alt": "#f8f4ff",
+        "sidebar": "#d5d3e5",
+        "sidebarMuted": "#4e5a65",
+        "sidebarLine": "#b6b7c8",
+        "sidebarHover": "#ecebf3"
       },
       "dark": {
         "bg": "#151a23",
@@ -233,7 +277,11 @@
         "accent": "#a4a7bc",
         "onAccent": "#151a23",
         "tint": "#2b3246",
-        "alt": "#353b48"
+        "alt": "#353b48",
+        "sidebar": "#292d36",
+        "sidebarMuted": "#c0bdcd",
+        "sidebarLine": "#4b4e56",
+        "sidebarHover": "#262c37"
       }
     },
     {
@@ -260,7 +308,11 @@
         "accent": "#27374D",
         "onAccent": "#ffffff",
         "tint": "#e1e3e6",
-        "alt": "#e9eff3"
+        "alt": "#e9eff3",
+        "sidebar": "#cdd3d8",
+        "sidebarMuted": "#4a585f",
+        "sidebarLine": "#aeb6bc",
+        "sidebarHover": "#e9ebed"
       },
       "dark": {
         "bg": "#121820",
@@ -272,7 +324,11 @@
         "accent": "#979faa",
         "onAccent": "#121820",
         "tint": "#222c39",
-        "alt": "#303842"
+        "alt": "#303842",
+        "sidebar": "#252b32",
+        "sidebarMuted": "#aeb7bf",
+        "sidebarLine": "#464b52",
+        "sidebarHover": "#232a33"
       }
     },
     {
@@ -299,7 +355,11 @@
         "accent": "#84716b",
         "onAccent": "#ffffff",
         "tint": "#f0edec",
-        "alt": "#f4eddd"
+        "alt": "#f4eddd",
+        "sidebar": "#e3ddd5",
+        "sidebarMuted": "#595f62",
+        "sidebarLine": "#c4c1bb",
+        "sidebarHover": "#f2f0ec"
       },
       "dark": {
         "bg": "#1c1e23",
@@ -311,7 +371,11 @@
         "accent": "#cdc1bd",
         "onAccent": "#1c1e23",
         "tint": "#474347",
-        "alt": "#3d3f44"
+        "alt": "#3d3f44",
+        "sidebar": "#2f3034",
+        "sidebarMuted": "#beb7a6",
+        "sidebarLine": "#4f5052",
+        "sidebarHover": "#2e3136"
       }
     },
     {
@@ -338,7 +402,11 @@
         "accent": "#4c7a93",
         "onAccent": "#ffffff",
         "tint": "#e9f0f5",
-        "alt": "#f4f1e7"
+        "alt": "#f4f1e7",
+        "sidebar": "#d7dedc",
+        "sidebarMuted": "#4c6069",
+        "sidebarLine": "#b9c3c3",
+        "sidebarHover": "#edf0ef"
       },
       "dark": {
         "bg": "#172129",
@@ -350,7 +418,11 @@
         "accent": "#b3cddb",
         "onAccent": "#172129",
         "tint": "#354c5c",
-        "alt": "#38424c"
+        "alt": "#38424c",
+        "sidebar": "#2a333a",
+        "sidebarMuted": "#bdbcb4",
+        "sidebarLine": "#4b5257",
+        "sidebarHover": "#29343d"
       }
     },
     {
@@ -377,7 +449,11 @@
         "accent": "#8d6e54",
         "onAccent": "#ffffff",
         "tint": "#f2ede8",
-        "alt": "#e8e5dc"
+        "alt": "#e8e5dc",
+        "sidebar": "#e3dcd4",
+        "sidebarMuted": "#525f62",
+        "sidebarLine": "#c1beb8",
+        "sidebarHover": "#f2efec"
       },
       "dark": {
         "bg": "#13181e",
@@ -389,7 +465,11 @@
         "accent": "#d2c0b1",
         "onAccent": "#13181e",
         "tint": "#403d3b",
-        "alt": "#30373d"
+        "alt": "#30373d",
+        "sidebar": "#262a30",
+        "sidebarMuted": "#adaca3",
+        "sidebarLine": "#474a4e",
+        "sidebarHover": "#232931"
       }
     },
     {
@@ -416,7 +496,11 @@
         "accent": "#af5b68",
         "onAccent": "#ffffff",
         "tint": "#feebed",
-        "alt": "#f9a3ac"
+        "alt": "#f9a3ac",
+        "sidebar": "#efd6d9",
+        "sidebarMuted": "#4e5f68",
+        "sidebarLine": "#cbbabe",
+        "sidebarHover": "#f8edee"
       },
       "dark": {
         "bg": "#131b24",
@@ -428,7 +512,11 @@
         "accent": "#fbbbc2",
         "onAccent": "#131b24",
         "tint": "#563e4a",
-        "alt": "#34333f"
+        "alt": "#34333f",
+        "sidebar": "#272a33",
+        "sidebarMuted": "#d17f8a",
+        "sidebarLine": "#49444d",
+        "sidebarHover": "#252c36"
       }
     },
     {
@@ -455,7 +543,11 @@
         "accent": "#40513B",
         "onAccent": "#ffffff",
         "tint": "#e4e7e4",
-        "alt": "#f3f6e4"
+        "alt": "#f3f6e4",
+        "sidebar": "#d2d7c6",
+        "sidebarMuted": "#4d5b5b",
+        "sidebarLine": "#b3bbac",
+        "sidebarHover": "#ebede5"
       },
       "dark": {
         "bg": "#141a1e",
@@ -467,7 +559,11 @@
         "accent": "#a3aba1",
         "onAccent": "#141a1e",
         "tint": "#2b3533",
-        "alt": "#343c3e"
+        "alt": "#343c3e",
+        "sidebar": "#272d30",
+        "sidebarMuted": "#bbc0ad",
+        "sidebarLine": "#494e4f",
+        "sidebarHover": "#252c31"
       }
     },
     {
@@ -494,7 +590,11 @@
         "accent": "#697a63",
         "onAccent": "#ffffff",
         "tint": "#f2f5ef",
-        "alt": "#f3f0e8"
+        "alt": "#f3f0e8",
+        "sidebar": "#dcded4",
+        "sidebarMuted": "#52605e",
+        "sidebarLine": "#bfc4bb",
+        "sidebarHover": "#eff0ec"
       },
       "dark": {
         "bg": "#1d2325",
@@ -506,7 +606,11 @@
         "accent": "#d4dcc8",
         "onAccent": "#1d2325",
         "tint": "#4c564f",
-        "alt": "#3f4648"
+        "alt": "#3f4648",
+        "sidebar": "#303537",
+        "sidebarMuted": "#bebcb4",
+        "sidebarLine": "#505455",
+        "sidebarHover": "#303739"
       }
     }
   ]

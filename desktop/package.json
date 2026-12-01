@@ -1,7 +1,7 @@
 {
   "name": "fri-desktop",
   "productName": "FRI",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "description": "A local calendar with a palette-based opaque workspace.",
   "author": "FRI contributors",
   "license": "UNLICENSED",

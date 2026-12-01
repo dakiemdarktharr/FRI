@@ -46,7 +46,7 @@ struct FRIMacPlanEditor: View {
                     Text("Confirm").frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .keyboardShortcut(.return, modifiers: .command)
-                .buttonStyle(.borderedProminent).controlSize(.large)
+                .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).controlSize(.large)
                 .accessibilityIdentifier("fri.editor.submit")
                 if editing == nil && plans.count == 1 && calendar.firstPlan == nil {
                     if !plans[index].title.isEmpty {
@@ -152,7 +152,7 @@ private struct FRIMacTimePicker: View {
                 ForEach(0..<3) { i in wheel(i) }
             }
             Button(action: apply) { Text("Confirm").frame(maxWidth: .infinity, minHeight: 36) }
-                .keyboardShortcut(.defaultAction).controlSize(.large).buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction).controlSize(.large).buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle()))
                 .accessibilityIdentifier("fri.time.confirm")
         }.padding(24).frame(width: 390).background(palette.surface)
             .onAppear { focus = 0 }
@@ -178,7 +178,7 @@ private struct FRIMacTimePicker: View {
                         Text(display(n, i)).friFont(.title2, weight: values[i] == n ? .semibold : .regular)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .contentShape(Rectangle())
-                    }.buttonStyle(.plain).focusable(false).id(n)
+                    }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).focusable(false).id(n)
                         .accessibilityIdentifier("fri.time.\(i).\(n)")
                 }
             }.scrollTargetLayout()

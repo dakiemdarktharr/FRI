@@ -44,7 +44,7 @@ struct FRICalendarGridView: View {
     private func pageButton(_ direction: Int, symbol: String) -> some View {
         Button { move(direction) } label: {
             Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
             .background(palette.control, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityLabel("\(direction < 0 ? "Previous" : "Next") \(mode.rawValue.lowercased())")
             .accessibilityIdentifier(direction < 0 ? "fri.calendar.previous" : "fri.calendar.next")
@@ -79,7 +79,7 @@ struct FRICalendarGridView: View {
                     }
                 }
             }
-        }.buttonStyle(.plain)
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
     }
 
     private func gridStart(for month: Date) -> Date {
@@ -120,7 +120,7 @@ struct FRICalendarGridView: View {
                         .background(clock.isDateInToday(date) ? palette.accent : palette.surface, in: RoundedRectangle(cornerRadius: 15))
                         .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(palette.line))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                     #if os(macOS)
                     .focused($focusedDay, equals: key)
                     .onKeyPress(phases: [.down, .repeat]) { press in
@@ -181,7 +181,7 @@ struct FRICalendarGridView: View {
                         .foregroundStyle(palette.ink)
                         .background(palette.surface, in: RoundedRectangle(cornerRadius: 20))
                         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(palette.surface.opacity(0.18)))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                         .accessibilityLabel("\(month.formatted(.dateTime.month(.wide).year())), \(count) appointments")
                         .accessibilityIdentifier("fri.calendar.month.\(CalendarClock.day(month).prefix(7))")
                 }

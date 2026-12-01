@@ -15,9 +15,11 @@ struct FRIApp: App {
     @State private var deferredURL: URL?
     private var meetingAgent: FRIMeetingAgent { lifecycle.meetingAgent }
     private var calendar: FRICalendarSession { lifecycle.calendar }
+    private var sound: FRISoundFeedback { lifecycle.calendar.soundFeedback }
     @Environment(\.openWindow) private var openWindow
     #else
     @State private var calendar = FRICalendarSession()
+    private var sound: FRISoundFeedback { calendar.soundFeedback }
     #endif
 
     init() {
@@ -34,6 +36,9 @@ struct FRIApp: App {
                     welcome
                 }
             }
+            .environment(sound)
+            .buttonStyle(FRISoundButtonStyle(base: DefaultButtonStyle()))
+            .toggleStyle(FRISoundToggleStyle(base: DefaultToggleStyle()))
             .environment(\.friPalette, FRIPalette.selected(calendar.state.settings["palette"]?.string))
             .frame(minWidth: 540, minHeight: 520)
             .onOpenURL { url in
@@ -44,9 +49,13 @@ struct FRIApp: App {
             }
             #else
             FRIWorkspaceView(calendar: calendar)
+                .environment(sound)
+                .buttonStyle(FRISoundButtonStyle(base: DefaultButtonStyle()))
+                .toggleStyle(FRISoundToggleStyle(base: DefaultToggleStyle()))
             #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
+            sound.setSceneActive(phase == .active)
             #if os(iOS)
             calendar.setPeriodicUpdatesEnabled(phase == .active)
             #else
@@ -66,7 +75,7 @@ struct FRIApp: App {
                             .keyboardShortcut("n", modifiers: [.command, .shift])
                     }
                     Button("Add a source…") { calendar.show(.importPlans) }
-                    Button("Add ready plans") { calendar.refreshSources() }
+                    Button("Check sources") { calendar.refreshSources() }
                     Menu("Widgets") {
                         Button("New Desktop Widget") { calendar.addDesktopWidget() }
                         Button("Show Desktop Widgets") { calendar.showDesktopWidgets() }
@@ -104,8 +113,13 @@ struct FRIApp: App {
         #endif
         #if os(macOS)
         Window("Thư ký lịch", id: "meeting-agent") {
-            if guideCompleted { FRIMeetingAgentSettings(agent: meetingAgent) }
-            else { welcome }
+            Group {
+                if guideCompleted { FRIMeetingAgentSettings(agent: meetingAgent) }
+                else { welcome }
+            }
+            .environment(sound)
+            .buttonStyle(FRISoundButtonStyle(base: DefaultButtonStyle()))
+            .toggleStyle(FRISoundToggleStyle(base: DefaultToggleStyle()))
         }
         MenuBarExtra("FRI · Thư ký lịch", systemImage: meetingAgent.enabled ? "calendar.badge.clock" : "calendar") {
             Text(meetingAgent.status)
@@ -196,6 +210,7 @@ final class FRICalendarSession {
     private(set) var synthetic = false
     private var store: CalendarStore?
     @ObservationIgnored let spotifyPlayer = FRISpotifyPlayer()
+    @ObservationIgnored let soundFeedback = FRISoundFeedback()
     @ObservationIgnored private let automaticWeather = WeatherAutoRefresh()
     @ObservationIgnored private var periodicUpdates: Task<Void, Never>?
     @ObservationIgnored private var weatherUpdatesEnabled = false
@@ -216,6 +231,7 @@ final class FRICalendarSession {
     var message: String?
     private(set) var readingSource = false
     @ObservationIgnored private var sourceRead: Task<Void, Never>?
+    @ObservationIgnored private var sourceReadGeneration = UUID()
     var selectedSource: String?
     var panel: Panel?
     var serviceToShow: FRIService?
@@ -257,10 +273,11 @@ final class FRICalendarSession {
         do {
             if store == nil {
                 #if DEBUG
-                if ProcessInfo.processInfo.environment["FRI_SYNTHETIC_PREVIEW"] == "1" {
-                    synthetic = true
+                let environment = ProcessInfo.processInfo.environment
+                let testID = environment["FRI_TEST_STORE_ID"].flatMap(UUID.init(uuidString:))
+                if environment["FRI_SYNTHETIC_PREVIEW"] == "1" || testID != nil {
+                    synthetic = environment["FRI_SYNTHETIC_PREVIEW"] == "1"
                     let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-                    let testID = ProcessInfo.processInfo.environment["FRI_TEST_STORE_ID"].flatMap(UUID.init(uuidString:))
                     let directory = testID.map { "FRI-Tests/\($0.uuidString)" } ?? "FRI-Synthetic"
                     store = CalendarStore(directory: root.appending(path: directory)) { _ in
                         // Fixed fixture key for Debug smoke runs with synthetic data only.
@@ -281,8 +298,11 @@ final class FRICalendarSession {
                     defer { opening = false }
                     do {
                         let result = try await Task.detached {
-                            let stamp = store.modificationDate
-                            return (try store.prepare(), stamp)
+                            var revision = try store.prepare()
+                            if revision.state.migrateWorkspaceAppearance() {
+                                revision = try store.update { $0.migrateWorkspaceAppearance() }
+                            }
+                            return (revision, store.modificationDate)
                         }.value
                         accept(result.0, stamp: result.1)
                     } catch {
@@ -300,8 +320,20 @@ final class FRICalendarSession {
         }
     }
 
-    private func accept(_ loaded: CalendarRevision, stamp: Date?) {
-        observedWrite = stamp
+    private func accept(_ revision: CalendarRevision, stamp: Date?) {
+        var loaded = revision
+        var effectiveStamp = stamp
+        if loaded.state.migrateWorkspaceAppearance(), let store {
+            do {
+                loaded = try store.update { $0.migrateWorkspaceAppearance() }
+                effectiveStamp = store.modificationDate
+            } catch {
+                ready = false
+                message = error.localizedDescription
+                return
+            }
+        }
+        observedWrite = effectiveStamp
         if !ready { cursor = CalendarClock.date(loaded.state.active) ?? .now }
         if loaded.state != state || !ready {
             state = loaded.state
@@ -318,7 +350,7 @@ final class FRICalendarSession {
         reconcileReminders()
         refreshWeatherAutomatically()
         #if os(macOS)
-        if desktopWidgets == nil { desktopWidgets = FRIDesktopWidgetManager(calendar: self) }
+        if desktopWidgets == nil { desktopWidgets = FRIDesktopWidgetManager(calendar: self, sound: soundFeedback) }
         #endif
         if let pending = pendingOpenURL {
             pendingOpenURL = nil
@@ -472,6 +504,7 @@ final class FRICalendarSession {
     }
 
     func cancelSourceRead() {
+        sourceReadGeneration = UUID()
         sourceRead?.cancel()
         sourceRead = nil
         readingSource = false
@@ -479,16 +512,26 @@ final class FRICalendarSession {
 
     func readSource(label: String, links: [String], cacheKey: String? = nil, work: @escaping @Sendable () async throws -> SourceRead) {
         cancelSourceRead()
+        let generation = UUID()
+        let startingPanel = panel
+        let startingSource = selectedSource
+        sourceReadGeneration = generation
         readingSource = true
         message = nil
         sourceRead = Task {
-            defer { if !Task.isCancelled { readingSource = false } }
+            defer {
+                if sourceReadGeneration == generation {
+                    readingSource = false
+                    sourceRead = nil
+                }
+            }
             do {
                 let result: SourceRead
                 if let cached = state.importCache.first(where: { $0.key == cacheKey }) {
                     result = SourceRead(rows: cached.rows, warnings: cached.warnings)
                 } else { result = try await work() }
                 try Task.checkCancellation()
+                guard sourceReadGeneration == generation else { return }
                 guard !result.rows.isEmpty else { throw SourceFailure(result.warnings.first ?? "No plans found in this source.") }
                 let planner = try SourcePlanner()
                 let candidates = try result.rows.prefix(500).map { try planner.normalized($0) }
@@ -498,6 +541,8 @@ final class FRICalendarSession {
                 if rows.count < result.rows.count { warnings.append("\(result.rows.count - rows.count) past or excess plans skipped.") }
                 var batch = PreparedSource(label: label, rows: rows, links: links, warnings: warnings)
                 if try rows.contains(where: { try planner.question($0) != nil }) { batch.status = "attention" }
+                var summary = ""
+                var held = 0
                 if change({ state in
                     try state.stageSource(batch)
                     if let cacheKey {
@@ -508,11 +553,24 @@ final class FRICalendarSession {
                             state.importCache = Array(state.importCache.prefix(12))
                         }
                     }
+                    let outcome = try planner.refresh(&state)
+                    held = outcome.held
+                    summary = "Added \(outcome.added) · Needs attention \(outcome.held) · Skipped \(outcome.skipped)"
                 }) {
-                    selectedSource = batch.id
-                    message = "\(rows.count) prepared · Refresh to add to calendar."
+                    guard sourceReadGeneration == generation else { return }
+                    message = summary
+                    guard panel == startingPanel, selectedSource == startingSource,
+                          startingPanel == .importPlans else { return }
+                    if held > 0 {
+                        selectedSource = batch.id
+                    } else {
+                        selectedSource = nil
+                        panel = nil
+                    }
                 }
-            } catch { if !Task.isCancelled { message = error.localizedDescription } }
+            } catch {
+                if sourceReadGeneration == generation && !Task.isCancelled { message = error.localizedDescription }
+            }
         }
     }
 
@@ -560,18 +618,22 @@ final class FRICalendarSession {
         }
     }
 
-    func setDoneWithoutOpening(_ item: Appointment) {
+    @discardableResult
+    func setDoneWithoutOpening(_ item: Appointment) -> Bool {
         setDone(item, showDetails: false)
     }
 
-    func setDone(_ item: Appointment, showDetails: Bool = true) {
-        if change(undoable: true, { latest in
+    @discardableResult
+    func setDone(_ item: Appointment, showDetails: Bool = true) -> Bool {
+        let saved = change(undoable: true, { latest in
             guard let index = latest.tasks.firstIndex(where: { $0.id == item.id }) else { throw CalendarError.missingAppointment }
             latest.tasks[index].done = !item.done
             if item.done { latest.finished.removeAll { $0.string == item.date } }
-        }), showDetails {
+        })
+        if saved, showDetails {
             appointment = state.tasks.first { $0.id == item.id }
         }
+        return saved
     }
 
     func remove(_ ids: Set<String>) {
@@ -586,17 +648,20 @@ final class FRICalendarSession {
 
     func updateSetting(_ key: String, _ value: JSONValue?) {
         _ = change { $0.settings[key] = value }
+        if key == "sounds" { reconcileReminders(force: true) }
     }
 
     func restore() {
         guard let backup = restoreCandidate, let store else { return }
         do {
-            let result = try store.restore(backup)
+            var replacement = backup
+            replacement.migrateWorkspaceAppearance()
+            let result = try store.restore(replacement)
             state = result.restored.state
             undoState = .restore(before: result.previous, after: state)
             cursor = CalendarClock.date(state.active) ?? .now
             WidgetCenter.shared.reloadTimelines(ofKind: "FRIDayWidget")
-            reconcileReminders()
+            reconcileReminders(force: true)
         } catch {
             message = error.localizedDescription
         }
@@ -650,7 +715,8 @@ final class FRICalendarSession {
         reminderUpdate = Task {
             await previous?.value
             guard !Task.isCancelled else { return }
-            let failure = await FRIAppointmentsNotification.reconcile(plans)
+            let soundEnabled = state.settings["sounds"]?.bool ?? true
+            let failure = await FRIAppointmentsNotification.reconcile(plans, soundEnabled: soundEnabled)
             if !Task.isCancelled, let failure {
                 reminderSchedule.retryAfterFailure()
                 message = failure
@@ -671,7 +737,7 @@ private final class FRIAppointmentsNotification: NSObject, UNUserNotificationCen
         completionHandler(notification.request.identifier.hasPrefix("fri.appointment.") ? [.banner, .list, .sound] : [])
     }
 
-    static func reconcile(_ plans: [ReminderPlan]) async -> String? {
+    static func reconcile(_ plans: [ReminderPlan], soundEnabled: Bool) async -> String? {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
         let delivered = await center.deliveredNotifications()
@@ -711,7 +777,7 @@ private final class FRIAppointmentsNotification: NSObject, UNUserNotificationCen
             let content = UNMutableNotificationContent()
             content.title = "FRI · Coming up"
             content.body = "You have an appointment soon. Open FRI to view it."
-            content.sound = .default
+            content.sound = soundEnabled ? .default : nil
             content.userInfo = ["appointmentStart": plan.startsAt.timeIntervalSince1970]
             let fireDate = max(plan.firesAt, Date.now.addingTimeInterval(1))
             let trigger = UNCalendarNotificationTrigger(

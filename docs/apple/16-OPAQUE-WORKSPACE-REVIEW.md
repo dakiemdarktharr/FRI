@@ -1,6 +1,6 @@
 # Opaque workspace — design review, December 1, 2026
 
-Status: design approved by the user on December 1, 2026, with authorization to commit, update the Windows installer and deploy. Windows/browser reference version: 0.10.2. Native Xcode execution remains unverified.
+Status: design approved by the user on December 1, 2026. Windows/browser reference version: 0.10.2. Native implementation is included in 0.10.4 build 12; core migration tests and iOS Simulator UI tests passed. See [current Apple verification](verification/mac-0.10.4-build12.md) for Mac UI test limitations and signing status. Public Mac download remains gated on Developer ID and notarization.
 
 ## Design contract
 

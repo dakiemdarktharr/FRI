@@ -80,7 +80,7 @@ struct FRIPlanEditorView: View {
                                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                             .contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                                     .accessibilityIdentifier("fri.draft.\(item.id)")
                                     Button("Remove draft", systemImage: "trash", role: .destructive) {
                                         if calendar.change({ $0.drafts.removeAll { $0.id == item.id } }), draft.id == item.id { resetDraft() }
@@ -97,7 +97,7 @@ struct FRIPlanEditorView: View {
                         }.disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     Button("Done") { submitForm() }
-                        .buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
+                        .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).tint(palette.accent).foregroundStyle(palette.onAccent)
                         .accessibilityIdentifier("fri.editor.submit")
                 }
                 if let error { Text(error).foregroundStyle(.red) }

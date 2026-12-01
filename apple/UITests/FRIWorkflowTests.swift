@@ -13,6 +13,13 @@ final class FRIWorkflowTests: XCTestCase {
         return app
     }
 
+    private func launchApp(_ app: XCUIApplication) {
+        app.launch()
+        #if os(macOS)
+        app.activate()
+        #endif
+    }
+
     #if os(macOS)
     func testFirstRunGuideAndBookAfterRelaunch() {
         continueAfterFailure = false
@@ -21,7 +28,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_GUIDE_TEST_PROFILE"] = profile
         app.launchEnvironment["FRI_TEST_STORE_ID"] = profile
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
-        app.launch()
+        launchApp(app)
 
         let parse = app.buttons["fri.welcome.parse"]
         let book = app.buttons["fri.guide.open"]
@@ -29,7 +36,7 @@ final class FRIWorkflowTests: XCTestCase {
         parse.click()
         XCTAssertTrue(app.buttons["fri.welcome.review"].waitForExistence(timeout: 4))
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(parse.waitForExistence(timeout: 12))
         parse.click()
         app.buttons["fri.welcome.review"].click()
@@ -45,7 +52,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.buttons["Close"].firstMatch.click()
         XCTAssertTrue(book.waitForExistence(timeout: 12))
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(book.waitForExistence(timeout: 12))
         XCTAssertFalse(parse.exists)
         book.click()
@@ -64,7 +71,7 @@ final class FRIWorkflowTests: XCTestCase {
         let coffee = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fri.card.' AND label CONTAINS 'Cà phê'"))
         XCTAssertTrue(coffee.firstMatch.waitForExistence(timeout: 8))
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(coffee.firstMatch.waitForExistence(timeout: 12))
         XCTAssertEqual(coffee.count, 1)
     }
@@ -76,7 +83,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
         app.typeKey("n", modifierFlags: .command)
         let time = app.buttons["fri.editor.time"]
@@ -114,35 +121,95 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
         app.typeKey(",", modifierFlags: .command)
         let palette = app.popUpButtons["fri.settings.palette"]
         XCTAssertTrue(palette.waitForExistence(timeout: 8))
         XCTAssertEqual(palette.value as? String, "Aqua")
         palette.click()
-        for choice in ["Aqua", "Harbor", "Peach", "Bloom", "Dune", "Iris", "Slate", "Linen",
-                       "Tide", "Cedar", "Berry", "Grove", "Meadow"] {
+        for choice in ["Aqua", "Harbor", "Peach", "Bloom"] {
             XCTAssertTrue(app.menuItems[choice].exists, "Missing \(choice)")
         }
-        app.menuItems["Berry"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-        XCTAssertEqual(palette.value as? String, "Berry")
+        app.menuItems["Bloom"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertEqual(palette.value as? String, "Bloom")
         let theme = app.popUpButtons["fri.settings.theme"]
         theme.click()
         app.menuItems["Dark"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertEqual(theme.value as? String, "Dark")
         app.buttons["Close"].firstMatch.click()
         let screenshot = XCTAttachment(screenshot: app.windows["FRI"].firstMatch.screenshot())
-        screenshot.name = "FRI-Berry-dark"
+        screenshot.name = "FRI-Bloom-dark"
         screenshot.lifetime = .keepAlways
         add(screenshot)
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(palette.waitForExistence(timeout: 8))
-        XCTAssertEqual(palette.value as? String, "Berry")
+        XCTAssertEqual(palette.value as? String, "Bloom")
         XCTAssertEqual(theme.value as? String, "Dark")
+    }
+
+    func testSidebarCompactRailRetainsPrimaryActions() {
+        continueAfterFailure = false
+        let app = calendarApp()
+        app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
+        app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.sidebar.search"].waitForExistence(timeout: 12))
+
+        app.buttons["Collapse sidebar"].click()
+        XCTAssertTrue(app.buttons["fri.navigation.day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["fri.navigation.calendarMenu"].exists)
+        XCTAssertTrue(app.buttons["fri.sources"].exists)
+        XCTAssertTrue(app.buttons["fri.sidebar.settings"].exists)
+        XCTAssertTrue(app.buttons["fri.sidebar.services"].exists)
+
+        app.buttons["Expand sidebar"].click()
+        XCTAssertTrue(app.buttons["fri.navigation.week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["fri.sidebar.search"].exists)
+    }
+
+    func testOpaqueWorkspaceOptInPersistsAndRestoreLookResetsIt() {
+        continueAfterFailure = false
+        let app = calendarApp()
+        app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
+        app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["Development preview · sample data only"].exists,
+                      "Synthetic UI tests must never open the real calendar Keychain")
+
+        let transparency = app.switches["fri.settings.workspaceTransparency"]
+        func openSettings() {
+            app.activate()
+            app.buttons["fri.sidebar.settings"].click()
+            reveal(transparency, in: app, form: "fri.settings.form")
+            XCTAssertTrue(transparency.waitForExistence(timeout: 8))
+        }
+        openSettings()
+        XCTAssertTrue(transparency.label.contains("Opaque background by default."),
+                      "New workspaces must start opaque: \(transparency.debugDescription)")
+        transparency.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).click()
+        XCTAssertTrue(transparency.label.contains("Desktop shows through."))
+        app.buttons["Close"].firstMatch.click()
+
+        app.terminate()
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
+        openSettings()
+        XCTAssertTrue(transparency.label.contains("Desktop shows through."), "Explicit transparency must survive relaunch")
+        reveal(app.buttons["Restore look"], in: app, form: "fri.settings.form")
+        app.buttons["Restore look"].click()
+        XCTAssertTrue(transparency.label.contains("Opaque background by default."))
+        app.buttons["Close"].firstMatch.click()
+
+        app.terminate()
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
+        openSettings()
+        XCTAssertTrue(transparency.label.contains("Opaque background by default."), "Opaque Restore look must persist")
     }
 
     func testRemovedDesktopPanelStaysRemovedAfterRelaunch() throws {
@@ -150,7 +217,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Widgets"].click()
@@ -177,12 +244,12 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["fri.spotify.account.message"].waitForExistence(timeout: 5))
         app.buttons["Close"].firstMatch.click()
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(panel.waitForExistence(timeout: 8))
         panel.buttons["Close widget"].click()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 12))
         XCTAssertFalse(panel.exists)
     }
@@ -192,7 +259,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         let main = app.windows["FRI"].firstMatch
         XCTAssertTrue(main.waitForExistence(timeout: 10))
         app.typeKey("w", modifierFlags: .command)
@@ -217,6 +284,49 @@ final class FRIWorkflowTests: XCTestCase {
     #endif
 
     #if os(iOS)
+    func testOpaqueWorkspaceOptInPersistsAndRestoreLookResetsItOnIOS() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = calendarApp()
+        app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
+        app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
+
+        let transparency = app.switches["fri.settings.workspaceTransparency"]
+        func openSettings() {
+            app.buttons["fri.navigation.menu"].tap()
+            app.buttons["Settings"].tap()
+            reveal(transparency, in: app, form: "fri.settings.form")
+            XCTAssertTrue(transparency.waitForExistence(timeout: 8))
+        }
+        openSettings()
+        XCTAssertTrue(transparency.label.contains("Opaque background by default."),
+                      "New iOS workspaces must start opaque: \(transparency.debugDescription)")
+        transparency.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(transparency.label.contains("Desktop shows through."))
+        app.buttons["Close"].firstMatch.tap()
+
+        app.terminate()
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
+        openSettings()
+        XCTAssertTrue(transparency.label.contains("Desktop shows through."),
+                      "Explicit iOS transparency must survive relaunch")
+        reveal(app.buttons["Restore look"], in: app, form: "fri.settings.form")
+        app.buttons["Restore look"].tap()
+        XCTAssertTrue(transparency.label.contains("Opaque background by default."))
+        app.buttons["Close"].firstMatch.tap()
+
+        app.terminate()
+        launchApp(app)
+        XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
+        openSettings()
+        XCTAssertTrue(transparency.label.contains("Opaque background by default."),
+                      "Opaque Restore look must persist on iOS")
+    }
+
     func testServiceCardFitsLandscapeViewport() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -224,7 +334,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         app.launchEnvironment["FRI_WIDGET_PREVIEW"] = "1"
-        app.launch()
+        launchApp(app)
         let toggle = app.switches["fri.widget.card.maps"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 15))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
@@ -247,7 +357,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         app.launchEnvironment["FRI_WIDGET_PREVIEW"] = "1"
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.switches["fri.widget.card.upnext"].waitForExistence(timeout: 15))
         func toggle(_ key: String) {
             let control = app.switches["fri.widget.card.\(key)"]
@@ -293,7 +403,7 @@ final class FRIWorkflowTests: XCTestCase {
         let remove = app.buttons["fri.serviceCard.health.remove"]
         reveal(remove, in: app, form: "fri.calendar.content", upward: false); remove.tap()
         XCTAssertFalse(app.buttons["fri.serviceCard.health.open"].exists)
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(app.buttons["fri.actions"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["fri.serviceCard.health.open"].exists)
         app.buttons["fri.actions"].tap(); app.buttons["Add FRI widget"].tap()
@@ -362,7 +472,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = runID
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.actions"].waitForExistence(timeout: 15))
         app.buttons["fri.actions"].tap(); app.buttons["Import plans"].tap()
         let connect = app.buttons["fri.import.connectCalendar"]
@@ -395,7 +505,7 @@ final class FRIWorkflowTests: XCTestCase {
         let timedCard = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fri.card.' AND label CONTAINS %@", timed)).firstMatch
         XCTAssertTrue(timedCard.waitForExistence(timeout: 8))
         XCTAssertTrue(timedCard.label.contains("QA Room") && timedCard.label.contains("09:00"))
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(timedCard.waitForExistence(timeout: 15))
         app.buttons["fri.actions"].tap(); app.buttons["Import plans"].tap()
         reveal(connect, in: app, form: "fri.import.form"); connect.tap()
@@ -420,7 +530,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         if ProcessInfo.processInfo.environment["FRI_SERVICE_LARGE_TEXT"] == "1" {
             XCTAssertTrue(app.buttons["fri.navigation.menu"].waitForExistence(timeout: 15))
             app.buttons["fri.navigation.menu"].tap(); app.buttons["Settings"].tap()
@@ -466,7 +576,7 @@ final class FRIWorkflowTests: XCTestCase {
         enter("0"); reopen()
         XCTAssertEqual(steps.value as? String, "0")
         enter("100000")
-        app.buttons["Close"].firstMatch.tap(); app.terminate(); app.launch(); openServices()
+        app.buttons["Close"].firstMatch.tap(); app.terminate(); launchApp(app); openServices()
         reveal(steps, in: app, form: "fri.services.form")
         XCTAssertEqual((steps.value as? String)?.filter(\.isNumber), "100000")
         XCTAssertTrue(app.staticTexts["Steps today"].exists, "A filled field must retain its visible label")
@@ -483,7 +593,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         guard app.frame.width >= 1000 else { throw XCTSkip("Requires a wide iPad sidebar") }
         let settings = app.buttons["fri.sidebar.settings"]
@@ -556,7 +666,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         let day = app.buttons["Open month calendar"]
         let selector = app.buttons["fri.view.selector"]
@@ -579,7 +689,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         for (name, time, duration) in [("Morning walk", "09:00", "30"), ("Project review", "10:00", "60"), ("Afternoon workshop", "13:00", "120")] {
             app.buttons["fri.new"].tap(); app.buttons["Schedule"].tap()
@@ -620,7 +730,7 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit"].exists, "Completion must not open appointment details")
         let completed = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         completed.name = "Feed-completed"; completed.lifetime = .keepAlways; add(completed)
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(done.waitForExistence(timeout: 15))
         XCTAssertEqual(done.label, "Mark as pending")
         app.buttons["fri.navigation.menu"].tap(); app.buttons["Settings"].tap()
@@ -644,7 +754,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         func cornerTap(_ button: XCUIElement) {
             XCTAssertTrue(button.waitForExistence(timeout: 8))
@@ -698,7 +808,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         func settings() {
             app.buttons["fri.navigation.menu"].tap(); app.buttons["Settings"].tap()
@@ -800,7 +910,7 @@ final class FRIWorkflowTests: XCTestCase {
             }
             expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: notice)
             waitForExpectations(timeout: 8)
-            app.launch()
+            launchApp(app)
             XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
             XCTAssertFalse(notice.waitForExistence(timeout: 20), "A dismissed reminder must not be scheduled again on relaunch")
             XCTAssertGreaterThan(appointmentStart, .now, "Check suppression while the original appointment is still upcoming")
@@ -821,7 +931,7 @@ final class FRIWorkflowTests: XCTestCase {
         waitForExpectations(timeout: 10)
         let cleared = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         cleared.name = "System-reminder-cleared-after-disable"; cleared.lifetime = .keepAlways; add(cleared)
-        app.activate(); app.terminate(); app.launch()
+        app.activate(); app.terminate(); launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         settings()
         reveal(reminders, in: app, form: "fri.settings.form")
@@ -837,7 +947,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         guard app.frame.width >= 1000 else { throw XCTSkip("Photo rendering inspection requires the wide iPad sidebar") }
         func folder() {
@@ -866,7 +976,7 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove sidebar photo"].waitForExistence(timeout: 8))
         app.buttons["Close"].firstMatch.tap()
         screenshot("Sidebar-desktop-photo")
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         screenshot("Sidebar-desktop-photo-reopened")
         app.buttons["fri.sidebar.settings"].tap()
         let remove = app.buttons["Remove sidebar photo"]
@@ -888,7 +998,7 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertTrue(remove.waitForExistence(timeout: 8)); remove.tap()
         XCTAssertFalse(remove.exists)
         app.buttons["Close"].firstMatch.tap()
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         screenshot("Sidebar-photo-removed")
         app.buttons["fri.sidebar.settings"].tap()
         XCTAssertTrue(app.buttons["Choose sidebar photo…"].waitForExistence(timeout: 8))
@@ -904,7 +1014,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.actions"].waitForExistence(timeout: 15))
         app.buttons["fri.new"].tap(); app.buttons["Schedule"].tap()
         let title = app.textFields["fri.editor.title"]
@@ -1002,7 +1112,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.new"].tap(); app.buttons["Schedule"].tap()
         let editorTitle = app.textFields["fri.editor.title"]
@@ -1037,7 +1147,7 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertTrue(card.label.contains("30 min"))
         let savedShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         savedShot.name = "Planner-saved-proposal"; savedShot.lifetime = .keepAlways; add(savedShot)
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         app.buttons["fri.new"].tap(); app.buttons["Resume drafts"].tap()
         let unrelated = app.buttons["Unrelated saved draft"]
@@ -1052,7 +1162,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.actions"].waitForExistence(timeout: 15))
         app.buttons["fri.actions"].tap(); app.buttons["Find time for a task"].tap()
         let picker = app.datePickers["fri.planner.date"]
@@ -1093,7 +1203,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap()
         app.buttons["fri.navigation.year"].tap()
@@ -1178,7 +1288,18 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertEqual(january.frame.width, january.frame.height, accuracy: 2)
         let largeShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         largeShot.name = "Year-larger-text-portrait"; largeShot.lifetime = .keepAlways; add(largeShot)
+        let calendarViewport = app.scrollViews["fri.calendar.content"]
+        let portraitViewport = calendarViewport.frame
         XCUIDevice.shared.orientation = .landscapeLeft
+        let landscapeGeometry = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                let frame = calendarViewport.frame
+                return frame.width > frame.height && frame.width > portraitViewport.width
+            },
+            object: calendarViewport
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [landscapeGeometry], timeout: 8), .completed,
+                       "The year grid must finish its landscape layout before hit testing")
         XCTAssertEqual(heading.value as? String, String(leapYear))
         reveal(january, in: app, form: "fri.calendar.content", upward: false)
         let landscapeShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -1196,7 +1317,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         guard app.frame.width >= 1000 else { throw XCTSkip("Wide sidebar layout requires an iPad landscape destination") }
         let settings = app.buttons["fri.sidebar.settings"]
@@ -1257,7 +1378,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap(); app.buttons["Settings"].tap()
         let larger = app.switches["fri.settings.largeText"]
@@ -1302,7 +1423,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.new"].tap(); app.buttons["Schedule"].tap()
         let title = app.textFields["fri.editor.title"]
@@ -1338,6 +1459,14 @@ final class FRIWorkflowTests: XCTestCase {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Day-draft-landscape"; shot.lifetime = .keepAlways; add(shot)
         app.buttons["Close"].firstMatch.tap()
+        XCUIDevice.shared.orientation = .portrait
+        let portraitGeometry = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in app.frame.height > app.frame.width },
+            object: app
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [portraitGeometry], timeout: 8), .completed,
+                       "The editor must return to portrait before reopening the saved draft")
+        XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 8))
         app.buttons["fri.new"].tap(); app.buttons["Resume drafts"].tap()
         let saved = app.buttons["A little walk"]
         reveal(saved, in: app, form: "fri.editor.form")
@@ -1374,7 +1503,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap()
         app.buttons["Services"].tap()
@@ -1404,7 +1533,7 @@ final class FRIWorkflowTests: XCTestCase {
         close.tap()
         XCTAssertTrue(open.waitForExistence(timeout: 10))
         app.buttons["Close"].firstMatch.tap()
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap(); app.buttons["Services"].tap()
         reveal(field, in: app, form: "fri.services.form")
@@ -1416,7 +1545,7 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Disconnect Spotify"].exists)
         XCTAssertEqual(field.value as? String, "Spotify link")
         app.buttons["Close"].firstMatch.tap()
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap(); app.buttons["Services"].tap()
         reveal(field, in: app, form: "fri.services.form")
@@ -1432,7 +1561,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap()
         app.buttons["Services"].tap()
@@ -1457,7 +1586,7 @@ final class FRIWorkflowTests: XCTestCase {
         add(screenshot)
         app.buttons["Close"].firstMatch.tap()
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap()
         app.buttons["Services"].tap()
@@ -1476,7 +1605,7 @@ final class FRIWorkflowTests: XCTestCase {
         XCTAssertFalse(refresh.exists)
         app.buttons["Close"].firstMatch.tap()
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         app.buttons["fri.navigation.menu"].tap()
         app.buttons["Services"].tap()
@@ -1493,7 +1622,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         func openServices() {
             XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
             app.buttons["fri.navigation.menu"].tap(); app.buttons["Services"].tap()
@@ -1531,7 +1660,7 @@ final class FRIWorkflowTests: XCTestCase {
         reveal(field, in: app, form: "fri.services.form")
         XCTAssertEqual(field.value as? String, "New York")
         enter("Tokyo\n"); requireSaved("Tokyo")
-        app.buttons["Close"].firstMatch.tap(); app.terminate(); app.launch(); openServices()
+        app.buttons["Close"].firstMatch.tap(); app.terminate(); launchApp(app); openServices()
         reveal(field, in: app, form: "fri.services.form")
         XCTAssertEqual(field.value as? String, "Tokyo")
         requireSaved("Tokyo")
@@ -1541,7 +1670,7 @@ final class FRIWorkflowTests: XCTestCase {
         reveal(field, in: app, form: "fri.services.form", upward: false)
         XCTAssertEqual(field.value as? String, "City or place")
         XCTAssertFalse(search.isEnabled)
-        app.buttons["Close"].firstMatch.tap(); app.terminate(); app.launch(); openServices()
+        app.buttons["Close"].firstMatch.tap(); app.terminate(); launchApp(app); openServices()
         reveal(field, in: app, form: "fri.services.form")
         XCTAssertEqual(field.value as? String, "City or place")
         XCTAssertFalse(saved.exists)
@@ -1553,7 +1682,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.buttons["fri.new"].waitForExistence(timeout: 15))
         let month = app.buttons["Open month calendar"]
         XCTAssertFalse((month.value as? String ?? "").isEmpty, "The selected date must be available to assistive technology")
@@ -1667,7 +1796,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         app.launchEnvironment["FRI_WIDGET_PREVIEW"] = "1"
-        app.launch()
+        launchApp(app)
         #if os(macOS)
         XCTAssertTrue(app.radioButtons["Small"].waitForExistence(timeout: 15))
         #else
@@ -1711,19 +1840,29 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        #if os(iOS)
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        #endif
+        launchApp(app)
         let canvas = app.descendants(matching: .any)["fri.calendar.content"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 15))
         #if os(macOS)
-        app.typeKey("n", modifierFlags: .command)
+        app.menuButtons["fri.new"].click()
+        app.menuItems["Schedule"].click()
         #else
         app.buttons["fri.new"].tap()
         app.buttons["Schedule"].tap()
         #endif
         let unrelatedDraft = app.textFields["fri.editor.title"]
         XCTAssertTrue(unrelatedDraft.waitForExistence(timeout: 8))
+        // The sheet focuses its first field automatically. Typing into the focused field
+        // avoids a second click racing the sheet's accessibility transition on macOS.
+        #if os(iOS)
         unrelatedDraft.tap()
-        unrelatedDraft.typeText("Unrelated saved draft")
+        #endif
+        app.typeText("Unrelated saved draft")
+        XCTAssertEqual(unrelatedDraft.value as? String, "Unrelated saved draft")
         #if os(macOS)
         app.buttons["Save draft and close"].firstMatch.click()
         #else
@@ -1731,15 +1870,18 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         let name = "Deadline " + UUID().uuidString.prefix(8)
         #if os(macOS)
-        app.typeKey("n", modifierFlags: [.command, .shift])
+        app.menuButtons["fri.new"].click()
+        app.menuItems["One-time deadline"].click()
         #else
         app.buttons["fri.new"].tap()
         app.buttons["One-time deadline"].tap()
         #endif
         let title = app.textFields["fri.editor.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
+        #if os(iOS)
         title.tap()
-        title.typeText(String(name))
+        #endif
+        app.typeText(String(name))
         reveal(app.buttons["fri.editor.submit"], in: app, form: "fri.editor.form")
         app.buttons["fri.editor.submit"].tap()
         #if os(macOS)
@@ -1763,7 +1905,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.buttons["fri.editor.continue"].tap()
         #endif
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(canvas.waitForExistence(timeout: 15))
         #if os(macOS)
         app.typeKey("f", modifierFlags: .command)
@@ -1772,18 +1914,31 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         let query = app.textFields["fri.search.field"]
         XCTAssertTrue(query.waitForExistence(timeout: 8))
-        query.tap()
         let absent = "No matching appointment 9127"
+#if os(macOS)
+        app.typeText(absent)
+#else
+        query.tap()
         query.typeText(absent)
+#endif
         XCTAssertTrue(app.staticTexts["No appointments found"].waitForExistence(timeout: 5))
+#if os(macOS)
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: absent.count))
+        app.typeText(String(name))
+#else
         query.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: absent.count))
         query.typeText(String(name))
+#endif
         let result = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "fri.search.result.", String(name)
         )).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["No appointments found"].exists)
+#if os(macOS)
+        app.typeKey(.return, modifierFlags: [])
+#else
         query.typeText("\n")
+#endif
         let done = app.buttons["fri.detail.done"]
         XCTAssertTrue(done.waitForExistence(timeout: 8))
         XCTAssertEqual(done.label, "Done")
@@ -1801,8 +1956,12 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         let collectionName = app.textFields["fri.collection.name"]
         XCTAssertTrue(collectionName.waitForExistence(timeout: 5))
+#if os(macOS)
+        app.typeText("Work review")
+#else
         collectionName.tap()
         collectionName.typeText("Work review")
+#endif
         app.buttons["Create collection"].tap()
         #if os(macOS)
         app.menuButtons["fri.collections"].click()
@@ -1815,7 +1974,7 @@ final class FRIWorkflowTests: XCTestCase {
         app.buttons["Show all plans"].tap()
         XCTAssertFalse(app.staticTexts["No appointments match this view."].exists)
         app.terminate()
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(canvas.waitForExistence(timeout: 15))
         #if os(macOS)
         app.menuButtons["fri.collections"].click()
@@ -1833,7 +1992,7 @@ final class FRIWorkflowTests: XCTestCase {
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         XCTAssertTrue(app.descendants(matching: .any)["fri.calendar.content"].waitForExistence(timeout: 15))
         #if os(iOS)
         let largerText = ProcessInfo.processInfo.environment["FRI_IMPORT_LARGE_TEXT"] == "1"
@@ -1885,12 +2044,12 @@ final class FRIWorkflowTests: XCTestCase {
 
     }
 
-    func testPreparedSourceSurvivesRelaunchAndRefreshHoldsOverlap() throws {
+    func testPreparedSourceSurvivesRelaunchAndRefreshKeepsOverlapHeld() throws {
         continueAfterFailure = false
         let app = calendarApp()
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
-        app.launch()
+        launchApp(app)
         func openSources() {
             #if os(macOS)
             app.buttons["fri.sources"].click()
@@ -1919,14 +2078,15 @@ final class FRIWorkflowTests: XCTestCase {
         #endif
         app.buttons["fri.import.reviewText"].tap()
         XCTAssertTrue(app.buttons["fri.import.refresh"].waitForExistence(timeout: 10))
-        app.terminate(); app.launch()
+        app.terminate(); launchApp(app)
         XCTAssertTrue(app.buttons["fri.sources.refresh"].waitForExistence(timeout: 15))
         let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fri.card.' AND label CONTAINS 'QA Physics'")).firstMatch
-        XCTAssertFalse(card.exists)
-        app.buttons["fri.sources.refresh"].tap()
-        XCTAssertTrue(app.staticTexts["Added 1 · Needs attention 1 · Skipped 0"].waitForExistence(timeout: 10))
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "Valid future rows are added during the source read and survive relaunch.")
         app.buttons["fri.sources.refresh"].tap()
         XCTAssertTrue(app.staticTexts["Added 0 · Needs attention 1 · Skipped 0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(card.exists)
+        app.buttons["fri.sources.refresh"].tap()
+        XCTAssertTrue(app.staticTexts["Added 0 · Needs attention 1 · Skipped 0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(card.exists)
     }
 }

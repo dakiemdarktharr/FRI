@@ -27,6 +27,28 @@ import Testing
     #expect(try planner.refresh(&state, now: now).skipped >= 2)
 }
 
+@Test func stagingAndRefreshingAReadInOneTransactionAddsValidRowsAndRetainsQuestions() throws {
+    let planner = try SourcePlanner()
+    var state = CalendarState()
+    let source = try planner.read(#"[{"title":"Robotics","kind":"schedule","date":"2030-02-11","time":"08:00","duration":60},{"title":"Design Studio","kind":"schedule","time":"10:30","duration":90}]"#)
+    #expect(source.rows.count == 2)
+    #expect(try planner.question(source.rows[1])?.first == "date")
+    try state.stageSource(PreparedSource(label: "Study schedule", rows: source.rows, links: ["https://example.test/schedules"]))
+
+    let first = try planner.refresh(&state, now: #require(CalendarClock.date("2030-02-01")))
+    #expect(first.added == 1 && first.held == 1 && first.skipped == 0)
+    #expect(state.tasks.map(\.title) == ["Robotics"])
+    #expect(state.sourceLibrary.first?.links == ["https://example.test/schedules"])
+    #expect(state.importQueue.count == 1 && state.importQueue[0].rows.count == 1)
+
+    state.importQueue[0].rows[0]["date"] = .string("2030-02-12")
+    let answered = try planner.refresh(&state, now: #require(CalendarClock.date("2030-02-01")))
+    #expect(answered.added == 1 && answered.held == 0 && answered.skipped == 0)
+    #expect(state.tasks.map(\.title).sorted() == ["Design Studio", "Robotics"])
+    #expect(state.importQueue.isEmpty)
+    #expect(try planner.refresh(&state, now: #require(CalendarClock.date("2030-02-01"))).added == 0)
+}
+
 @Test func calendarReaderAndQuestionsUseDesktopSemantics() throws {
     let planner = try SourcePlanner()
     let date = try #require(CalendarClock.local.date(byAdding: .day, value: 5, to: .now))

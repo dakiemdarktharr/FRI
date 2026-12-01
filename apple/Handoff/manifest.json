@@ -4,13 +4,13 @@
   "designRevision": "2026-12-01",
   "windows": "0.10.4",
   "android": "0.5.0 (new development paused by user)",
-  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0, sound feedback 0.10.1 and opaque workspace 0.10.2 sidebar 0.10.3 and widget composition 0.10.4 pending native verification",
+  "nativeBaseline": "0.10.4 build 12; source automation 0.10.0, sound feedback 0.10.1, opaque workspace 0.10.2, sidebar 0.10.3 and widget composition 0.10.4; Release builds and iOS Simulator PASS, Mac UI suite has recorded failures; Developer ID, notarization and physical-device gates pending",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "beba0466ad6862720ae5b74d7cceea7c3cbed93fb995850a599709221a9e0242"
+      "sha256": "0aaf9e4485dc3fd8f91f352131759e1de257eeb11e23106dc3cebe2180c70c65"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -245,7 +245,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "26090301bed30746d425a13e48c822220b9f7fbac85e27b3a6b221890af1c183"
+      "sha256": "7bed8d59fcd8d1a0916412cc6b02fafa99cf01c8377c4bcbeae429a452634bbc"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -460,22 +460,22 @@
     {
       "path": "docs/apple/14-SOURCE-AUTOMATION-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "814f457ee0b25f8393aed94048841ccb1189feccfa28314de14ce3126dfa2025"
+      "sha256": "2d88bbbbe5152887273783f16d554bdd1f22c72953471716e99e7001f8e83f1a"
     },
     {
       "path": "docs/apple/15-SOUND-FEEDBACK-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "5ad1d56b363fc0e16a6a34d06adba3273f4eca77709adf7331c7253464392909"
+      "sha256": "3e1bb380938880040efc5cf0e1d518558943f3e55c0c66867bbfe945c3132f24"
     },
     {
       "path": "docs/apple/16-OPAQUE-WORKSPACE-REVIEW.md",
       "mode": "utf8-lf",
-      "sha256": "49e41ab8748d695553fdafc8c5142d6c189c682dafbffffe632c0f88f5b4ee43"
+      "sha256": "6d4af0ede713bd249f4e4378f279692e65ca106ec7a61170951416611a07d3f9"
     },
     {
       "path": "docs/apple/17-SIDEBAR-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "0749fceb1dc25f713e409bccb47f2901d677e27a83b8da9abceb4296f7eee7a3"
+      "sha256": "47c7f1e8ffd191b59a96044e2b16dd432a9f7934c9517c7219f45de62562af7e"
     },
     {
       "path": "docs/apple/18-WIDGET-COMPOSITION-REBUILD.md",
@@ -616,6 +616,11 @@
       "path": "docs/apple/reference-design/website.png",
       "mode": "binary",
       "sha256": "79d4db6c3408ff25c40424e55c4f3583c7594a85a31d835aa50dd515f4d57518"
+    },
+    {
+      "path": "docs/apple/verification/mac-0.10.4-build12.md",
+      "mode": "utf8-lf",
+      "sha256": "623bf258725f098d645e3c067ccb0e0de0a9183dbf38e06dcb0b19a4e11996da"
     },
     {
       "path": "integrations/spotify.cjs",

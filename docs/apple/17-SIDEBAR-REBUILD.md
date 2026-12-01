@@ -18,6 +18,8 @@ The sidebar is a separate opaque plane. Its surface contrast against main space 
 - Compact: hide text/group labels and day switch; retain searchable accessible names/tooltips on search, create, feed, calendar, sources, Settings and profile. Keep the sidebar visible as an icon rail.
 - Mobile web uses a 260 px drawer, a 44 px Close target, focus containment, an inert background, Escape to close and focus restoration. Native iPhone should retain its native navigation pattern; apply the palette distinction to drawers/side panels and do not force a desktop rail into the phone layout.
 
+Native FRI is local-first and has no signed-in account/profile surface. Keep its Services, Settings and Guide actions available in the footer; do not invent an account flow to mimic the Windows profile row.
+
 Canonical implementation: `preview/navigation.css`, `preview/shell.html`, `brand/palettes.cjs`. Website demonstration: `website/app.js` and `website/design.css`. Visual references: `docs/apple/reference-0103/`.
 
 ## Verification on Mac/iOS

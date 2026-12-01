@@ -15,8 +15,11 @@ import Testing
         #expect(palette.light.ink != palette.dark.ink)
         for tokens in [palette.light, palette.dark] {
             let values = [tokens.bg, tokens.paper, tokens.ink, tokens.muted, tokens.line,
-                          tokens.control, tokens.accent, tokens.onAccent, tokens.tint, tokens.alt]
+                          tokens.control, tokens.accent, tokens.onAccent, tokens.tint, tokens.alt,
+                          tokens.sidebar, tokens.sidebarMuted, tokens.sidebarLine, tokens.sidebarHover]
             #expect(values.allSatisfy { $0.wholeMatch(of: /#[0-9A-Fa-f]{6}/) != nil })
+            #expect(contrast(tokens.bg, tokens.sidebar) >= 1.2)
+            #expect(contrast(tokens.sidebarMuted, tokens.sidebar) >= 4.5)
         }
         #if os(macOS)
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {
@@ -34,4 +37,16 @@ import Testing
         }
         #endif
     }
+}
+
+private func contrast(_ first: String, _ second: String) -> Double {
+    func luminance(_ hex: String) -> Double {
+        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        let channels = [Double((value >> 16) & 255), Double((value >> 8) & 255), Double(value & 255)]
+            .map { $0 / 255 }
+            .map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    }
+    let values = [luminance(first), luminance(second)].sorted(by: >)
+    return (values[0] + 0.05) / (values[1] + 0.05)
 }

@@ -499,15 +499,18 @@ final class FRIMeetingAgent {
         let panel = popup ?? NSPanel(contentRect: NSRect(x: 0,y: 0,width: 340,height: 140), styleMask: [.nonactivatingPanel,.titled,.fullSizeContentView], backing: .buffered, defer: false)
         panel.title = draft ? "FRI · Gợi ý khi đang soạn" : "FRI · Nhắc kèo"; panel.isFloatingPanel = true; panel.hidesOnDeactivate = false; panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary]
+        let sound = calendar?.soundFeedback ?? FRISoundFeedback()
         panel.contentView = NSHostingView(rootView: VStack(alignment: .leading, spacing: 8) {
             Text(invitation ? "Bạn có muốn lên lịch hẹn này?" : (example ? "Thử với ví dụ · Thêm vào lịch FRI?" : "Thêm vào lịch FRI?")).font(.headline)
             Text([fields["title"] ?? "Cuộc hẹn", fields["location"]].compactMap { $0 }.joined(separator: " · "))
             Text([fields["date"] ?? "Chưa rõ ngày", fields["time"] ?? fields["timeHint"].map { $0 + " (sáng hay tối?)" } ?? fields["relativeTime"].map { $0 + " · Mấy giờ?" } ?? "Chưa rõ giờ"].joined(separator: " · ")).font(.subheadline)
             HStack {
                 Button("Bỏ qua") { self.dismiss() }
-                Button("Xem và lưu") { self.review() }.buttonStyle(.borderedProminent)
+                Button("Xem và lưu") { self.review() }.buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle()))
             }
-        }.padding().frame(maxWidth: .infinity, alignment: .leading))
+        }.padding().frame(maxWidth: .infinity, alignment: .leading)
+            .environment(sound)
+            .buttonStyle(FRISoundButtonStyle(base: DefaultButtonStyle())))
         panel.setFrameTopLeftPoint(NSPoint(x:screen.visibleFrame.maxX-355,y:screen.visibleFrame.maxY-12))
         popup=panel; panel.orderFrontRegardless()
     }

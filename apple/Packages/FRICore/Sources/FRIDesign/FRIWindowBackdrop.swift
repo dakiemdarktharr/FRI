@@ -20,7 +20,11 @@ public struct FRIWindowBackdrop: View {
             } else { palette.cloud }
         }
         #else
-        Rectangle().fill(palette.cloud)
+        if enabled && !reduce && contrast != .increased {
+            Rectangle().fill(.ultraThinMaterial).overlay(palette.cloud.opacity(0.76))
+        } else {
+            Rectangle().fill(palette.cloud)
+        }
         #endif
     }
 }

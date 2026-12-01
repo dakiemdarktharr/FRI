@@ -1,6 +1,6 @@
 # Sound feedback — Windows 0.10.1 reference
 
-Read this after 14-SOURCE-AUTOMATION-REBUILD.md. Preserve native macOS 0.9.1 build 9 and its stronger native features. Windows/web are the implemented reference; Apple execution remains a separate gate. Android development remains paused.
+Read this after 14-SOURCE-AUTOMATION-REBUILD.md. Preserve the native macOS 0.10.4 build 12 implementation and its stronger native features. See [current Apple verification](verification/mac-0.10.4-build12.md) for Simulator, Mac UI/Keychain and release-signing results. Android development remains paused.
 
 ## Product contract
 

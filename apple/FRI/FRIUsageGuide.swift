@@ -22,10 +22,10 @@ struct FRIFirstPlanWelcome: View {
                 Text(preview.date + " · " + preview.time)
                 Text("Chọn thời lượng khi xem lại lịch.")
                 Button("Xem lại lịch hẹn") { openEditor(preview) }
-                    .buttonStyle(.borderedProminent).accessibilityIdentifier("fri.welcome.review")
+                    .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).accessibilityIdentifier("fri.welcome.review")
             } else {
                 Button("Tìm lịch hẹn") { parse() }
-                    .buttonStyle(.borderedProminent).accessibilityIdentifier("fri.welcome.parse")
+                    .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).accessibilityIdentifier("fri.welcome.parse")
             }
             if let failure { Text(failure).foregroundStyle(.red) }
             HStack {
@@ -127,10 +127,10 @@ struct FRIUsageGuide: View {
                         Spacer()
                         if page == chapters.count - 1 {
                             Button(reviewing ? "Xong" : "Đã đọc · Vào FRI", action: finish)
-                                .buttonStyle(.borderedProminent).accessibilityIdentifier("fri.guide.finish")
+                                .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).accessibilityIdentifier("fri.guide.finish")
                         } else {
                             Button("Tiếp tục") { page += 1 }
-                                .buttonStyle(.borderedProminent).accessibilityIdentifier("fri.guide.next")
+                                .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).accessibilityIdentifier("fri.guide.next")
                         }
                     }.controlSize(.large)
                 }.padding(28).frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity)

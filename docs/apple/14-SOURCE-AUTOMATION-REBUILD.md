@@ -4,7 +4,7 @@ Date: 2026-12-01. This contract supersedes the earlier “prepare all sources, t
 
 ## Baselines and truth
 
-Native Mac already reached **0.9.1 build 9**, universal arm64/x86_64: see [verified Mac receipt](verification/mac-0.9.1-build9.md). Keep its Aqua/Spotify implementation, meeting assistant, EventKit, widgets and storage identities. The development DMG is ad-hoc signed, not notarized. Do not reset the native project to build 8 or replace it with Electron/WebView.
+Native Apple sources now target **0.10.4 build 12**, universal arm64/x86_64. The source automation, sound feedback, opaque workspace, palette sidebar and transparent widget frame are implemented; see [latest verification](verification/mac-0.10.4-build12.md) for exact PASS/FAIL/SKIPPED counts and gates. Preserve its Aqua/Spotify implementation, meeting assistant, EventKit, widgets and storage identities. The development DMG is ad-hoc signed, not notarized. Do not reset the native project to build 8 or replace it with Electron/WebView.
 
 Windows 0.10.0 is the behavioral reference for changes below. Windows tests do not certify SwiftUI, Vision, WKWebView, WidgetKit or physical iPhone execution. All newly added Apple acceptance cases remain `pending-native-verification` until run on a Mac.
 

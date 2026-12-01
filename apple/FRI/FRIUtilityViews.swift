@@ -29,7 +29,7 @@ struct FRICollectionsView: View {
                         if !state.collections.contains(.string(value)) { state.collections.append(.string(value)) }
                     }) { calendar.panel = nil }
                     else { error = calendar.message }
-                }.buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
+                }.buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).tint(palette.accent).foregroundStyle(palette.onAccent)
             }.formStyle(.grouped)
         }
     }
@@ -75,7 +75,7 @@ struct FRISearchView: View {
                                     Text("\(task.date) · \(task.time)").friFont(.caption).foregroundStyle(.secondary)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                             .focused($searchFocus, equals: task.id)
                             .onKeyPress(.upArrow) {
                                 guard let i = results.firstIndex(where: { $0.id == task.id }) else { return .ignored }
@@ -241,7 +241,7 @@ struct FRIWidgetHelpView: View {
                     Text("Desktop widgets").friFont(.title2, weight: .bold)
                     Text("Add a Swift desktop widget, drag its top bar to move it, and drag the bottom-right corner to resize. Your position and size are restored when FRI reopens.")
                     Button("Create desktop widget", systemImage: "plus") { calendar.addDesktopWidget() }
-                        .buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
+                        .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).tint(palette.accent).foregroundStyle(palette.onAccent)
                     Button("Show desktop widgets") { calendar.showDesktopWidgets() }
                     Text("Desktop widgets use this app’s calendar. FRI must be running. The system WidgetKit gallery uses a separately configured shared store.")
                         .friFont(.caption).foregroundStyle(.secondary)
@@ -304,6 +304,7 @@ struct FRIWidgetHelpView: View {
 
 struct FRIAppearanceView: View {
     @Environment(\.friPalette) private var palette
+    @Environment(FRISoundFeedback.self) private var sound
     let calendar: FRICalendarSession
     @State private var pickImage = false
     @State private var error: String?
@@ -368,10 +369,23 @@ struct FRIAppearanceView: View {
                     #if os(macOS)
                     Toggle("Single-key shortcuts", isOn: toggle("singleKeys", initial: true))
                     #endif
-                    Toggle(isOn: toggle("glass", initial: true)) {
-                        Text("Liquid glass")
-                        Text("Turn off for solid, quieter surfaces.").friFont(.caption).foregroundStyle(.secondary)
-                    }.tint(palette.accent).accessibilityLabel("Liquid glass")
+                    Toggle("Sound effects", isOn: Binding(
+                        get: { calendar.state.settings["sounds"]?.bool ?? true },
+                        set: { value in
+                            calendar.updateSetting("sounds", .bool(value))
+                            sound.setEnabled(value)
+                            if value { sound.play(.click) }
+                        }
+                    )).accessibilityIdentifier("fri.settings.sounds")
+                    Toggle(isOn: toggle("glass", initial: false)) {
+                        Text("Transparent workspace")
+                        Text(calendar.state.settings["glass"]?.bool == true ? "Desktop shows through." : "Opaque background, by default.")
+                            .friFont(.caption).foregroundStyle(.secondary)
+                    }.tint(palette.accent)
+                        .accessibilityLabel(Text(calendar.state.settings["glass"]?.bool == true
+                            ? "Transparent workspace. Desktop shows through."
+                            : "Transparent workspace. Opaque background by default."))
+                        .accessibilityIdentifier("fri.settings.workspaceTransparency")
                     Toggle(isOn: toggle("motion", initial: true)) {
                         Text("Gentle motion")
                         Text("Includes the moving sidebar. Respects Reduce Motion.").friFont(.caption).foregroundStyle(.secondary)
@@ -385,7 +399,8 @@ struct FRIAppearanceView: View {
                 }
                 Button("Restore look") {
                     _ = calendar.change {
-                        $0.settings["glass"] = .bool(true)
+                        $0.settings["glass"] = .bool(false)
+                        $0.settings["workspaceAppearance"] = .number(1)
                         $0.settings["motion"] = .bool(true)
                         $0.settings["large"] = .bool(false)
                         $0.settings["sidebar"] = .string("solid")

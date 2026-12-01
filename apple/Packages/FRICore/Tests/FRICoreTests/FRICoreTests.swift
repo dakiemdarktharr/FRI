@@ -21,6 +21,26 @@ private func withStore(_ action: (CalendarStore, URL) async throws -> Void) asyn
     try await action(store, directory)
 }
 
+@Test func opaqueWorkspaceMigrationRunsOnceWithoutChangingCalendar() throws {
+    var state = CalendarState()
+    let appointment = task("Keep my appointment", time: "10:00", duration: 30)
+    state.tasks = [appointment]
+    state.settings = ["glass": .bool(true), "theme": .string("dark"), "unrelated": .string("keep")]
+
+    let migrated = state.migrateWorkspaceAppearance()
+    #expect(migrated)
+    #expect(state.settings["workspaceAppearance"] == .number(1))
+    #expect(state.settings["glass"] == .bool(false))
+    #expect(state.settings["theme"] == .string("dark"))
+    #expect(state.settings["unrelated"] == .string("keep"))
+    #expect(state.tasks == [appointment])
+
+    state.settings["glass"] = .bool(true)
+    let migratedAgain = state.migrateWorkspaceAppearance()
+    #expect(!migratedAgain)
+    #expect(state.settings["glass"] == .bool(true), "An explicit opt-in after migration must survive")
+}
+
 @Test func datesAndDurationsMatchFRI() throws {
     #expect(CalendarClock.date("2024-02-29") != nil)
     #expect(CalendarClock.date("2026-02-29") == nil)

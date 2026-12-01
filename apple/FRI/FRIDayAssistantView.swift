@@ -54,7 +54,7 @@ struct FRIDayAssistantView: View {
                             Button(action: send) {
                                 Image(systemName: "arrow.up").frame(width: 46, height: 46)
                                     .background(palette.accent, in: RoundedRectangle(cornerRadius: 14))
-                            }.buttonStyle(.plain).accessibilityLabel("Send")
+                            }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).accessibilityLabel("Send")
                                 .accessibilityIdentifier("fri.day.send")
                                 .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
@@ -98,7 +98,7 @@ struct FRIDayAssistantView: View {
             }
             if let draftTitle {
                 Button("Create this appointment") { createDraft(draftTitle) }
-                    .buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
+                    .buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).tint(palette.accent).foregroundStyle(palette.onAccent)
                     .accessibilityIdentifier("fri.day.create")
             }
             Color.clear.frame(height: 1).id("conversation-end")

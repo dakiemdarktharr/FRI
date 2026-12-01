@@ -4,6 +4,7 @@ import SwiftUI
 public struct FRIPalette: Decodable, Sendable, Identifiable {
     struct Tokens: Decodable, Sendable {
         let bg, paper, ink, muted, line, control, accent, onAccent, tint, alt: String
+        let sidebar, sidebarMuted, sidebarLine, sidebarHover: String
     }
 
     struct Catalog: Decodable {
@@ -29,9 +30,11 @@ public struct FRIPalette: Decodable, Sendable, Identifiable {
 
     static let legacy = Self(id: "legacy", name: "Cloud", gradient: ["#EEE7E0", "#955251", "#302929"],
         light: .init(bg: "#F4F7FA", paper: "#FFFFFF", ink: "#172B3A", muted: "#586D7C", line: "#DBE4EB",
-                     control: "#7B8B98", accent: "#087F8C", onAccent: "#FFFFFF", tint: "#E0F2F2", alt: "#EAF0F4"),
+                     control: "#7B8B98", accent: "#087F8C", onAccent: "#FFFFFF", tint: "#E0F2F2", alt: "#EAF0F4",
+                     sidebar: "#E0E8EC", sidebarMuted: "#465E69", sidebarLine: "#C3D1D7", sidebarHover: "#EEF3F5"),
         dark: .init(bg: "#14181F", paper: "#222833", ink: "#F2F4F8", muted: "#B3BECE", line: "#465368",
-                    control: "#7D8BA1", accent: "#75D8CC", onAccent: "#14181F", tint: "#203D3B", alt: "#2C3441"))
+                    control: "#7D8BA1", accent: "#75D8CC", onAccent: "#14181F", tint: "#203D3B", alt: "#2C3441",
+                    sidebar: "#202731", sidebarMuted: "#BBC5D2", sidebarLine: "#3D4857", sidebarHover: "#29323E"))
 
     public var cloud: Color { color(\.bg) }
     public var ink: Color { color(\.ink) }
@@ -43,6 +46,10 @@ public struct FRIPalette: Decodable, Sendable, Identifiable {
     public var line: Color { color(\.line) }
     public var tint: Color { color(\.tint) }
     public var controlEdge: Color { color(\.control) }
+    public var sidebar: Color { color(\.sidebar) }
+    public var sidebarMuted: Color { color(\.sidebarMuted) }
+    public var sidebarLine: Color { color(\.sidebarLine) }
+    public var sidebarHover: Color { color(\.sidebarHover) }
 
     public static func rgb(_ hex: String) -> SIMD3<Float> {
         let value = UInt32(hex.dropFirst(), radix: 16) ?? 0

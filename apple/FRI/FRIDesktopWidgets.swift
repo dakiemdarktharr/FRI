@@ -15,13 +15,15 @@ final class FRIDesktopWidgetManager: NSObject, NSWindowDelegate {
     }
 
     private weak var calendar: FRICalendarSession?
+    private let sound: FRISoundFeedback
     private var configurations: [Configuration] = []
     private var panels: [UUID: NSPanel] = [:]
     private let defaultsKey: String
     private var terminating = false
 
-    init(calendar: FRICalendarSession) {
+    init(calendar: FRICalendarSession, sound: FRISoundFeedback) {
         self.calendar = calendar
+        self.sound = sound
         let scope = calendar.synthetic ? (ProcessInfo.processInfo.environment["FRI_TEST_STORE_ID"] ?? "preview") : "calendar"
         defaultsKey = "FRI.DesktopWidgets.\(scope)"
         super.init()
@@ -95,7 +97,7 @@ final class FRIDesktopWidgetManager: NSObject, NSWindowDelegate {
     }
 
     private func installContent(_ configuration: Configuration, calendar: FRICalendarSession, panel: NSPanel) {
-        panel.contentView = NSHostingView(rootView: FRIDesktopWidgetView(
+        let rootView = FRIDesktopWidgetView(
             calendar: calendar, day: configuration.day, pinned: configuration.pinned,
             close: { [weak panel] in panel?.close() },
             resizeBy: { [weak self, weak panel] dx, dy in
@@ -124,7 +126,13 @@ final class FRIDesktopWidgetManager: NSObject, NSWindowDelegate {
                 }
                 calendar.showService(.spotify)
             }
-        ))
+        ).environment(sound)
+            .buttonStyle(FRISoundButtonStyle(base: DefaultButtonStyle()))
+            .toggleStyle(FRISoundToggleStyle(base: DefaultToggleStyle()))
+        let hostingView = NSHostingView(rootView: rootView)
+        hostingView.wantsLayer = true
+        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        panel.contentView = hostingView
     }
 
     private func configure(_ id: UUID, _ update: (inout Configuration) -> Void) {
@@ -173,6 +181,7 @@ private final class FRIDesktopPanel: NSPanel {
 }
 
 private struct FRIDesktopWidgetView: View {
+    @Environment(FRISoundFeedback.self) private var sound
     @Bindable var calendar: FRICalendarSession
     let day: String?
     let pinned: Bool
@@ -219,7 +228,7 @@ private struct FRIDesktopWidgetView: View {
                 } label: { Image(systemName: "ellipsis") }
                 .menuStyle(.borderlessButton).tint(palette.muted).frame(width: 26).accessibilityLabel("Widget options")
                 Button("Close widget", systemImage: "xmark", action: close)
-                    .labelStyle(.iconOnly).buttonStyle(.plain).frame(width: 32, height: 32)
+                    .labelStyle(.iconOnly).buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).frame(width: 32, height: 32)
             }
             .frame(height: 32)
             .foregroundStyle(palette.muted)
@@ -231,14 +240,16 @@ private struct FRIDesktopWidgetView: View {
                         FRIWidgetContent(snapshot: snapshot,
                                          family: geometry.size.height >= 290 ? .systemLarge : (geometry.size.width >= 280 ? .systemMedium : .systemSmall), tint: palette.accent, secondaryColor: palette.muted) {
                             if let next = snapshot.tasks.first, let item = calendar.state.tasks.first(where: { $0.id == next.id }) {
-                                Button { calendar.setDoneWithoutOpening(item) } label: {
+                                    Button {
+                                        if calendar.setDoneWithoutOpening(item), !item.done { sound.play(.success) }
+                                    } label: {
                                     Image(systemName: "checkmark.circle.fill").friFont(.title2)
-                                }.buttonStyle(.plain).accessibilityLabel("Complete \(next.title)")
+                                }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).accessibilityLabel("Complete \(next.title)")
                             }
                         }
                         if geometry.size.height >= 290 {
                             Button("Spotify", systemImage: "music.note", action: showSpotify)
-                                .buttonStyle(.bordered).friFont(.caption)
+                                .buttonStyle(FRISoundButtonStyle(base: BorderedButtonStyle())).friFont(.caption)
                                 .accessibilityIdentifier("fri.desktopWidget.spotify")
                         }
                     }
@@ -260,6 +271,7 @@ private struct FRIDesktopWidgetView: View {
                 .accessibilityLabel("Resize widget").accessibilityIdentifier("fri.desktopWidget.resize")
                 .modifier(WidgetArrowControl(change: resizeBy))
         }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .environment(\.dynamicTypeSize, calendar.state.settings["large"]?.bool == true ? .xxxLarge : .large)
         .environment(\.colorScheme, calendar.state.settings["theme"]?.string == "dark" ? .dark : .light)
         .accessibilityElement(children: .contain)

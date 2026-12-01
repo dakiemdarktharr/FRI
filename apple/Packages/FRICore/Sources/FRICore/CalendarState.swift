@@ -168,6 +168,16 @@ public struct CalendarState: Codable, Equatable, Sendable {
         return decode(String(source[source.index(after: comma)...]))
     }
 
+    /// Switch existing calendars to the approved opaque workspace once, while
+    /// leaving calendar contents and later transparency choices untouched.
+    @discardableResult
+    public mutating func migrateWorkspaceAppearance() -> Bool {
+        if case .number(1) = settings["workspaceAppearance"] { return false }
+        settings["workspaceAppearance"] = .number(1)
+        settings["glass"] = .bool(false)
+        return true
+    }
+
     private enum CodingKeys: CodingKey { case version, tasks, drafts, importCache, importQueue, sourceLibrary, tabs, active, settings, widgets, collections, finished }
 
     public init(from decoder: any Decoder) throws {

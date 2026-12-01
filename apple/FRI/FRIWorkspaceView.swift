@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 struct FRIWorkspaceView: View {
     @Environment(\.friPalette) private var palette
+    @Environment(FRISoundFeedback.self) private var sound
     @Bindable var calendar: FRICalendarSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -21,6 +22,8 @@ struct FRIWorkspaceView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var replayFirstPlan = false
     @State private var showSidebar = true
+    @State private var compactSidebar = false
+    @State private var hoveredSidebarItem: String?
     @State private var showUpcoming = false
     @State private var fileExport: FRIFile?
     @State private var exporting = false
@@ -36,14 +39,14 @@ struct FRIWorkspaceView: View {
     private var effectiveType: DynamicTypeSize {
         calendar.state.settings["large"]?.bool == true ? max(typeSize, .xxxLarge) : typeSize
     }
-    private var glass: Bool { calendar.state.settings["glass"]?.bool != false }
+    private var glass: Bool { calendar.state.settings["glass"]?.bool == true }
 
     var body: some View {
         GeometryReader { geometry in
             let wide = geometry.size.width >= 800
             HStack(spacing: 0) {
                 if wide && showSidebar {
-                    sidebar.frame(width: 235)
+                    sidebar.frame(width: compactSidebar ? 76 : 224)
                         #if os(macOS)
                         .focusable().focused($region, equals: 0)
                         #endif
@@ -88,7 +91,7 @@ struct FRIWorkspaceView: View {
                         ContentUnavailableView {
                             Label("Calendar unavailable", systemImage: "lock")
                         } actions: {
-                            Button("Try Again") { calendar.open() }.buttonStyle(.borderedProminent)
+                            Button("Try Again") { calendar.open() }.buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle()))
                         }
                     }
                 }
@@ -292,112 +295,287 @@ struct FRIWorkspaceView: View {
         .environment(\.dynamicTypeSize, effectiveType)
         .preferredColorScheme(calendar.state.settings["theme"]?.string == "dark" ? .dark : .light)
         .onChange(of: calendar.state.active) { feedDays = 14 }
+        .onChange(of: calendar.state.settings["sounds"]?.bool) { oldValue, newValue in
+            sound.setEnabled(newValue ?? true)
+            if oldValue == false && newValue == true { sound.play(.click) }
+        }
+        .onChange(of: calendar.message) { _, message in
+            if let message { sound.play(.notification, message: message) }
+        }
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+        VStack(spacing: 0) {
+            HStack(spacing: compactSidebar ? 4 : 8) {
+                if compactSidebar {
+                    Image("FRIMark").resizable().scaledToFit().frame(width: 30, height: 30)
+                        .accessibilityLabel("Fri")
+                } else {
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text("fri").font(.system(size: 48, weight: .semibold)).tracking(-4)
-                        Text(".").font(.system(size: 48, weight: .semibold)).foregroundStyle(palette.accent)
-                        Spacer()
-                        Button { calendar.panel = .search } label: {
-                            Label("Search appointments", systemImage: "magnifyingglass").labelStyle(.iconOnly)
-                                .frame(width: 44, height: 44)
-                                .background(palette.control, in: Circle()).contentShape(Rectangle())
-                        }.help("Search appointments")
-                    }.padding(.bottom, 8)
-                    dayButtons.frame(maxWidth: .infinity).padding(5)
-                        .background(palette.control, in: RoundedRectangle(cornerRadius: 18))
-                    newMenu.foregroundStyle(palette.onAccent).frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                        .background(palette.accent, in: RoundedRectangle(cornerRadius: 16))
-                    Button { calendar.panel = .importPlans } label: {
-                        Label("Sources", systemImage: "tray.full").frame(maxWidth: .infinity, alignment: .leading)
-                    }.accessibilityIdentifier("fri.sources")
-                    ForEach(calendar.state.sourceLibrary.prefix(5)) { source in
-                        Button {
-                            calendar.selectedSource = source.id
-                            calendar.panel = .importPlans
-                        } label: {
-                            VStack(alignment: .leading) {
-                                Text(source.label).lineLimit(1)
-                                Text(calendar.state.importQueue.first { $0.id == source.id }.map { "\($0.rows.count) prepared" } ?? "Source saved")
-                                    .friFont(.caption).foregroundStyle(palette.muted)
-                            }
+                        Text("fri").font(.system(size: 38, weight: .semibold)).tracking(-3)
+                        Text(".").font(.system(size: 38, weight: .semibold)).foregroundStyle(palette.accent)
+                    }
+                }
+                Spacer(minLength: 2)
+                Button { compactSidebar.toggle() } label: {
+                    Image(systemName: compactSidebar ? "sidebar.left" : "sidebar.right")
+                        .frame(width: 36, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel(compactSidebar ? "Expand sidebar" : "Collapse sidebar")
+                .help(compactSidebar ? "Expand sidebar" : "Collapse sidebar")
+                Button { calendar.panel = .search } label: {
+                    if compactSidebar {
+                        Image(systemName: "magnifyingglass").frame(width: 44, height: 44)
+                    } else {
+                        HStack(spacing: 9) {
+                            Image(systemName: "magnifyingglass")
+                            Text("Search")
+                            Spacer(minLength: 2)
+                            Text("/").foregroundStyle(palette.sidebarMuted)
                         }
+                        .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 10)
                     }
-                    Text("YOUR SPACE").friFont(.caption2, weight: .semibold).tracking(2).padding(.top, 12)
-                    navigation
-                    if !calendar.state.collections.isEmpty {
-                        Text("COLLECTIONS").friFont(.caption2, weight: .semibold).tracking(2)
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(Array(Set(calendar.state.collections.compactMap(\.string))).sorted(), id: \.self) { name in
-                                Button {
-                                    calendar.collection = calendar.collection == name ? nil : name
-                                    calendar.view = .day
-                                } label: {
-                                    Label(name, systemImage: "folder").fixedSize(horizontal: false, vertical: true)
-                                        .frame(maxWidth: .infinity, alignment: .leading).padding(8)
-                                        .background(calendar.collection == name ? palette.accent : .clear, in: RoundedRectangle(cornerRadius: 10))
-                                }.accessibilityAddTraits(calendar.collection == name ? .isSelected : [])
-                            }
-                        }
-                    }
-                    Text("QUICK LINKS").friFont(.caption2, weight: .semibold).tracking(2).padding(.top, 10)
-                    Button("Google Calendar", systemImage: "link") {
-                        if let url = URL(string: "https://calendar.google.com") { openURL(url) }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("fri.sidebar.google")
-                    .background(palette.cloud, in: RoundedRectangle(cornerRadius: 13))
-                    Button("A little focus music", systemImage: "music.note") { calendar.showService(.spotify) }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("fri.sidebar.music")
-                        .background(palette.cloud, in: RoundedRectangle(cornerRadius: 13))
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityLabel("Search appointments")
+                .accessibilityIdentifier("fri.sidebar.search")
+                .help("Search appointments · /")
+                .background(palette.sidebarHover, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .padding(.horizontal, compactSidebar ? 10 : 14)
+            .frame(height: 90)
+            .background(alignment: .top) {
+                FRIBackdropArtwork(mode: calendar.state.settings["sidebar"]?.string ?? "solid",
+                                   image: calendar.state.sidebarImageData,
+                                   motion: calendar.animateCalendar)
+                    .frame(height: 90).clipped()
+            }
+            .overlay(alignment: .bottom) { Rectangle().fill(palette.sidebarLine).frame(height: 1) }
+
+            ScrollView {
+                Group {
+                    if compactSidebar { compactSidebarContent }
+                    else { expandedSidebarContent }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .padding(.horizontal, compactSidebar ? 10 : 14)
+                .padding(.vertical, 12)
             }
             .accessibilityIdentifier("fri.sidebar.content")
-            HStack {
-                Button { calendar.showService() } label: {
-                    Label("Services", systemImage: "square.grid.2x2")
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }.accessibilityIdentifier("fri.sidebar.services")
-                Button { calendar.panel = .appearance } label: {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }.accessibilityIdentifier("fri.sidebar.settings")
-            }.padding(12).background(palette.control, in: RoundedRectangle(cornerRadius: 18))
-        }.buttonStyle(.plain).padding(18)
-        .foregroundStyle(palette.ink)
-        .background {
-            FRIBackdropArtwork(mode: calendar.state.settings["sidebar"]?.string ?? "solid",
-                               image: calendar.state.sidebarImageData,
-                               motion: calendar.animateCalendar)
+
+            sidebarFooter
         }
-        .overlay(alignment: .trailing) { Rectangle().fill(palette.line.opacity(0.2)).frame(width: 1) }
+        .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
+        .foregroundStyle(palette.ink)
+        .background(palette.sidebar)
+        .overlay(alignment: .trailing) { Rectangle().fill(palette.sidebarLine).frame(width: 1) }
+    }
+
+    private var expandedSidebarContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            dayButtons.frame(maxWidth: .infinity, minHeight: 44).padding(5)
+                .background(palette.sidebarHover, in: RoundedRectangle(cornerRadius: 12))
+            newMenu.foregroundStyle(palette.onAccent).frame(maxWidth: .infinity, minHeight: 44)
+                .background(palette.accent, in: RoundedRectangle(cornerRadius: 12))
+
+            sidebarSection("WORKSPACE")
+            navigation
+            if !calendar.state.collections.isEmpty {
+                sidebarSection("COLLECTIONS")
+                ForEach(Array(Set(calendar.state.collections.compactMap(\.string))).sorted(), id: \.self) { name in
+                    sidebarRow("collection-\(name)", selected: calendar.collection == name,
+                               title: name, systemImage: "folder") {
+                        calendar.collection = calendar.collection == name ? nil : name
+                        calendar.view = .day
+                    }
+                }
+            }
+
+            sidebarSection("SOURCES")
+            Button { calendar.panel = .importPlans } label: {
+                Label("Add a source", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 12)
+            }
+            .accessibilityIdentifier("fri.sources")
+            .background(palette.sidebarHover, in: RoundedRectangle(cornerRadius: 12))
+            ForEach(calendar.state.sourceLibrary.prefix(5)) { source in
+                Button {
+                    calendar.selectedSource = source.id
+                    calendar.panel = .importPlans
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(source.label).lineLimit(1)
+                        Text(calendar.state.importQueue.first { $0.id == source.id }.map { "\($0.rows.count) prepared" } ?? "Source saved")
+                            .friFont(.caption).foregroundStyle(palette.sidebarMuted)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 12)
+                }
+                .help(source.label)
+                .background(palette.sidebarHover, in: RoundedRectangle(cornerRadius: 12))
+            }
+
+            sidebarSection("QUICK LINKS")
+            Button("Google Calendar", systemImage: "link") {
+                if let url = URL(string: "https://calendar.google.com") { openURL(url) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 12)
+            .accessibilityIdentifier("fri.sidebar.google")
+            .background(sidebarHover("google"), in: RoundedRectangle(cornerRadius: 12))
+            .onHover { hoveredSidebarItem = $0 ? "google" : nil }
+            Button("A little focus music", systemImage: "music.note") { calendar.showService(.spotify) }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 12)
+                .accessibilityIdentifier("fri.sidebar.music")
+                .background(sidebarHover("music"), in: RoundedRectangle(cornerRadius: 12))
+                .onHover { hoveredSidebarItem = $0 ? "music" : nil }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var compactSidebarContent: some View {
+        VStack(spacing: 8) {
+            Button { calendar.select(CalendarClock.day()); calendar.view = .day } label: {
+                Image(systemName: "square.grid.2x2").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityLabel("Feed")
+            .accessibilityIdentifier("fri.navigation.day")
+            .help("Feed")
+            .background(calendar.view == .day ? palette.surface : sidebarHover("feed"), in: RoundedRectangle(cornerRadius: 12))
+            Menu {
+                ForEach(FRICalendarSession.CalendarView.allCases.filter { $0 != .day }, id: \.self) { view in
+                    Button(view.rawValue) { calendar.view = view; calendar.collection = nil }
+                }
+            } label: {
+                Image(systemName: "calendar").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityLabel("Calendar views")
+            .accessibilityIdentifier("fri.navigation.calendarMenu")
+            .help("Calendar views")
+            .background([.week, .month, .year].contains(calendar.view) ? palette.surface : sidebarHover("calendar"), in: RoundedRectangle(cornerRadius: 12))
+            newMenu.foregroundStyle(palette.onAccent).background(palette.accent, in: RoundedRectangle(cornerRadius: 12))
+            Button { calendar.panel = .importPlans } label: {
+                Image(systemName: "tray.full").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityLabel("Sources")
+            .accessibilityIdentifier("fri.sources")
+            .help("Sources")
+            .background(sidebarHover("sources"), in: RoundedRectangle(cornerRadius: 12))
+            if !calendar.state.collections.isEmpty {
+                Menu {
+                    ForEach(Array(Set(calendar.state.collections.compactMap(\.string))).sorted(), id: \.self) { name in
+                        Button(name) {
+                            calendar.collection = calendar.collection == name ? nil : name
+                            calendar.view = .day
+                        }
+                    }
+                } label: {
+                    Image(systemName: "folder").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityLabel("Collections")
+                .help("Collections")
+            }
+            Menu {
+                Button("Google Calendar", systemImage: "link") {
+                    if let url = URL(string: "https://calendar.google.com") { openURL(url) }
+                }
+                Button("A little focus music", systemImage: "music.note") { calendar.showService(.spotify) }
+            } label: {
+                Image(systemName: "ellipsis").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityLabel("Quick links")
+            .help("Quick links")
+        }
+    }
+
+    private var sidebarFooter: some View {
+        Group {
+            if compactSidebar {
+                VStack(spacing: 6) {
+                    sidebarFooterButton("Services", icon: "square.grid.2x2", identifier: "fri.sidebar.services") { calendar.showService() }
+                    sidebarFooterButton("Settings", icon: "gearshape", identifier: "fri.sidebar.settings") { calendar.panel = .appearance }
+                    #if os(macOS)
+                    sidebarFooterButton("Guide", icon: "book", identifier: "fri.sidebar.guide") { showUsageGuide = true }
+                    #endif
+                }
+                .padding(.horizontal, 10).padding(.vertical, 10)
+            } else {
+                HStack(spacing: 6) {
+                    sidebarFooterButton("Services", icon: "square.grid.2x2", identifier: "fri.sidebar.services") { calendar.showService() }
+                    sidebarFooterButton("Settings", icon: "gearshape", identifier: "fri.sidebar.settings") { calendar.panel = .appearance }
+                    #if os(macOS)
+                    sidebarFooterButton("Guide", icon: "book", identifier: "fri.sidebar.guide") { showUsageGuide = true }
+                    #endif
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+            }
+        }
+        .background(palette.sidebar)
+        .overlay(alignment: .top) { Rectangle().fill(palette.sidebarLine).frame(height: 1) }
+    }
+
+    private func sidebarFooterButton(_ title: String, icon: String, identifier: String,
+                                     action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).frame(width: compactSidebar ? 22 : 20)
+                if !compactSidebar { Text(title).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44,
+                   alignment: compactSidebar ? .center : .leading)
+            .padding(.horizontal, compactSidebar ? 0 : 8)
+            .background(sidebarHover(identifier), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
+        .help(title)
+        .onHover { hoveredSidebarItem = $0 ? identifier : nil }
+    }
+
+    private func sidebarSection(_ title: String) -> some View {
+        Text(title).friFont(.caption2, weight: .semibold).tracking(1.2)
+            .foregroundStyle(palette.sidebarMuted).padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func sidebarHover(_ key: String) -> Color {
+        hoveredSidebarItem == key ? palette.sidebarHover : .clear
     }
 
     private var navigation: some View {
         ForEach(FRICalendarSession.CalendarView.allCases, id: \.self) { view in
-            Button { calendar.view = view; calendar.collection = nil } label: {
-                HStack {
-                    Label(view.rawValue,
-                          systemImage: view == .day ? "square.grid.2x2" : (view == .month ? "calendar" : "calendar.badge.clock"))
-                    Spacer(minLength: 0)
-                    if view == .day { Text(dayTasks.count, format: .number).friFont(.caption) }
-                }
-                .padding(.vertical, 12).padding(.horizontal, 12)
-                .foregroundStyle(calendar.view == view ? palette.accent : palette.ink)
-                .background(calendar.view == view ? palette.surface : palette.cloud, in: RoundedRectangle(cornerRadius: 13))
+            let isSelected = calendar.view == view
+            sidebarRow("navigation-\(view.rawValue)", selected: isSelected,
+                       title: view == .day ? "Feed" : view.rawValue,
+                       systemImage: view == .day ? "square.grid.2x2" : (view == .month ? "calendar" : "calendar.badge.clock")) {
+                calendar.view = view
+                calendar.collection = nil
+            } trailing: {
+                if view == .day { Text(dayTasks.count, format: .number).friFont(.caption).foregroundStyle(palette.sidebarMuted) }
             }
             .accessibilityIdentifier("fri.navigation.\(view.rawValue.lowercased())")
-            .accessibilityAddTraits(calendar.view == view ? .isSelected : [])
         }
+    }
+
+    private func sidebarRow<Trailing: View>(_ key: String, selected: Bool = false,
+                                             title: String, systemImage: String,
+                                             action: @escaping () -> Void,
+                                             @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage).font(.system(size: 21, weight: .regular))
+                    .frame(width: 22).foregroundStyle(selected ? palette.accent : palette.sidebarMuted)
+                Text(title).fontWeight(selected ? .semibold : .regular).lineLimit(1)
+                Spacer(minLength: 0)
+                trailing()
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, 12)
+            .background(selected ? palette.surface : sidebarHover(key), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { hoveredSidebarItem = $0 ? key : nil }
     }
 
     private var newMenu: some View {
@@ -408,7 +586,16 @@ struct FRIWorkspaceView: View {
             if !calendar.state.drafts.isEmpty {
                 Button("Resume drafts", systemImage: "doc") { calendar.newDraft(deadline: false) }
             }
-        } label: { Label("New", systemImage: "plus") }
+        } label: {
+            if compactSidebar {
+                Image(systemName: "plus").frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                Label("New plan", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 12)
+            }
+        }
+        .accessibilityLabel("New plan")
             .accessibilityIdentifier("fri.new")
     }
 
@@ -450,7 +637,7 @@ struct FRIWorkspaceView: View {
                 Spacer(minLength: 0)
             }
             Button { calendar.refreshSources() } label: {
-                Label("Add ready plans", systemImage: "arrow.clockwise")
+                Label("Check sources", systemImage: "arrow.clockwise")
                     .frame(minHeight: 44)
             }.disabled(calendar.readingSource).accessibilityIdentifier("fri.sources.refresh")
             #if os(macOS)
@@ -475,11 +662,11 @@ struct FRIWorkspaceView: View {
             } label: { toolbarIcon("Calendar actions", systemImage: "ellipsis") }
                 .accessibilityIdentifier("fri.actions").help("Calendar actions")
             if !wide {
-                newMenu.buttonStyle(.borderedProminent).tint(palette.accent).foregroundStyle(palette.onAccent)
+                newMenu.buttonStyle(FRISoundButtonStyle(base: BorderedProminentButtonStyle())).tint(palette.accent).foregroundStyle(palette.onAccent)
             }
 
         }
-        .friFont(.body).buttonStyle(.plain).tint(palette.accent)
+        .friFont(.body).buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).tint(palette.accent)
         .padding(.horizontal, 18).padding(.vertical, 12)
         .background(palette.cloud)
         .disabled(!calendar.ready)
@@ -497,7 +684,7 @@ struct FRIWorkspaceView: View {
                             } label: {
                                 if key == CalendarClock.day() { Text("Today") }
                                 else { Text(date, format: .dateTime.month(.abbreviated).day()) }
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                                 #if os(macOS)
                                 .focused($focusedTab, equals: key)
                                 .onKeyPress(phases: [.down, .repeat]) { press in
@@ -524,7 +711,7 @@ struct FRIWorkspaceView: View {
                                 .accessibilityAddTraits(key == calendar.state.active ? .isSelected : [])
                             if key != CalendarClock.day() {
                                 Button("Close date tab", systemImage: "xmark") { calendar.closeTab(key) }
-                                    .labelStyle(.iconOnly).buttonStyle(.plain)
+                                    .labelStyle(.iconOnly).buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                             }
                         }
                         .friFont(.subheadline, weight: .medium)
@@ -535,7 +722,7 @@ struct FRIWorkspaceView: View {
                     }
                 }
                 Button("Open another day", systemImage: "plus") { calendar.view = .month }
-                    .labelStyle(.iconOnly).buttonStyle(.plain).padding(12)
+                    .labelStyle(.iconOnly).buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).padding(12)
             }.padding(.horizontal, 18).padding(.top, 4)
         }.scrollIndicators(.hidden).background(palette.cloud)
     }
@@ -609,7 +796,7 @@ struct FRIWorkspaceView: View {
     private var pendingFilter: some View {
         Button(calendar.onlyPending ? "Still to do" : "All plans", systemImage: "line.3.horizontal.decrease") {
             calendar.onlyPending.toggle()
-        }.buttonStyle(.plain).padding(10)
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).padding(10)
             .background(palette.cloud, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityIdentifier("fri.filter")
     }
@@ -670,7 +857,7 @@ struct FRIWorkspaceView: View {
                                                             feedFocus = fallback.map(FeedFocus.details)
                                                         }
                                                     }
-                                                    calendar.setDoneWithoutOpening(item)
+                                                    if calendar.setDoneWithoutOpening(item), !item.done { sound.play(.success) }
                                                 }, focus: $feedFocus)
                                         .id(item.id)
                                         .onKeyPress(phases: [.down, .repeat]) { key in
@@ -713,7 +900,7 @@ struct FRIWorkspaceView: View {
                 }
             }.padding(16).frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
                 .modifier(FRISurface(glass: false, radius: 16))
-        }.buttonStyle(.plain).accessibilityLabel("Open month calendar")
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).accessibilityLabel("Open month calendar")
             .accessibilityValue(Text(selected, format: .dateTime.weekday(.wide).month(.wide).day().year()))
     }
 
@@ -727,14 +914,14 @@ struct FRIWorkspaceView: View {
                 }
             }
             Button("Add a widget", systemImage: "plus") { calendar.panel = .widget }
-                .buttonStyle(.plain).padding(14).frame(maxWidth: .infinity)
+                .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).padding(14).frame(maxWidth: .infinity)
                 .background(palette.cloud, in: RoundedRectangle(cornerRadius: 14))
             Button { calendar.panel = .dayAssistant } label: {
                 VStack(spacing: 8) {
                     FRIDayWave(motion: calendar.animateCalendar).frame(width: 56, height: 56)
                     Text("Meet Day").friFont(.caption)
                 }.frame(maxWidth: .infinity)
-            }.buttonStyle(.plain).accessibilityLabel("Talk to Day")
+            }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).accessibilityLabel("Talk to Day")
         }
     }
 
@@ -751,9 +938,9 @@ struct FRIWorkspaceView: View {
                             Text(next.title).friFont(.title3, weight: .semibold).fixedSize(horizontal: false, vertical: true)
                             if !next.location.isEmpty { Label(next.location, systemImage: "mappin").friFont(.caption) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                     Button(next.done ? "Completed" : "Done", systemImage: "checkmark.circle") { calendar.setDoneWithoutOpening(next) }
-                        .buttonStyle(.bordered).tint(palette.accent)
+                        .buttonStyle(FRISoundButtonStyle(base: BorderedButtonStyle())).tint(palette.accent)
                 } else {
                     Rectangle().fill(palette.line).frame(height: 3)
                     Text(dayTasks.isEmpty ? "A fresh page." : "Room to breathe.").friFont(.title2, weight: .medium)
@@ -779,7 +966,7 @@ struct FRIWorkspaceView: View {
                                 Text(item.title).friFont(.callout, weight: .medium)
                                 Text(item.time).friFont(.caption).foregroundStyle(palette.muted)
                             }.frame(maxWidth: .infinity, alignment: .leading)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                     }
                 }
             }.padding(20).frame(maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
@@ -797,17 +984,19 @@ struct FRIWorkspaceView: View {
         Button { showUpcoming.toggle() } label: {
             Text(showUpcoming ? "Less" : "Coming up").friFont(.caption).fixedSize()
                 .frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(palette.muted)
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).foregroundStyle(palette.muted)
             .accessibilityIdentifier("fri.upNext.toggle")
             .accessibilityValue(showUpcoming ? "Expanded" : "Collapsed")
     }
 
     private var dayButtons: some View {
         HStack(spacing: 8) {
-            Button("Previous day", systemImage: "chevron.left") { moveDay(-1) }.labelStyle(.iconOnly)
-            Button("Today") { calendar.select(CalendarClock.day()) }
-            Button("Next day", systemImage: "chevron.right") { moveDay(1) }.labelStyle(.iconOnly)
-        }.buttonStyle(.plain).tint(palette.accent)
+            Button("Previous day", systemImage: "chevron.left") { moveDay(-1) }
+                .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
+            Button("Today") { calendar.select(CalendarClock.day()) }.frame(minWidth: 44, minHeight: 44)
+            Button("Next day", systemImage: "chevron.right") { moveDay(1) }
+                .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).tint(palette.accent)
     }
 
     @ViewBuilder private var ring: some View {
@@ -820,7 +1009,7 @@ struct FRIWorkspaceView: View {
                        !state.finished.contains(.string(day)) { state.finished.append(.string(day)) }
                 }
             } label: { progressRing }
-            .buttonStyle(.plain)
+            .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
             .accessibilityLabel("Finish day")
         } else {
             progressRing.accessibilityLabel(finished ? "Day complete" : "\(complete) of \(dayTasks.count) appointments done")
@@ -902,7 +1091,7 @@ private struct FRICardView: View {
                     .overlay(Circle().strokeBorder(palette.controlEdge, lineWidth: 2))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }.focused(focus, equals: .completion(item.id)).accessibilityLabel(item.done ? "Mark as pending" : "Done").accessibilityIdentifier("fri.done.\(item.id)")
-        }.buttonStyle(.plain).padding(14)
+        }.buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle())).padding(14)
     }
 }
 

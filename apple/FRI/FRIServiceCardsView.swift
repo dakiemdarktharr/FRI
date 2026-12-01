@@ -35,7 +35,7 @@ struct FRIServiceCardsView: View {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .medium))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
                 .foregroundStyle(palette.ink)
                 .background(palette.control, in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel("Remove \(service.name) widget")
@@ -57,14 +57,14 @@ struct FRIServiceCardsView: View {
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FRISoundButtonStyle(base: PlainButtonStyle()))
             .foregroundStyle(palette.ink)
             .background(palette.control, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityIdentifier("fri.serviceCard.\(service.rawValue).open")
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(FRISurface(glass: calendar.state.settings["glass"]?.bool != false, radius: 26))
+        .modifier(FRISurface(glass: calendar.state.settings["glass"]?.bool == true, radius: 26))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fri.serviceCard.\(service.rawValue)")
     }

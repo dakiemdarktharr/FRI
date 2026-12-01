@@ -2,19 +2,19 @@
 
 **Your chaos has a time slot.**
 
-[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.1](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.1)
+[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.2](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.2)
 
 The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and automatic valid image/text/ICS/CSV/JSON imports; connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android remains at the previous locally debug-signed 0.5.0 alpha; new Android work is paused. Current platform focus is Windows and native macOS/iOS.
 
-A local-first calendar with a native glass workspace and desktop widgets. **Premium: 50,000 VND/month, coming soon. No payments or account signup are enabled.**
+A local-first calendar with an opaque palette workspace, optional native glass and desktop widgets. **Premium: 50,000 VND/month, coming soon. No payments or account signup are enabled.**
 
 - **Website:** https://getfri.vercel.app — XP-style opening, halftone surf, continuous app demo and Pricing.
 - **Installers:** [GitHub Releases](https://github.com/dakiemdarktharr/FRI/releases).
 - **Review files:** [website HTML](FRI-website.html) and [app HTML](FRI-liquid-glass.html), both self-contained.
 - **Design handoff:** [fri_design_guidebook.pdf](docs/fri_design_guidebook.pdf) and [Apple platform handoff](docs/apple-handoff.md).
-- **Latest update:** [Quiet sound feedback](docs/sound-feedback-0101.md) — optional local hover, click, completion and notification cues, shared widget mute and an opt-in website sound preview; Windows 0.10.1.
+- **Latest update:** [Opaque palette workspace](docs/opaque-workspace-0102.md) — 13 Light/Dark palettes with a solid default background. [Quiet sound feedback](docs/sound-feedback-0101.md) — optional local hover, click, completion and notification cues, shared widget mute and an opt-in website sound preview; Windows 0.10.2.
 - **Previous update:** [Source automation and navigation](docs/source-automation-010.md) — automatic valid imports, authenticated portal verification, 30-image OCR corpus, two-state sidebar and custom menus; Windows 0.10.0. All 13 approved palettes remain.
-- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.10.1 reference contract over native Mac 0.9.1 build 9, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
+- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — 0.10.2 reference contract over native Mac 0.9.1 build 9, ready assets, fixtures, Xcode/test/archive/DMG scripts and verification checklist.
 
 ## First-plan release
 

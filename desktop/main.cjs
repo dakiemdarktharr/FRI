@@ -71,15 +71,17 @@ function nativeMenu(){
 }
 function createWindow(){
   const workArea=screen.getPrimaryDisplay().workAreaSize;
+  const appearance=store.read().state?.settings;
+  const glassEnabled=appearance?.workspaceAppearance===1&&appearance.glass===true;
   win=new BrowserWindow({
     width:Math.min(1440,Math.max(860,workArea.width-80)),height:Math.min(980,Math.max(640,workArea.height-80)),minWidth:640,minHeight:480,show:false,frame:false,roundedCorners:true,
-    title:'FRI',autoHideMenuBar:true,backgroundColor:material==='solid'?'#151515':'#00000000',
-    ...(nativeGlass?{transparent:true}:supportsAcrylic?{backgroundMaterial:'acrylic'}:{}),
-    ...(isMac?{vibrancy:'under-window',visualEffectState:'active'}:{}),
+    title:'FRI',autoHideMenuBar:true,backgroundColor:glassEnabled&&material!=='solid'?'#00000000':'#151515',
+    ...(nativeGlass?{transparent:true}:supportsAcrylic?{backgroundMaterial:glassEnabled?'acrylic':'none'}:{}),
+    ...(isMac?{vibrancy:glassEnabled?'under-window':null,visualEffectState:'active'}:{}),
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,
       additionalArguments:[`--fri-version=${app.getVersion()}`,`--fri-material=${material}`]}
   });
-  if(nativeGlass)glassController=attachGlass(win,store.read().state?.settings?.glass!==false);
+  if(nativeGlass)glassController=attachGlass(win,glassEnabled);
   win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(({url})=>{try{openExternal(url)}catch{}return {action:'deny'};});
   win.webContents.on('will-navigate',(event,url)=>{if(url!==startURL)event.preventDefault();});

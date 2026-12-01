@@ -356,6 +356,26 @@
       "status": "pending-native-verification",
       "steps": "Test Silent/lock/background/interruption/headphones with music; inspect notification sounds and WidgetKit target.",
       "expected": "Music uninterrupted; optional effects respect silent/background; no double notification, no WidgetKit audio, no background-audio entitlement."
+    },
+    {
+      "id": "opaque-workspace-palettes",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Open feed, week, month and editor in each of the 13 palettes, Light/Dark; change the desktop/backdrop behind the app.",
+      "expected": "Default workspace fill is fully opaque and matches palette bg. Cards use paper. Backdrop changes cannot alter content pixels; small labels meet 4.5:1 contrast."
+    },
+    {
+      "id": "opaque-appearance-migration",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Upgrade an existing calendar, launch from cold start, explicitly enable transparency, restart, then Restore look.",
+      "expected": "One-time migration selects opaque without changing plans. No transparent startup flash. Explicit opt-in persists. Restore look is opaque; no glass/refraction work runs while disabled."
     }
   ]
 }

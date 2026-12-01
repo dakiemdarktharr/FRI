@@ -212,7 +212,7 @@
         "#A6B1E1"
       ],
       "light": {
-        "bg": "#f5f0ff",
+        "bg": "#f8f4ff",
         "paper": "#ffffff",
         "ink": "#132331",
         "muted": "#616b75",
@@ -251,7 +251,7 @@
         "#9DB2BF"
       ],
       "light": {
-        "bg": "#e1e9ef",
+        "bg": "#f4f7f9",
         "paper": "#ffffff",
         "ink": "#0d2029",
         "muted": "#606c72",
@@ -290,7 +290,7 @@
         "#D7C0AE"
       ],
       "light": {
-        "bg": "#f0e6d1",
+        "bg": "#f9f6ee",
         "paper": "#ffffff",
         "ink": "#242e31",
         "muted": "#656b6d",
@@ -329,7 +329,7 @@
         "#BDCDD6"
       ],
       "light": {
-        "bg": "#f0ecde",
+        "bg": "#f7f5ed",
         "paper": "#ffffff",
         "ink": "#19333e",
         "muted": "#5a6c74",
@@ -368,7 +368,7 @@
         "#A27B5C"
       ],
       "light": {
-        "bg": "#e0dccf",
+        "bg": "#f7f6f2",
         "paper": "#ffffff",
         "ink": "#0e2025",
         "muted": "#606c6f",
@@ -407,7 +407,7 @@
         "#6C5B7B"
       ],
       "light": {
-        "bg": "#f7838f",
+        "bg": "#fef3f4",
         "paper": "#ffffff",
         "ink": "#102733",
         "muted": "#5c6c74",
@@ -446,7 +446,7 @@
         "#609966"
       ],
       "light": {
-        "bg": "#eff3db",
+        "bg": "#f4f7e7",
         "paper": "#ffffff",
         "ink": "#122525",
         "muted": "#606c6c",
@@ -485,7 +485,7 @@
         "#A5B68D"
       ],
       "light": {
-        "bg": "#efebe0",
+        "bg": "#f7f5ef",
         "paper": "#ffffff",
         "ink": "#273936",
         "muted": "#5f6c6a",

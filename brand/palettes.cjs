@@ -24,6 +24,8 @@
   const chromatic=name==='Meadow'?swatches[2]:name==='Cedar'?swatches[2]:name==='Berry'?swatches[0]:darkest;
   const ink=mix(darkest,'#071a20',.8),paper='#ffffff',bg=mix(lightest,paper,.12);
   const light={bg,paper,ink,muted:accessible(mix(ink,paper,.35),paper,5.4,ink),line:mix(darkest,paper,.74),control:accessible(darkest,paper,4.6,ink),accent:accessible(chromatic,paper,4.6,ink),onAccent:paper,tint:mix(chromatic,paper,.86),alt:mix(lightest,paper,.35)};
+  // An opaque workspace must support small secondary labels as well as cards.
+  light.bg=accessible(bg,light.muted,5,paper);
   const night=mix(darkest,'#10151b',.91),nightPaper=mix(darkest,'#202730',.88),nightInk=mix(lightest,paper,.65);
   const dark={bg:night,paper:nightPaper,ink:nightInk,muted:accessible(mix(lightest,nightPaper,.25),nightPaper,4.6,nightInk),line:mix(lightest,nightPaper,.75),control:accessible(mix(lightest,nightPaper,.4),nightPaper,3.2,nightInk),accent:accessible(mix(chromatic,paper,.52),nightPaper,4.6,paper),onAccent:night,tint:mix(chromatic,nightPaper,.76),alt:mix(lightest,nightPaper,.92)};
   return {id:name.toLowerCase(),name,swatches,gradient:[lightest,chromatic,swatches[2]],light,dark};

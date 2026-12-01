@@ -1,6 +1,6 @@
 const {readUsageGuide} = require('./scripts/read-usage-guide.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{_electron}=require('../tests/node_modules/playwright');
-test('opaque Fri surfaces retain translucent workspace and readable widget detail',async()=>{
+test('opaque Fri workspace, controls and readable widget detail',async()=>{
  fs.mkdirSync(path.join(__dirname,'test-results'),{recursive:true});
  const env={...process.env,FRI_TEST_MODE:'1',FRI_TEST_USER_DATA:fs.mkdtempSync(path.join(__dirname,'test-results/brand-'))};delete env.ELECTRON_RUN_AS_NODE;
  const app=await _electron.launch({executablePath:process.env.FRI_TEST_EXE||require('electron'),args:process.env.FRI_TEST_EXE?[]:[__dirname],env});
@@ -10,7 +10,9 @@ test('opaque Fri surfaces retain translucent workspace and readable widget detai
  assertOpaque(await surfaces(['.feed-card','.task-toggle','.widget','.new-button','#refresh-sources']));
  // Native hydration can replace the widget between locator resolution and evaluation.
  await p.waitForFunction(()=>{const el=document.querySelector('.widget-caption');return el&&getComputedStyle(el).color==='rgb(85, 110, 115)'});
- const material=await p.locator('.main-material').evaluate(el=>({color:getComputedStyle(el).backgroundColor,solid:matchMedia('(prefers-reduced-transparency: reduce)').matches||document.documentElement.classList.contains('solid-glass')||document.documentElement.dataset.material==='solid'}));if(material.solid)assert.equal(material.color,'rgb(230, 253, 253)');else assert.match(material.color,/^rgba\(/);
+ assert.equal(await p.evaluate(()=>FRI_PREVIEW.getState().settings.glass),false);
+ assertOpaque(await surfaces(['.main-material']));
+ assert.equal((await surfaces(['.main-material']))[0].filter,'none');
  await p.evaluate(()=>FRI_COMMAND('widgets'));await p.waitForFunction(()=>getComputedStyle(document.querySelector('#modal')).opacity==='1');assertOpaque(await surfaces(['#modal','.menu-option']));assert.equal((await surfaces(['#modal']))[0].filter,'none');
  await p.evaluate(()=>document.querySelector('#modal').close());
  await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#theme-mode').selectOption('dark');await p.getByRole('button',{name:'Done',exact:true}).click();

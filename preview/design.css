@@ -1,4 +1,4 @@
-/* Apple HIG review, 2026-11-29. Content first; native workspace material stays intact. */
+/* Apple HIG review, 2026-11-29. Content first; palette surfaces are opaque by default. */
 :root{--radius-control:12px;--radius-card:20px;--radius-sheet:26px;--space-unit:4px}
 .app-window{border-radius:22px;grid-template-columns:224px minmax(0,1fr)}
 .sidebar-content{padding:24px 14px 14px}.brand-row{padding:0 10px 24px}.wordmark{font-size:30px}.wordmark .fri-mark{width:32px;height:32px}

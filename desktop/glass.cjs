@@ -5,7 +5,7 @@ let nativeGlass=null;
 if(process.platform==='win32'&&(process.env.FRI_TEST_MODE!=='1'||process.env.FRI_TEST_GLASS==='1')){
  try{const candidate=require('@hicccc77/electron-liquid-glass');if(candidate.isSupported())nativeGlass=candidate}catch{}
 }
-function attachGlass(win,initial=true){
+function attachGlass(win,initial=false){
  let panel=null,enabled=initial,destroyed=false,suspended=false,failed=false,watchdog;
  const listeners=[];
  function on(object,event,fn){object.on(event,fn);listeners.push(()=>object.removeListener(event,fn))}

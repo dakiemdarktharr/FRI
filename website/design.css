@@ -26,7 +26,7 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 #live-app .task-column:not(.demo-rail){grid-column:1;display:contents}
 #live-app .task-tile{grid-column:1;display:grid;grid-template-columns:23% 1fr;grid-template-rows:auto auto auto;gap:3px 10px;min-height:100px!important;height:auto!important;padding:16px 42px 16px 16px;border-radius:14px;background:#fff;color:#1c3d43;border:1px solid #daf1f2}
 #live-app .task-meta{grid-column:2;grid-row:1;font-size:9px;color:#556e73}#live-app .task-time{grid-column:1;grid-row:1/4;font-size:20px;align-self:center;margin:0!important}#live-app .task-title{grid-column:2;grid-row:2;font-size:15px;margin:0!important}#live-app .task-place{grid-column:2;grid-row:3;font-size:10px;color:#556e73}#live-app .task-check{right:12px;bottom:auto;top:50%;transform:translateY(-50%);width:23px;height:23px;border-color:#437d83;color:#1c3d43;background:#fff}#live-app .task-check.done{background:#ebf7f8}
-#live-app .demo-rail{grid-column:2;grid-row:1/5}.dark-tile.completed .task-title{text-decoration:line-through}#live-app .app-sidebar{background:#b9e5e7}#live-app .app-content{background:#e6f1f2cc}
+#live-app .demo-rail{grid-column:2;grid-row:1/5}.dark-tile.completed .task-title{text-decoration:line-through}#live-app .app-sidebar{background:#b9e5e7}#live-app .app-content{background:#e6fdfd}
 @media(max-width:600px){#live-app .task-tile{min-height:80px!important;padding:12px 30px 12px 10px;gap:3px 6px}#live-app .task-time{font-size:16px}#live-app .task-title{font-size:12px}#live-app .task-check{width:19px;height:19px;right:6px}}
 
 /* Small labels on tinted surfaces use the text role for AA contrast. */

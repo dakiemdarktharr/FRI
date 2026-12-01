@@ -386,6 +386,16 @@
       "status": "pending-native-verification",
       "steps": "Check all 13 palettes in Light/Dark; resize navigation, use Search, add/close source, Settings and profile; verify keyboard and large text.",
       "expected": "Sidebar is visibly distinct from opaque main space. Text contrast is at least 4.5:1; selected view is clear; compact and mobile navigation stay accessible with all actions reachable."
+    },
+    {
+      "id": "widget-compositor-corners",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Inspect four widget corners over contrasting wallpaper in Light/Dark; move, resize, hide, restore and remove standalone macOS windows; check WidgetKit container clipping in its native host.",
+      "expected": "Opaque content with smooth antialiased corners. Transparent outer pixels show the original backdrop; no black fringe, corner squares or wallpaper trails. Existing actions and size-dependent content remain available."
     }
   ]
 }

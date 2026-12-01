@@ -2,15 +2,15 @@
   "schema": 1,
   "referenceCommit": "ffff3d2fc3a0d0e3c35f9b9d4ee6e81afb4e0c1a",
   "designRevision": "2026-12-01",
-  "windows": "0.10.3",
+  "windows": "0.10.4",
   "android": "0.5.0 (new development paused by user)",
-  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0, sound feedback 0.10.1 and opaque workspace 0.10.2 and sidebar 0.10.3 pending native verification",
+  "nativeBaseline": "0.9.1 build 9; source automation 0.10.0, sound feedback 0.10.1 and opaque workspace 0.10.2 sidebar 0.10.3 and widget composition 0.10.4 pending native verification",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "cb45e2eaf3aed6e5345cebbf007426e14e02aa2838b7a6d4c39d853dcc23c520"
+      "sha256": "beba0466ad6862720ae5b74d7cceea7c3cbed93fb995850a599709221a9e0242"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -210,7 +210,7 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "22ce34670cb25812395f30f6fd4e350360ad936acf87b936808c3681b8f51e9a"
+      "sha256": "bbe8af414f84c99c83c43f873a823a41fa7f795f674bd89d009f720c070bbb38"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -245,7 +245,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "aac2c0b2757e2ab5d2e0589fb4c98f26e3ecd9025ff4f13ec3259ced4c49be1c"
+      "sha256": "26090301bed30746d425a13e48c822220b9f7fbac85e27b3a6b221890af1c183"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -353,6 +353,11 @@
       "sha256": "5a7fd28b1dc4611371b12f9186ddc85f31bab2f7a2a4f7a959628cc72b177d97"
     },
     {
+      "path": "desktop/scripts/verify-widget-compositor.cjs",
+      "mode": "utf8-lf",
+      "sha256": "5c1af3c096ed094257c22347cfe6ac62a21e11e86f9cc4887549d535f87d3d71"
+    },
+    {
       "path": "desktop/sound.test.cjs",
       "mode": "utf8-lf",
       "sha256": "686032d55fc9daf4f8b802b44cae94d066219992e86e410f9082705c5b02d9c7"
@@ -388,6 +393,11 @@
       "sha256": "c629402a7139a90942b3fbfbd680f246a7ef23044a5dfc558cc12c74ceeb3887"
     },
     {
+      "path": "desktop/widget-compositor.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "ea3559d28de8ba843f4fc3195f49342f859a73a7d37b728798dd4fac427ed63c"
+    },
+    {
       "path": "desktop/widget-persistence.test.cjs",
       "mode": "utf8-lf",
       "sha256": "e484b9dd131697d27c75dd3bac36bbb544cba05c8d4a90c7c06e4de72304edd9"
@@ -410,7 +420,12 @@
     {
       "path": "desktop/widgets.cjs",
       "mode": "utf8-lf",
-      "sha256": "6e3cbd9f925a9d431c9b0d1d3580def8bb6dcd5cc3cc62eb1935fe3a360d8c4f"
+      "sha256": "d07a49c5e2cc51ab51c077eed570824f99f38995d61935a9bc97cbce65e10d58"
+    },
+    {
+      "path": "desktop/windows-desktop.cjs",
+      "mode": "utf8-lf",
+      "sha256": "68403f5b156154fa078e40ccfc917c70a9f3d2c13d48b0426662328e48cf490e"
     },
     {
       "path": "docs/apple-design-redesign.md",
@@ -461,6 +476,11 @@
       "path": "docs/apple/17-SIDEBAR-REBUILD.md",
       "mode": "utf8-lf",
       "sha256": "0749fceb1dc25f713e409bccb47f2901d677e27a83b8da9abceb4296f7eee7a3"
+    },
+    {
+      "path": "docs/apple/18-WIDGET-COMPOSITION-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "37cd750532080c5081804e79bf0f63dd2bf0727baaff456c04cc4d8556df2ed2"
     },
     {
       "path": "docs/apple/reference-010/README.md",

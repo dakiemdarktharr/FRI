@@ -1,0 +1,180 @@
+{
+  "version": "0.10.4",
+  "verifiedAt": "2026-12-01T12:53:58.731Z",
+  "nativeDesktop": {
+    "platform": "Windows",
+    "displayScale": 1,
+    "measuredRegionDip": {
+      "left": 370,
+      "top": 180,
+      "right": 1450,
+      "bottom": 1050
+    },
+    "channelTolerance": 8,
+    "frames": [
+      {
+        "name": "01-created",
+        "b": {
+          "x": 440,
+          "y": 230,
+          "width": 360,
+          "height": 280
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "02-pointer-drag",
+        "b": {
+          "x": 892,
+          "y": 574,
+          "width": 360,
+          "height": 280
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "03-move-resize",
+        "b": {
+          "x": 750,
+          "y": 230,
+          "width": 360,
+          "height": 280
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "04-move-resize",
+        "b": {
+          "x": 860,
+          "y": 520,
+          "width": 360,
+          "height": 280
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "05-move-resize",
+        "b": {
+          "x": 520,
+          "y": 610,
+          "width": 360,
+          "height": 280
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "06-move-resize",
+        "b": {
+          "x": 420,
+          "y": 250,
+          "width": 620,
+          "height": 560
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "07-move-resize",
+        "b": {
+          "x": 700,
+          "y": 350,
+          "width": 240,
+          "height": 170
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "08-move-resize",
+        "b": {
+          "x": 980,
+          "y": 690,
+          "width": 360,
+          "height": 280
+        },
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 132
+      },
+      {
+        "name": "09-removed",
+        "b": null,
+        "changes": 0,
+        "black": 0,
+        "cornerMismatch": 0,
+        "blackFringe": 0,
+        "partial": 0
+      }
+    ]
+  },
+  "hiddenAlpha": {
+    "palettes": 13,
+    "modes": 2,
+    "transparentCorners": true,
+    "opaqueContent": true,
+    "antialiasedEdges": true
+  },
+  "sourceTests": {
+    "passed": 13,
+    "failed": 0
+  },
+  "installerTests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "installer": {
+    "file": "FRI-0.10.4-win-x64.exe",
+    "bytes": 139241903,
+    "sha256": "e41ec85955f24ae35c0657a1db17865447fb8ebed436ee03fb3f50432a2e3257",
+    "extractedAsarSha256": "3dbba270c1660d33528baae44cba5a194b8aef67f945147ea5c6fad032bbb85f",
+    "compositorFilesMatchSource": true
+  },
+  "limitations": [
+    "Physical desktop comparison at 100% scale only; fractional DPI geometry is covered separately.",
+    "Native macOS/iOS verification must run on Apple hardware."
+  ],
+  "screenshots": "Local ignored test-results only; personal desktop imagery is not published.",
+  "website": {
+    "passed": 18,
+    "failed": 0,
+    "browsers": [
+      "Chromium",
+      "WebKit"
+    ],
+    "axeViolations": 0,
+    "unchangedOceanFrames": "not-rerun"
+  },
+  "appleHandoff": {
+    "referenceFiles": 222,
+    "acceptanceCases": 39,
+    "nativeExecution": "pending"
+  }
+}

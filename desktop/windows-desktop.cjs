@@ -17,10 +17,10 @@ function windowsDesktop(){
  const send=u.func('intptr_t __stdcall SendMessageTimeoutW(void *, uint32_t, uintptr_t, intptr_t, uint32_t, uint32_t, _Out_ uintptr_t *)');
  const getStyle=u.func('intptr_t __stdcall GetWindowLongPtrW(void *, int)');
  const setStyle=u.func('intptr_t __stdcall SetWindowLongPtrW(void *, int, intptr_t)');
- const gdi=k.load('gdi32.dll'),roundRegion=gdi.func('void * __stdcall CreateRoundRectRgn(int,int,int,int,int,int)'),deleteObject=gdi.func('bool __stdcall DeleteObject(void *)'),setRegion=u.func('int __stdcall SetWindowRgn(void *,void *,bool)'),windowRect=u.func('bool __stdcall GetWindowRect(void *,_Out_ void *)');
  const position=u.func('bool __stdcall SetWindowPos(void *,void *,int,int,int,int,uint32_t)');
  const setParent=u.func('void * __stdcall SetParent(void *, void *)');
  const getParent=u.func('void * __stdcall GetParent(void *)'),mapPoints=u.func('int __stdcall MapWindowPoints(void *,void *,_Inout_ void *,uint32_t)');
+ const layer=u.func('bool __stdcall SetLayeredWindowAttributes(void *,uint32_t,uint8_t,uint32_t)');
  const pid=u.func('uint32_t __stdcall GetWindowThreadProcessId(void *, _Out_ uint32_t *)');
  const open=kernel.func('void * __stdcall OpenProcess(uint32_t, bool, uint32_t)');
  const alloc=kernel.func('void * __stdcall VirtualAllocEx(void *, void *, size_t, uint32_t, uint32_t)');
@@ -36,7 +36,6 @@ function windowsDesktop(){
   const spacing=message(list,0x1033);return {icons,count,offset:{x:offset.readInt32LE(0),y:offset.readInt32LE(4)},cell:{width:spacing&0xffff,height:(spacing>>>16)&0xffff}};
  }
  function move(id,p){const {list}=host(),offset=Buffer.alloc(8);origin(list,offset);const x=Math.round(p.x-offset.readInt32LE(0)),y=Math.round(p.y-offset.readInt32LE(4));if(x<0||y<0||x>32767||y>32767)return false;return !!message(list,0x100f,id,(x&0xffff)|((y&0xffff)<<16))}
- function round(win){const handle=win.getNativeWindowHandle().readBigUInt64LE(0),screen=require('electron').screen,b=win.getBounds(),scale=screen.getDisplayMatching(b).scaleFactor,p=screen.dipToScreenRect(win,b),rect=Buffer.alloc(16);if(!windowRect(handle,rect))return;const x=p.x-rect.readInt32LE(0),y=p.y-rect.readInt32LE(4),r=Math.round(56*scale),region=roundRegion(x,y,x+p.width+1,y+p.height+1,r,r);if(region&&!setRegion(handle,region,true))deleteObject(region)}
  function bounds(win,b){
   // Electron's Windows DIP rectangle conversion rounds outward on both trips.
   // Feeding getBounds() into setBounds() can therefore grow a frameless widget
@@ -51,11 +50,21 @@ function windowsDesktop(){
   if(Number(getStyle(handle,-16))&0x40000000)mapPoints(null,getParent(handle),point,1);
   // Electron otherwise rejects WM_WINDOWPOSCHANGING sizes for a non-resizable
   // HWND. Restore the preference synchronously before returning to event input.
-  const resizable=win.isResizable();if(!resizable)win.setResizable(true);
-  try{if(!position(handle,null,point.readInt32LE(0),point.readInt32LE(4),pixels.width,pixels.height,0x14))throw Error('Could not position desktop widget')}finally{if(!resizable)win.setResizable(false)}
+  const current=win.getBounds(),resize=current.width!==b.width||current.height!==b.height,toggle=resize&&!win.isResizable();if(toggle)win.setResizable(true);
+  try{if(!position(handle,null,point.readInt32LE(0),point.readInt32LE(4),pixels.width,pixels.height,0x14|(resize?0:0x1)))throw Error('Could not position desktop widget')}finally{if(toggle)win.setResizable(false)}
   return win.getBounds();
  }
- function attach(win){const {view}=host(),handle=win.getNativeWindowHandle().readBigUInt64LE(0);const style=Number(getStyle(handle,-16));setStyle(handle,-16,(style&~0x80cf0000)|0x40000000);setParent(handle,view);position(handle,null,0,0,0,0,0x37);round(win);return true}
- return cached={snapshot,move,attach,round,bounds};
+ function attach(win){
+  const {view}=host(),handle=win.getNativeWindowHandle().readBigUInt64LE(0),style=Number(getStyle(handle,-16));
+  setStyle(handle,-16,(style&~0x80cf0000)|0x40000000);setParent(handle,view);
+  // Explorer child windows need layered composition after reparenting. Without
+  // it, transparent Chromium corners become black and moving a clipped HWND
+  // can leave unrepainted regions on the wallpaper. Keep global alpha at 255:
+  // CSS supplies antialiased corner alpha while the widget content stays opaque.
+  setStyle(handle,-20,Number(getStyle(handle,-20))|0x80000); // WS_EX_LAYERED
+  if(!layer(handle,0,255,2))throw Error('Layered desktop composition is unavailable'); // LWA_ALPHA
+  position(handle,null,0,0,0,0,0x37);return true;
+ }
+ return cached={snapshot,move,attach,bounds};
 }
 module.exports={windowsDesktop,widgetPixelBounds};

@@ -1,5 +1,5 @@
 /* Proactive Day panel: calendar changes are the input; no chat prompt is needed. */
-window.setupDay = function({getState, save, settled, replaceState, openModal, toast, escape, detail}) {
+window.setupDay = function({getState, save, settled, persistence, replaceState, openModal, toast, escape, detail}) {
  const core=window.FriDayCore, native=window.friDesktop;
  let result={...core.analyze(getState()),mode:'local',status:'Đang kiểm tra lịch trên thiết bị.'};
  let timer, generation=0, busy=false, lastSignature='', applying=false;
@@ -53,6 +53,7 @@ window.setupDay = function({getState, save, settled, replaceState, openModal, to
   try{
    await settled();
    if(native){await native.service('day-apply',request);await settled();const payload=await native.loadState();replaceState(payload.state)}
+   else if(persistence){const payload=await persistence.transaction(state=>core.applyMove(state,request));replaceState(payload.state)}
    else {
     const saved=JSON.parse(localStorage.getItem('fri-liquid-preview-v1'));
     if(saved&&core.fingerprint(saved)!==core.fingerprint(getState())){replaceState(saved);throw Error('Lịch đã đổi ở cửa sổ khác. Hãy xem gợi ý mới.')}

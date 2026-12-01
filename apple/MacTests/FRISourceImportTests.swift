@@ -30,13 +30,16 @@ final class FRISourceImportTests: XCTestCase {
         )
         XCTAssertEqual(manifest.count, 30)
         let planner = try SourcePlanner()
+        let now = try XCTUnwrap(CalendarClock.date("2030-01-01"))
 
         for fixture in manifest {
             let source = fixtureDirectory.appendingPathComponent(fixture.file)
             let read = try FRIImportReader.file(source)
+            XCTAssertFalse(read.rows.isEmpty, "Vision must return actual recognized rows for \(fixture.file).")
             var actual: [ScheduleImageManifestEntry.Event] = []
             for row in read.rows {
                 let normalized = try planner.normalized(row)
+                XCTAssertNotNil(normalized["ocrReview"]?.object?["title"], "Images require name review even without word confidence.")
                 var duration = 0
                 if case .number(let value) = normalized["duration"] { duration = Int(value) }
                 actual.append(ScheduleImageManifestEntry.Event(
@@ -53,6 +56,12 @@ final class FRISourceImportTests: XCTestCase {
                 )
             }.sorted(by: eventOrder)
             XCTAssertEqual(actual, expected, "Native Vision import mismatch for \(fixture.file). Warnings: \(read.warnings)")
+            // Keep the exact extraction assertion above. The new review policy
+            // must also prevent automatic creation before a human confirms it.
+            var state = CalendarState()
+            try state.stageSource(PreparedSource(label: fixture.file, rows: read.rows), now: now)
+            XCTAssertEqual(try planner.refresh(&state, now: now).added, 0)
+            XCTAssertTrue(state.tasks.isEmpty, "The fixture labels must never bypass image confirmation.")
         }
     }
 

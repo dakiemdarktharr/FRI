@@ -7,7 +7,7 @@
     const book = document.createElement('button');
     book.id = 'fri-usage-guide';
     book.className = 'titlebar-toggle';
-    book.title = 'Try a sample plan';
+    book.title = 'Thử kế hoạch mẫu';
     book.setAttribute('aria-label', book.title);
     book.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/></svg>';
     book.addEventListener('click', () => bridge.openUsageGuide());
@@ -16,15 +16,15 @@
   const popover=$('#app-menu-popover');
   let trigger=null;
   const menus={
-    new:[['One-time deadline','deadline','A single due date and time'],['Schedule','schedule','An appointment with a duration']],
-    file:[['New plan','menu:new'],['Add a source','intake'],['Check sources','refresh'],['Widgets','widgets'],['Calendar backup','menu:backup']],
-    backup:[['Export calendar backup…','export'],['Restore calendar backup…','import']],
-    tools:[['Find time for a task','focus'],['Calendar insights','insights'],['Find time together · Local preview','together']],
-    edit:[['Undo last deletion','undo'],['Search appointments','search','Ctrl/⌘ F'],['Edit or delete appointments','manage'],['Planning tools','menu:tools'],['Settings','settings','Ctrl/⌘ ,']],
-    view:[['My feed','day'],['Week','week'],['Month','month'],['Year','year'],null,['Toggle sidebar','sidebar','Ctrl/⌘ B'],['Toggle full screen','fullscreen']],
-    help:[['Keyboard shortcuts','shortcuts'],['Check for updates…','updates'],['About FRI','about']]
+    new:[['Mốc hạn một lần','deadline','Ngày và giờ đến hạn'],['Lịch hẹn','schedule','Lịch hẹn có thời lượng']],
+    file:[['Tạo kế hoạch','menu:new'],['Thêm nguồn','intake'],['Kiểm tra nguồn','refresh'],['Tiện ích','widgets'],['Sao lưu lịch','menu:backup']],
+    backup:[['Xuất sao lưu…','export'],['Khôi phục sao lưu…','import']],
+    tools:[['Tìm thời gian làm việc','focus'],['Gợi ý cho lịch','insights'],['Tìm giờ chung · trên thiết bị','together']],
+    edit:[['Hoàn tác lần xóa','undo'],['Tìm lịch','search','Ctrl/⌘ F'],['Sửa hoặc xóa lịch','manage'],['Công cụ lập kế hoạch','menu:tools'],['Cài đặt','settings','Ctrl/⌘ ,']],
+    view:[['Lịch sắp tới','day'],['Tuần','week'],['Tháng','month'],['Năm','year'],null,['Ẩn/hiện thanh bên','sidebar','Ctrl/⌘ B'],['Bật/tắt toàn màn hình','fullscreen']],
+    help:[['Phím tắt','shortcuts'],['Kiểm tra cập nhật…','updates'],['Về FRI','about']]
   };
-  if(bridge?.openMeetingAgent && platform!=='darwin') menus.tools.unshift(['Calendar assistant…','meeting-agent']);
+  if(bridge?.openMeetingAgent && platform!=='darwin') menus.tools.unshift(['Trợ lý lịch…','meeting-agent']);
   const updateButton=$('#fri-update'), updateAnnouncement=$('#fri-update-status');
   let updateState=null, updateBusy=false, lastUpdatePhase='';
   function updateToast(message){$('#toast').textContent=message;$('#toast').hidden=false;}
@@ -33,9 +33,9 @@
     const labels={checking:'Checking…',available:'Update v'+next.latestVersion,manual:'Download v'+next.latestVersion,downloading:'Downloading '+Math.floor(next.percent||0)+'%',ready:'Restart to update',installing:'Preparing restart…',error:'Retry update'};
     updateButton.hidden=!bridge||!labels[next.phase];updateButton.dataset.phase=next.phase;
     updateButton.disabled=updateBusy||['checking','downloading','installing'].includes(next.phase);
-    updateButton.querySelector('.fri-update-label').textContent=labels[next.phase]||'Check for updates';
+    updateButton.querySelector('.fri-update-label').textContent=labels[next.phase]||'Kiểm tra cập nhật';
     updateButton.title=next.message||labels[next.phase]||'';
-    updateButton.setAttribute('aria-label',(labels[next.phase]||'Check for updates')+(next.message?'. '+next.message:''));
+    updateButton.setAttribute('aria-label',(labels[next.phase]||'Kiểm tra cập nhật')+(next.message?'. '+next.message:''));
     if(next.phase!==lastUpdatePhase){updateAnnouncement.textContent=next.phase==='downloading'?'Downloading the Fri update':next.message||labels[next.phase]||'';lastUpdatePhase=next.phase;}
   }
   async function updateAction(action){
@@ -108,7 +108,7 @@
   window.addEventListener('resize',()=>closeMenu());
   bridge?.onCommand(command);
   bridge?.onWindowState(s=>{
-    const b=$('[data-window=maximize]');b.setAttribute('aria-label',s.maximized?'Restore window':'Maximize window');
+    const b=$('[data-window=maximize]');b.setAttribute('aria-label',s.maximized?'Restore window':'Phóng to cửa sổ');
     root.classList.toggle('window-maximized',s.maximized);root.classList.toggle('window-unfocused',!s.focused);
   });
 })();

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test preview.test.cjs intake.test.cjs import-plan.test.cjs calendar-source.test.cjs day.test.cjs updates.test.cjs inbox.test.cjs appearance.test.cjs keyboard.test.cjs polish.test.cjs ../integrations/spotify.test.cjs ../brand/palettes.test.cjs navigation.test.cjs sound.test.cjs opaque-workspace.test.cjs sidebar.test.cjs"
+    "test": "node --test preview.test.cjs intake.test.cjs import-plan.test.cjs calendar-source.test.cjs day.test.cjs updates.test.cjs inbox.test.cjs appearance.test.cjs keyboard.test.cjs polish.test.cjs ../integrations/spotify.test.cjs ../brand/palettes.test.cjs navigation.test.cjs sound.test.cjs opaque-workspace.test.cjs sidebar.test.cjs source-safety.test.cjs ocr-context.test.cjs source-lifecycle.test.cjs source-actions.test.cjs backup.test.cjs calendar-export.test.cjs browser-store.test.cjs health.test.cjs",
+    "test:safety": "node --test source-safety.test.cjs ocr-context.test.cjs source-lifecycle.test.cjs source-actions.test.cjs",
+    "test:storage": "node --test backup.test.cjs calendar-export.test.cjs browser-store.test.cjs health.test.cjs"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

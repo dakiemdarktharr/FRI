@@ -9,7 +9,7 @@ test('light and dark calendar keep text, controls and Vietnamese legible',async(
   await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname,'../FRI-liquid-glass.html')).href);
   await page.waitForFunction(()=>window.FRI_COMMAND);await page.evaluate(()=>document.fonts.ready);
   for(const theme of ['light','dark']){
-   await page.evaluate(()=>FRI_COMMAND('settings'));await page.locator('#theme-mode').selectOption(theme);await page.getByRole('button',{name:'Done',exact:true}).click();
+   await page.evaluate(()=>FRI_COMMAND('settings'));await page.locator('#theme-mode').selectOption(theme);await page.getByRole('button',{name:'Xong',exact:true}).click();
    await page.evaluate(()=>FRI_COMMAND('day'));
    const control=await page.locator('.feed-check').first().evaluate(e=>{const s=getComputedStyle(e);return {edge:s.borderTopColor,bg:s.backgroundColor}});
    assert(ratio(control.edge,control.bg)>=3,'completion control boundary is visible');

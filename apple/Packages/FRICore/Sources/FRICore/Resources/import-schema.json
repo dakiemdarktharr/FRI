@@ -8,6 +8,22 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "cancel",
+              "ignore",
+              "unknown"
+            ]
+          },
+          "targetTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "title": {
             "type": "string"
           },
@@ -109,6 +125,8 @@
           }
         },
         "required": [
+          "operation",
+          "targetTitle",
           "title",
           "kind",
           "date",

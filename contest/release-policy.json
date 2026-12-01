@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "candidateVersion": "0.11.0",
+  "baselineCommit": "880660a01173df44c346d6562c68e22ed83d8915",
+  "deadline": "2026-12-03T23:59:59+07:00",
+  "maintainThrough": "2026-12-11T23:59:59+07:00",
+  "protectedOrigins": ["https://getfri.vercel.app"],
+  "protectedReleaseTags": ["v0.10.4"],
+  "submissionStatus": "unverified",
+  "submittedDeployment": null,
+  "note": "Local candidate only. This policy is not deployment/submission permission. A separately approved preview must not replace protected public versions."
+}

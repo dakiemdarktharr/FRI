@@ -157,9 +157,42 @@ final class FRIWorkflowTests: XCTestCase {
         app.launchEnvironment["FRI_SYNTHETIC_PREVIEW"] = "1"
         app.launchEnvironment["FRI_TEST_STORE_ID"] = UUID().uuidString
         launchApp(app)
-        XCTAssertTrue(app.buttons["fri.sidebar.search"].waitForExistence(timeout: 12))
+        let window = app.windows["FRI"].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 12))
+        // Window restoration is outside the UUID-scoped calendar store. A
+        // previously narrow window deliberately has toolbar navigation instead
+        // of a sidebar, so exercise this sidebar case at an explicit width.
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1))
+            .withOffset(CGVector(dx: -2, dy: -2))
+        corner.press(forDuration: 0.2, thenDragTo: corner.withOffset(
+            CGVector(dx: 1050 - window.frame.width, dy: 740 - window.frame.height)))
+        XCTAssertGreaterThanOrEqual(window.frame.width, 820,
+                                    "Sidebar test needs the wide layout: \(app.debugDescription)")
+
+        let search = app.buttons["fri.sidebar.search"]
+        let toggle = app.buttons["fri.sidebar.toggle"]
+        func verifySearch(_ name: String) {
+            XCTAssertTrue(search.waitForExistence(timeout: 12), app.debugDescription)
+            XCTAssertTrue(search.isHittable, "\(name): Search must be reachable")
+            XCTAssertGreaterThanOrEqual(search.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(search.frame.height, 44)
+            let sidebar = app.descendants(matching: .any).matching(identifier: "fri.sidebar").firstMatch
+            XCTAssertTrue(sidebar.frame.insetBy(dx: -1, dy: -1).contains(search.frame),
+                          "\(name): Search must fit inside the sidebar")
+            XCTAssertFalse(search.frame.intersects(toggle.frame), "Search and toggle must not overlap")
+            let screenshot = XCTAttachment(screenshot: window.screenshot())
+            screenshot.name = "sidebar-\(name)"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            search.click()
+            XCTAssertTrue(app.textFields["fri.search.field"].waitForExistence(timeout: 5))
+            app.buttons["Close"].firstMatch.click()
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+        }
+        verifySearch("expanded")
 
         app.buttons["Collapse sidebar"].click()
+        verifySearch("compact")
         XCTAssertTrue(app.buttons["fri.navigation.day"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["fri.navigation.calendarMenu"].exists)
         XCTAssertTrue(app.buttons["fri.sources"].exists)
@@ -168,7 +201,7 @@ final class FRIWorkflowTests: XCTestCase {
 
         app.buttons["Expand sidebar"].click()
         XCTAssertTrue(app.buttons["fri.navigation.week"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["fri.sidebar.search"].exists)
+        verifySearch("expanded-again")
     }
 
     func testOpaqueWorkspaceOptInPersistsAndRestoreLookResetsIt() {

@@ -34,7 +34,7 @@ function login(value) {
 function createMeetingAgent({showCalendar, review, getTheme=()=> 'system', isForeground=require('./meeting-activity.cjs').isForeground, prompt}) {
   const notification=require('./meeting-prompt.cjs').createMeetingPrompt();
   prompt=prompt||((item)=>notification.show(item,getTheme()));
-  const {MeetingFrames} = require('./ui/meeting-agent.js');
+  const {MeetingFrames} = require('./meeting-frames.cjs');
   const capture = session.fromPartition('fri-window-capture');
   const portal = process.platform === 'linux' && (process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY);
   const file = path.join(app.getPath('userData'), 'meeting-window.json');

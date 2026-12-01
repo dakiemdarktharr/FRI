@@ -20,7 +20,9 @@ async function check(name,fn){await fn();results.push(name);console.log('PASS '+
   assert.match(await page.locator('#dialog-content').textContent(),/Windows x64.*macOS preview.*Linux/s);
   await page.locator('#mac-download').click();
   assert.equal(await page.locator('#dialog-content a[href$=".dmg"]').count(),2);
-  assert.match(await page.locator('#dialog-content').textContent(),/Native Mac preview 0\.8\.2 \(build 8\).*not notarized/i);
+  const readiness=await page.locator('#dialog-content').textContent();
+  assert.match(readiness,/Native Mac preview.*không phải candidate\s*0\.11\.0/i);
+  assert.match(readiness,/Ad-hoc signed; chưa notarized.*cần kiểm thử trên Mac/i);
   assert.match(await page.locator('#dialog-content a').first().getAttribute('href'),/artifacts\/macos\/latest\/FRI-mac-arm64\.dmg$/);
   await page.keyboard.press('Escape');
  });

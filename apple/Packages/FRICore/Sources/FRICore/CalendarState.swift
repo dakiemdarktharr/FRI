@@ -47,6 +47,9 @@ public enum JSONValue: Codable, Hashable, Sendable {
 
     public var string: String? { if case .string(let value) = self { value } else { nil } }
     public var bool: Bool? { if case .bool(let value) = self { value } else { nil } }
+    public var number: Double? { if case .number(let value) = self { value } else { nil } }
+    public var array: [Self]? { if case .array(let value) = self { value } else { nil } }
+    public var object: [String: Self]? { if case .object(let value) = self { value } else { nil } }
 }
 
 public enum CalendarClock {
@@ -105,8 +108,58 @@ public struct Appointment: Codable, Identifiable, Equatable, Sendable {
     public var dueDate: String?
     public var dueTime: String?
     public var sourceKey: String?
+    // Preserve the shared source identity and revision through storage, backup,
+    // widgets and manual edits. Dropping these fields turns a re-read into a copy.
+    public var sourceScope: String?
+    public var sourceUid: String?
+    public var recurrenceId: String?
+    public var eventIdentity: String?
+    public var seriesIdentity: String?
+    public var sourceSequence: Int?
+    public var sourceDtstamp: String?
+    public var sourceSnapshotHash: String?
+    public var sourcePart: Int?
+    public var sourceTargetScope: String?
+    public var operationId: String?
+    public var sourceSeriesComplete: Bool?
+    public var sourceRangeFrom: String?
+    public var sourceRangeUntil: String?
+    public var sourceOccurrenceStart: String?
+    public var sourceBaseline: String?
+    public var evidence: String?
+    public var sourceTimestamp: JSONValue?
+    public var targetTitle: String?
+    public var targetDate: String?
+    public var targetTime: String?
+    public var targetId: String?
+    public var clarification: String?
+    public var fieldEvidence: JSONValue?
+    public var operationDecision: JSONValue?
+    public var ocrReview: JSONValue?
+    public var fieldDecisions: JSONValue?
 
     public init() {}
+
+    /// A local edit changes content, not the source baseline. The next feed
+    /// update must be able to detect and review that manual edit.
+    public mutating func retainSourceMetadata(from current: Self) {
+        sourceKey = current.sourceKey; sourceId = current.sourceId
+        seriesKey = current.seriesKey; assignmentKey = current.assignmentKey
+        sourceScope = current.sourceScope; sourceUid = current.sourceUid
+        recurrenceId = current.recurrenceId; eventIdentity = current.eventIdentity
+        seriesIdentity = current.seriesIdentity; sourceSequence = current.sourceSequence
+        sourceDtstamp = current.sourceDtstamp; sourceSnapshotHash = current.sourceSnapshotHash
+        sourcePart = current.sourcePart; sourceTargetScope = current.sourceTargetScope
+        operationId = current.operationId; sourceSeriesComplete = current.sourceSeriesComplete
+        sourceRangeFrom = current.sourceRangeFrom; sourceRangeUntil = current.sourceRangeUntil
+        sourceOccurrenceStart = current.sourceOccurrenceStart; sourceBaseline = current.sourceBaseline
+        evidence = current.evidence; sourceTimestamp = current.sourceTimestamp
+        targetTitle = current.targetTitle; targetDate = current.targetDate
+        targetTime = current.targetTime; targetId = current.targetId
+        clarification = current.clarification; fieldEvidence = current.fieldEvidence
+        operationDecision = current.operationDecision
+        ocrReview = current.ocrReview; fieldDecisions = current.fieldDecisions
+    }
 
     public var isDeadline: Bool { kind == "deadline" }
 
@@ -142,6 +195,8 @@ public struct CalendarState: Codable, Equatable, Sendable {
     public var importCache: [SourceCacheEntry] = []
     public var importQueue: [PreparedSource] = []
     public var sourceLibrary: [SavedSource] = []
+    public var sourceHistory: [SourceRow] = []
+    public var sourceLastResult: SourceRow?
     public var tabs: [String] = []
     public var active = CalendarClock.day()
     public var settings: [String: JSONValue] = [:]
@@ -178,7 +233,7 @@ public struct CalendarState: Codable, Equatable, Sendable {
         return true
     }
 
-    private enum CodingKeys: CodingKey { case version, tasks, drafts, importCache, importQueue, sourceLibrary, tabs, active, settings, widgets, collections, finished }
+    private enum CodingKeys: CodingKey { case version, tasks, drafts, importCache, importQueue, sourceLibrary, sourceHistory, sourceLastResult, tabs, active, settings, widgets, collections, finished }
 
     public init(from decoder: any Decoder) throws {
         self.init()
@@ -189,6 +244,8 @@ public struct CalendarState: Codable, Equatable, Sendable {
         importCache = try values.decodeIfPresent([SourceCacheEntry].self, forKey: .importCache) ?? []
         importQueue = try values.decodeIfPresent([PreparedSource].self, forKey: .importQueue) ?? []
         sourceLibrary = try values.decodeIfPresent([SavedSource].self, forKey: .sourceLibrary) ?? []
+        sourceHistory = try values.decodeIfPresent([SourceRow].self, forKey: .sourceHistory) ?? []
+        sourceLastResult = try values.decodeIfPresent(SourceRow.self, forKey: .sourceLastResult)
         tabs = try values.decodeIfPresent([String].self, forKey: .tabs) ?? []
         active = try values.decodeIfPresent(String.self, forKey: .active) ?? CalendarClock.day()
         settings = try values.decodeIfPresent([String: JSONValue].self, forKey: .settings) ?? [:]
@@ -230,9 +287,22 @@ public struct CalendarState: Codable, Equatable, Sendable {
 
 public struct CalendarBackup: Codable, Sendable {
     public static let sizeLimit = 8 * 1024 * 1024
+    public static let fileSizeLimit = sizeLimit + 4096
     public let format: String
     public let schema: Int
     public let state: CalendarState
+    public var createdAt: String?
+    public var integrity: Integrity?
+
+    public struct Integrity: Codable, Sendable {
+        public let algorithm: String
+        public let value: String
+    }
+
+    public init(format: String, schema: Int, state: CalendarState, createdAt: String? = nil, integrity: Integrity? = nil) {
+        self.format = format; self.schema = schema; self.state = state
+        self.createdAt = createdAt; self.integrity = integrity
+    }
 
     public static func export(_ state: CalendarState) throws -> Data {
         try state.validate()
@@ -243,28 +313,78 @@ public struct CalendarBackup: Codable, Sendable {
             portable.settings["image"] = .string("data:image/jpeg;base64," + legacy)
             portable.settings["appleSidebarImage"] = nil
         }
-        let data = try JSONEncoder().encode(Self(format: "fri-backup", schema: 1, state: portable))
-        guard data.count <= sizeLimit else { throw CalendarError.invalidBackup }
+        let clock = ISO8601DateFormatter()
+        clock.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var backup = Self(format: "fri-backup", schema: 2, state: portable, createdAt: clock.string(from: .now))
+        let payload = try JSONSerialization.jsonObject(with: JSONEncoder().encode(backup))
+        backup.integrity = Integrity(algorithm: "SHA-256", value: try BackupIntegrity.checksum(payload))
+        let data = try JSONEncoder().encode(backup)
+        guard data.count <= fileSizeLimit else { throw CalendarError.invalidBackup }
         return data
     }
 
     public static func read(_ data: Data) throws -> CalendarState {
-        guard data.count <= sizeLimit,
-              let object = try? JSONSerialization.jsonObject(with: data), validKeys(object),
+        try readPreview(data).state
+    }
+
+    public static func readPreview(_ data: Data) throws -> (state: CalendarState, legacy: Bool) {
+        guard data.count <= fileSizeLimit,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], validKeys(object),
               let backup = try? JSONDecoder().decode(Self.self, from: data),
-              backup.format == "fri-backup", backup.schema == 1 else { throw CalendarError.invalidBackup }
-        do { try backup.state.validate() }
+              backup.format == "fri-backup", [1, 2].contains(backup.schema) else { throw CalendarError.invalidBackup }
+        do {
+            try backup.state.validate()
+            // Fail before restore if this native version cannot retain a field
+            // from another platform. Never silently discard future source data.
+            let retained = try JSONSerialization.jsonObject(with: JSONEncoder().encode(backup.state))
+            guard let rawState = object["state"], retainsFields(rawState, retained) else { throw CalendarError.invalidBackup }
+            if backup.schema == 2 {
+                guard let stamp = backup.createdAt, !stamp.isEmpty,
+                      ISO8601DateFormatter().date(from: stamp) != nil || {
+                          let formatter = ISO8601DateFormatter()
+                          formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+                          return formatter.date(from: stamp) != nil
+                      }(),
+                      backup.integrity?.algorithm == "SHA-256",
+                      let expected = backup.integrity?.value,
+                      expected.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else { throw CalendarError.invalidBackup }
+                let payload: [String: Any] = ["format": backup.format, "schema": backup.schema, "createdAt": stamp, "state": rawState]
+                guard try BackupIntegrity.checksum(payload) == expected else { throw CalendarError.invalidBackup }
+            }
+        }
         catch { throw CalendarError.invalidBackup }
-        return backup.state
+        return (backup.state, backup.schema == 1)
+    }
+
+    private static func retainsFields(_ original: Any, _ retained: Any) -> Bool {
+        if let object = original as? [String: Any] {
+            guard let saved = retained as? [String: Any] else { return false }
+            return object.allSatisfy { key, value in
+                if value is NSNull { return true }
+                guard let next = saved[key] else { return false }
+                return retainsFields(value, next)
+            }
+        }
+        if let array = original as? [Any] {
+            guard let saved = retained as? [Any], array.count == saved.count else { return false }
+            return zip(array, saved).allSatisfy { retainsFields($0.0, $0.1) }
+        }
+        return true
     }
 
     private static func validKeys(_ value: Any) -> Bool {
-        if let object = value as? [String: Any] {
-            return object.allSatisfy {
-                !["__proto__", "constructor", "prototype"].contains($0.key) && validKeys($0.value)
+        var nodes = 0
+        func walk(_ item: Any, depth: Int) -> Bool {
+            nodes += 1
+            guard depth <= 32, nodes <= 300_000 else { return false }
+            if let object = item as? [String: Any] {
+                return object.allSatisfy {
+                    !["__proto__", "constructor", "prototype"].contains($0.key) && walk($0.value, depth: depth + 1)
+                }
             }
+            if let list = item as? [Any] { return list.allSatisfy { walk($0, depth: depth + 1) } }
+            return true
         }
-        if let list = value as? [Any] { return list.allSatisfy(validKeys) }
-        return true
+        return walk(value, depth: 0)
     }
 }

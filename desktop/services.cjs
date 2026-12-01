@@ -3,23 +3,26 @@ const {shell,BrowserWindow,Notification,session}=require('electron');
 async function json(url){const response=await fetch(url,{signal:AbortSignal.timeout(10000),redirect:'error',credentials:'omit'});if(!response.ok)throw Error('The service is unavailable. Try again later.');const text=await response.text();if(text.length>1024*1024)throw Error('Service response too large');return JSON.parse(text)}
 const short=(s,max=100)=>{if(typeof s!=='string'||!s.trim()||s.length>max)throw Error('Enter a valid value');return s.trim()};
 function createServices({store,changed}){
+ const sourceActions=require('./source-actions.cjs').createSourceActions({store,changed});
  const maps=require('./maps.cjs').createMap();
  const spotify=require('./spotify.cjs').createSpotify({directory:require('electron').app.getPath('userData'),safeStorage:require('electron').safeStorage,openExternal:shell.openExternal,changed});
  const electron=require('electron'), ai=require('./ai-import.cjs').createAI({directory:electron.app.getPath('userData'),crypto:electron.safeStorage});
  const sources=require('./source-browser.cjs').createSourceBrowser({directory:electron.app.getPath('userData')});
  const app=require('electron').app,path=require('node:path');
  const day=require('./day-service.cjs').createDayService({store,changed,configFile:app.isPackaged?path.join(app.getPath('userData'),'day.env'):path.join(__dirname,'.env.day')});
- let weatherGeneration=0,refreshing=false,lastRefreshAttempt=0;const notified=new Set(),lastCall=new Map();
+ let weatherGeneration=0,refreshing=false,lastRefreshAttempt=0;const lastCall=new Map();
  async function setting(key,value){const base=store.read().state,next=structuredClone(base);next.settings[key]=value;await store.commit(base,next);changed()}
- const timer=setInterval(()=>{const state=store.read().state;if(!state?.settings?.reminders)return;const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');for(const t of state.tasks){const at=new Date(t.date+'T'+t.time+':00').getTime(),key=t.id+':'+at;if(t.done||t.date!==date||notified.has(key)||at-Date.now()>5*60000||at-Date.now() < -60000)continue;notified.add(key);if(Notification.isSupported())new Notification({title:'FRI · Coming up',silent:state.settings.sounds===false,body:state.settings.reminderDetails?t.title+' · '+t.time:'You have an appointment soon. Open FRI to view it.'}).show()}},15000);timer.unref();
+ const reminderModule=require('./reminder-ledger.cjs');
+ const reminders=reminderModule.createReminderService({store,ledger:reminderModule.createReminderLedger({directory:app.getPath('userData'),crypto:electron.safeStorage}),supported:()=>Notification.isSupported(),notify:(task,settings)=>new Notification({title:'FRI · Sắp đến giờ',silent:settings.sounds===false,body:settings.reminderDetails?task.title+' · '+task.time:'Bạn có một lịch hẹn sắp bắt đầu. Mở FRI để xem.'}).show()});reminders.start();
  const weatherTimer=setInterval(async()=>{const w=store.read().state?.settings?.weather;if(!w||refreshing||Date.now()-w.fetchedAt<1800000||Date.now()-lastRefreshAttempt<300000)return;refreshing=true;lastRefreshAttempt=Date.now();try{await api.call('weather-forecast',{name:w.city,latitude:w.latitude,longitude:w.longitude})}catch{}finally{refreshing=false}},60000);weatherTimer.unref();
- const api={stop(){clearInterval(timer);clearInterval(weatherTimer);maps.close();spotify.stop();sources.close()},async call(action,input){
+ const api={stop(){reminders.stop();clearInterval(weatherTimer);maps.close();spotify.stop();sources.close()},async call(action,input){
   if(action==='ai-status')return ai.status();
+  if(action==='source-action')return sourceActions.call(input);
   if(action==='ai-extract')return ai.extract(input);
   if(action==='ai-config'){const fs=require('node:fs/promises');try{await fs.access(ai.configPath)}catch{await fs.writeFile(ai.configPath,JSON.stringify({provider:'openai',apiKey:'',model:require('./ai-import.cjs').DEFAULT_MODEL,enabled:true},null,2))}await shell.openPath(ai.configPath);return true}
   if(action==='source-read')return sources.read(input);
   if(action==='source-related')return sources.related(input);
-  if(action==='source-cancel'){sources.close();return true}
+  if(action==='source-cancel'){ai.cancel();sources.close();return true}
   if(action==='source-open')return sources.open(input);
   if(action==='source-sessions')return sources.list();
   if(action==='source-forget')return sources.forget(input);

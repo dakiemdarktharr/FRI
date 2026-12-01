@@ -38,7 +38,7 @@ public enum AssistedSourceRead {
 
     public static func cacheKey(text: String, image: Data?, now: Date = .now) -> String {
         var hash = SHA256()
-        for part in ["fri-source-openai-v1", CalendarClock.day(now), TimeZone.current.identifier, text] {
+        for part in ["fri-source-openai-v2-image-name-review", CalendarClock.day(now), TimeZone.current.identifier, text] {
             hash.update(data: Data(part.utf8))
             hash.update(data: Data([0]))
         }

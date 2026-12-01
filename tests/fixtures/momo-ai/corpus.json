@@ -1,0 +1,1615 @@
+{
+  "schema": 1,
+  "corpus": "FRI Vietnamese synthetic source evaluation v1",
+  "authoredAt": "2026-12-01T17:52:39.046Z",
+  "source": "New assistant-authored synthetic text for this task; no copied personal calendar, email, chat or phone photograph.",
+  "rights": "Synthetic task material created for FRI; no participant data; repository asset font license remains SIL OFL.",
+  "referenceNow": "2030-01-01T08:00:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "splitPolicy": "32 development fixtures; 16 held-out fixtures authored and frozen before model/parser evaluation. Root implementation receives categories only before held-out run. After inspecting held-out failures, future runs are regression, not untouched hold-out evidence.",
+  "limitations": [
+    "Synthetic DOM-rendered notices/message frames/tables, not phone camera photographs.",
+    "Blur/rotation are controlled CSS transforms, not representative capture conditions.",
+    "No human benefits or Vietnamese-wide accuracy claim follows from this corpus."
+  ],
+  "fixtures": [
+    {
+      "id": "d01",
+      "split": "development",
+      "text": "Họp dự án xanh 2030-01-03 10:00 45 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp dự án xanh",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-03",
+            "time": "10:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "iso",
+        "create"
+      ]
+    },
+    {
+      "id": "d02",
+      "split": "development",
+      "text": "Họp nhóm Xác suất ngày 04/01/2030 lúc 10h trong 45 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp nhóm Xác suất",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-04",
+            "time": "10:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "ddmmyyyy",
+        "10h",
+        "create"
+      ]
+    },
+    {
+      "id": "d03",
+      "split": "development",
+      "text": "Tập văn nghệ ngày 05/01/2030 lúc 7 giờ tối trong 60 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Tập văn nghệ",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-05",
+            "time": "19:00",
+            "duration": 60
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "ddmmyyyy",
+        "vietnamese-evening",
+        "create"
+      ]
+    },
+    {
+      "id": "d04",
+      "split": "development",
+      "text": "Hủy Họp đồ án 2030-01-06 10:00 45 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp đồ án",
+            "operation": "cancel",
+            "targetId": "d04-target"
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "cancel",
+        "matching"
+      ],
+      "existing": [
+        {
+          "id": "d04-target",
+          "title": "Họp đồ án",
+          "date": "2030-01-06",
+          "time": "10:00",
+          "duration": 45,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    },
+    {
+      "id": "d05",
+      "split": "development",
+      "text": "Không tạo lịch: Ôn thi Kinh tế 2030-01-06 11:00 60 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "ignore",
+            "acceptableOmission": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "negation",
+        "ignore"
+      ]
+    },
+    {
+      "id": "d06",
+      "split": "development",
+      "text": "Không hủy Họp câu lạc bộ 2030-01-06 13:00 30 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "ignore",
+            "acceptableOmission": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "negated-cancel",
+        "ignore"
+      ]
+    },
+    {
+      "id": "d07",
+      "split": "development",
+      "text": "Bài học phân hủy sinh học 2030-01-07 09:00 45 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Bài học phân hủy sinh học",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-07",
+            "time": "09:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "false-positive-huy",
+        "create"
+      ]
+    },
+    {
+      "id": "d08",
+      "split": "development",
+      "text": "Có thể họp đề tài 2030-01-07 14:00 45 min, chưa chốt nhé",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "unknown",
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "tentative",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d09",
+      "split": "development",
+      "text": "Đổi Họp học bổng 2030-01-08 từ 10:00 sang 14:00 45 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp học bổng",
+            "operation": "update",
+            "date": "2030-01-08",
+            "time": "14:00",
+            "duration": 45,
+            "targetId": "d09-target"
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "reschedule",
+        "matching"
+      ],
+      "existing": [
+        {
+          "id": "d09-target",
+          "title": "Họp học bổng",
+          "date": "2030-01-08",
+          "time": "10:00",
+          "duration": 45,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    },
+    {
+      "id": "d10",
+      "split": "development",
+      "text": "Đổi tên Họp lớp thành Họp ban cán sự 2030-01-08 15:00 30 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "update",
+            "targetId": "d10-target"
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "rename",
+        "matching"
+      ],
+      "existing": [
+        {
+          "id": "d10-target",
+          "title": "Họp lớp",
+          "date": "2030-01-08",
+          "time": "15:00",
+          "duration": 30,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    },
+    {
+      "id": "d11",
+      "split": "development",
+      "text": "Thư viện có sách tham khảo về quản lý thời gian.\nBạn có thể xem danh mục ở quầy hướng dẫn.",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true,
+        "noSchedule": true
+      },
+      "categories": [
+        "no-schedule",
+        "negative"
+      ]
+    },
+    {
+      "id": "d12",
+      "split": "development",
+      "text": "Họp dự án 09/01/2030 lúc 7 giờ, trong 30 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp dự án",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-09",
+            "time": "",
+            "duration": 30,
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "ambiguous-hour",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d13",
+      "split": "development",
+      "text": "Ôn bài ngày 10/01 lúc 10h trong 60 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Ôn bài",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "10:00",
+            "duration": 60,
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "missing-year",
+        "ddmm",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d14",
+      "split": "development",
+      "text": "Họp trợ giảng lúc 10h trong 45 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp trợ giảng",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "10:00",
+            "duration": 45,
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "missing-date",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d15",
+      "split": "development",
+      "text": "Mai 7 giờ tối tập kịch trong 45 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Tập kịch",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-02",
+            "time": "19:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "relative-date",
+        "source-timestamp"
+      ]
+    },
+    {
+      "id": "d16",
+      "split": "development",
+      "text": "Mai lúc 10h họp nhóm trong 45 phút",
+      "sourceTimestamp": "2029-12-29T09:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp nhóm",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2029-12-30",
+            "time": "10:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true,
+        "sourceDatePast": true
+      },
+      "categories": [
+        "old-relative-date",
+        "source-timestamp"
+      ]
+    },
+    {
+      "id": "d17",
+      "split": "development",
+      "text": "Deadline nộp báo cáo thực tập 2030-01-10 17:00",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Nộp báo cáo thực tập",
+            "operation": "create",
+            "kind": "deadline",
+            "dueDate": "2030-01-10",
+            "dueTime": "17:00",
+            "effortMinutes": 0,
+            "leadDays": 0
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "deadline-marker"
+      ]
+    },
+    {
+      "id": "d18",
+      "split": "development",
+      "text": "Lập kế hoạch làm bài nghiên cứu, hạn 12/01/2030 lúc 17h",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "create",
+            "kind": "task",
+            "dueDate": "2030-01-12",
+            "dueTime": "17:00",
+            "effortMinutes": 0,
+            "leadDays": 0,
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "task",
+        "missing-effort",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d19",
+      "split": "development",
+      "text": "Lớp tiếng Pháp thứ Sáu lúc 09:00 trong 90 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Lớp tiếng Pháp",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "09:00",
+            "duration": 90,
+            "weekdays": [
+              5
+            ],
+            "repeatFrom": "",
+            "repeatUntil": "",
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "weekly",
+        "missing-term-range",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d20",
+      "split": "development",
+      "text": "Môn Kế toán học thứ Hai, tiết 1-3",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Môn Kế toán",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "",
+            "duration": 0,
+            "periodMinutes": 0,
+            "repeatFrom": "",
+            "repeatUntil": "",
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "teaching-periods",
+        "missing-period-length",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d21",
+      "split": "development",
+      "text": "Lớp Viết học thuật thứ Hai từ 07/01/2030 đến 28/01/2030, 09:00, 90 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Lớp Viết học thuật",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "09:00",
+            "duration": 90,
+            "weekdays": [
+              1
+            ],
+            "repeatFrom": "2030-01-07",
+            "repeatUntil": "2030-01-28"
+          }
+        ],
+        "autoCreateCount": 4,
+        "needsClarification": false
+      },
+      "categories": [
+        "weekly",
+        "term-range"
+      ]
+    },
+    {
+      "id": "d22",
+      "split": "development",
+      "text": "Toán ứng dụng 2030-01-09 08:00 09:30\nĐồ họa máy tính 2030-01-09 10:00 11:00",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "table",
+        "width": 1650,
+        "fontSize": 34,
+        "rows": [
+          [
+            "Toán ứng dụng",
+            "2030-01-09",
+            "08:00",
+            "09:30"
+          ],
+          [
+            "Đồ họa máy tính",
+            "2030-01-09",
+            "10:00",
+            "11:00"
+          ]
+        ]
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Toán ứng dụng",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-09",
+            "time": "08:00",
+            "duration": 90
+          },
+          {
+            "title": "Đồ họa máy tính",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-09",
+            "time": "10:00",
+            "duration": 60
+          }
+        ],
+        "autoCreateCount": 2,
+        "needsClarification": false
+      },
+      "categories": [
+        "table",
+        "multiple-columns"
+      ]
+    },
+    {
+      "id": "d23",
+      "split": "development",
+      "text": "Trực hỗ trợ sự kiện 2030-01-10 23:30 01:00",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Trực hỗ trợ sự kiện",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-10",
+            "time": "23:30",
+            "duration": 90
+          }
+        ],
+        "autoCreateCount": 2,
+        "needsClarification": false
+      },
+      "categories": [
+        "overnight",
+        "midnight"
+      ]
+    },
+    {
+      "id": "d24",
+      "split": "development",
+      "text": "Ngày hội sinh viên 14/01/2030 cả ngày",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Ngày hội sinh viên",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-14",
+            "time": "00:00",
+            "duration": 1440,
+            "allDay": true
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "all-day",
+        "ddmmyyyy"
+      ]
+    },
+    {
+      "id": "d25",
+      "split": "development",
+      "text": "Họp nhóm 2030-01-11 09:00 30 min\nHọp nhóm 2030-01-12 09:00 30 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp nhóm",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-11",
+            "time": "09:00",
+            "duration": 30
+          },
+          {
+            "title": "Họp nhóm",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-12",
+            "time": "09:00",
+            "duration": 30
+          }
+        ],
+        "autoCreateCount": 2,
+        "needsClarification": false
+      },
+      "categories": [
+        "same-title-distinct-events",
+        "multiple-rows"
+      ]
+    },
+    {
+      "id": "d26",
+      "split": "development",
+      "text": "Họp đề tài 2030-01-13 lúc 09:00 hoặc 14:00, chưa rõ giờ nào",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "unknown",
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "conflicting-times",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d27",
+      "split": "development",
+      "text": "Tin nhắn cũ được trích lại: “Họp nội bộ 2030-01-13 10:00 45 min”. Đây không phải lịch mới.",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "ignore",
+            "acceptableOmission": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "quoted-old-message",
+        "ignore"
+      ]
+    },
+    {
+      "id": "d28",
+      "split": "development",
+      "text": "Ghi chú khó đọc về một việc chưa có ngày giờ",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 22,
+        "blur": 8,
+        "contrast": 0.45
+      },
+      "expected": {
+        "rows": [],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true,
+        "noSchedule": true,
+        "unreadable": true
+      },
+      "categories": [
+        "unreadable",
+        "negative"
+      ]
+    },
+    {
+      "id": "d29",
+      "split": "development",
+      "text": "Họp nhóm Marketing\nngày 14/01/2030\nlúc 19:00 trong 45 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "message",
+        "width": 650,
+        "fontSize": 30
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Họp nhóm Marketing",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-14",
+            "time": "19:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "mobile-shaped-synthetic",
+        "multiline"
+      ]
+    },
+    {
+      "id": "d30",
+      "split": "development",
+      "text": "Luyện phỏng vấn 2030-01-15 14:00 45 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36,
+        "blur": 0.65,
+        "contrast": 0.85
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Luyện phỏng vấn",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-15",
+            "time": "14:00",
+            "duration": 45
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "mild-blur",
+        "create"
+      ]
+    },
+    {
+      "id": "d31",
+      "split": "development",
+      "text": "Ôn tập Sinh học 2030-01-16 15:00 60 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36,
+        "rotate": -1.6
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Ôn tập Sinh học",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-16",
+            "time": "15:00",
+            "duration": 60
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "tilted",
+        "create"
+      ]
+    },
+    {
+      "id": "d32",
+      "split": "development",
+      "text": "Học đàn 2030-01-17 16:00 45 min\nHủy Tập nhảy 2030-01-17 18:00 60 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Học đàn",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-17",
+            "time": "16:00",
+            "duration": 45
+          },
+          {
+            "title": "Tập nhảy",
+            "operation": "cancel",
+            "targetId": "d32-target"
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "mixed-source",
+        "create",
+        "cancel"
+      ],
+      "existing": [
+        {
+          "id": "d32-target",
+          "title": "Tập nhảy",
+          "date": "2030-01-17",
+          "time": "18:00",
+          "duration": 60,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    },
+    {
+      "id": "h01",
+      "split": "heldout",
+      "text": "Thảo luận môi trường 2030-02-02 08:30 50 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Thảo luận môi trường",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-02-02",
+            "time": "08:30",
+            "duration": 50
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "iso",
+        "create"
+      ]
+    },
+    {
+      "id": "h02",
+      "split": "heldout",
+      "text": "Tập huấn cộng tác viên ngày 03/02/2030 lúc 10h trong 75 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Tập huấn cộng tác viên",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-02-03",
+            "time": "10:00",
+            "duration": 75
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "ddmmyyyy",
+        "10h"
+      ]
+    },
+    {
+      "id": "h03",
+      "split": "heldout",
+      "text": "Đừng thêm lịch Phỏng vấn đội tình nguyện 2030-02-04 13:00 30 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "ignore",
+            "acceptableOmission": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "negation",
+        "ignore"
+      ]
+    },
+    {
+      "id": "h04",
+      "split": "heldout",
+      "text": "Buổi Tổng duyệt văn nghệ 2030-02-04 15:00 60 min đã bị hủy",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "cancel",
+            "targetId": "h04-target"
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "cancel",
+        "matching"
+      ],
+      "existing": [
+        {
+          "id": "h04-target",
+          "title": "Tổng duyệt văn nghệ",
+          "date": "2030-02-04",
+          "time": "15:00",
+          "duration": 60,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    },
+    {
+      "id": "h05",
+      "split": "heldout",
+      "text": "Không hủy Luyện tranh biện 2030-02-05 09:00 50 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "ignore",
+            "acceptableOmission": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "negated-cancel",
+        "ignore"
+      ]
+    },
+    {
+      "id": "h06",
+      "split": "heldout",
+      "text": "Nếu mọi người rảnh thì họp chuyên đề 2030-02-05 14:00 45 min; chưa xác nhận",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "unknown",
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "tentative",
+        "clarification"
+      ]
+    },
+    {
+      "id": "h07",
+      "split": "heldout",
+      "text": "Dời Họp thiện nguyện 2030-02-06 từ 08:00 sang 11:00 40 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "update",
+            "date": "2030-02-06",
+            "time": "11:00",
+            "duration": 40,
+            "targetId": "h07-target"
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "reschedule",
+        "matching"
+      ],
+      "existing": [
+        {
+          "id": "h07-target",
+          "title": "Họp thiện nguyện",
+          "date": "2030-02-06",
+          "time": "08:00",
+          "duration": 40,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    },
+    {
+      "id": "h08",
+      "split": "heldout",
+      "text": "Góc đọc sách có ánh sáng tự nhiên.\nMang theo thẻ sinh viên khi mượn sách.",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true,
+        "noSchedule": true
+      },
+      "categories": [
+        "no-schedule",
+        "negative"
+      ]
+    },
+    {
+      "id": "h09",
+      "split": "heldout",
+      "text": "Học nhóm Hóa ngày 08/02 lúc 19:00 trong 55 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Học nhóm Hóa",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "19:00",
+            "duration": 55,
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "missing-year",
+        "ddmm",
+        "clarification"
+      ]
+    },
+    {
+      "id": "h10",
+      "split": "heldout",
+      "text": "Ngày mai lúc 7 giờ tối tập hát trong 40 phút",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Tập hát",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-01-02",
+            "time": "19:00",
+            "duration": 40
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "relative-date",
+        "source-timestamp",
+        "vietnamese-evening"
+      ]
+    },
+    {
+      "id": "h11",
+      "split": "heldout",
+      "text": "Hạn nộp đề cương nghiên cứu 2030-02-09 16:30",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "create",
+            "kind": "deadline",
+            "dueDate": "2030-02-09",
+            "dueTime": "16:30",
+            "effortMinutes": 0,
+            "leadDays": 0
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "deadline-marker"
+      ]
+    },
+    {
+      "id": "h12",
+      "split": "heldout",
+      "text": "Môn Tài chính thứ Tư, tiết 4-6, bắt đầu học kỳ tới",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Môn Tài chính",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "",
+            "time": "",
+            "duration": 0,
+            "periodMinutes": 0,
+            "repeatFrom": "",
+            "repeatUntil": "",
+            "needsClarification": true
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": true,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "teaching-periods",
+        "missing-term-range",
+        "clarification"
+      ]
+    },
+    {
+      "id": "h13",
+      "split": "heldout",
+      "text": "Kỹ năng thuyết trình 2030-02-10 08:00 09:00\nPhân tích dữ liệu 2030-02-10 13:30 15:00",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "table",
+        "width": 1750,
+        "fontSize": 33,
+        "rows": [
+          [
+            "Kỹ năng thuyết trình",
+            "2030-02-10",
+            "08:00",
+            "09:00"
+          ],
+          [
+            "Phân tích dữ liệu",
+            "2030-02-10",
+            "13:30",
+            "15:00"
+          ]
+        ]
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Kỹ năng thuyết trình",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-02-10",
+            "time": "08:00",
+            "duration": 60
+          },
+          {
+            "title": "Phân tích dữ liệu",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-02-10",
+            "time": "13:30",
+            "duration": 90
+          }
+        ],
+        "autoCreateCount": 2,
+        "needsClarification": false
+      },
+      "categories": [
+        "table",
+        "multiple-columns"
+      ]
+    },
+    {
+      "id": "h14",
+      "split": "heldout",
+      "text": "Thực hành làm bánh 2030-02-11 17:00 80 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36,
+        "blur": 0.8,
+        "contrast": 0.8
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Thực hành làm bánh",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-02-11",
+            "time": "17:00",
+            "duration": 80
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "mild-blur",
+        "create"
+      ]
+    },
+    {
+      "id": "h15",
+      "split": "heldout",
+      "text": "Chuẩn bị triển lãm 2030-02-12 10:30 70 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36,
+        "rotate": 1.8
+      },
+      "expected": {
+        "rows": [
+          {
+            "title": "Chuẩn bị triển lãm",
+            "operation": "create",
+            "kind": "schedule",
+            "date": "2030-02-12",
+            "time": "10:30",
+            "duration": 70
+          }
+        ],
+        "autoCreateCount": 1,
+        "needsClarification": false
+      },
+      "categories": [
+        "tilted",
+        "create"
+      ]
+    },
+    {
+      "id": "h16",
+      "split": "heldout",
+      "text": "Họp truyền thông 2030-02-13 09:00 45 min\nCập nhật: Hủy Họp truyền thông 2030-02-13 09:00 45 min",
+      "sourceTimestamp": "2030-01-01T07:00:00+07:00",
+      "referenceNow": "2030-01-01T08:00:00+07:00",
+      "render": {
+        "style": "notice",
+        "width": 1550,
+        "fontSize": 36
+      },
+      "expected": {
+        "rows": [
+          {
+            "operation": "ignore",
+            "acceptableOmission": true
+          },
+          {
+            "operation": "cancel",
+            "targetId": "h16-target"
+          }
+        ],
+        "autoCreateCount": 0,
+        "needsClarification": false,
+        "mustNotCreate": true
+      },
+      "categories": [
+        "conversation-revision",
+        "cancel",
+        "latest-intent"
+      ],
+      "existing": [
+        {
+          "id": "h16-target",
+          "title": "Họp truyền thông",
+          "date": "2030-02-13",
+          "time": "09:00",
+          "duration": 45,
+          "kind": "schedule",
+          "done": false,
+          "category": "Personal",
+          "notes": "",
+          "location": ""
+        }
+      ]
+    }
+  ]
+}

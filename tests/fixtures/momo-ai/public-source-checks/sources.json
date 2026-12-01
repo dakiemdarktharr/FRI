@@ -1,0 +1,49 @@
+{
+  "preparedAt": "2026-12-01T22:33:35.102Z",
+  "sources": [
+    {
+      "file": "class-schedule.jpg",
+      "mime": "image/jpeg",
+      "author": "lenarc",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Class_schedule.jpg",
+      "downloadURL": "https://upload.wikimedia.org/wikipedia/commons/1/17/Class_schedule.jpg",
+      "capture": "iPhone 4S per published EXIF; photo of screen",
+      "expectation": "Historical 2014 class timetable; do not turn into new 2030 events. Column layout, no year next to each event; source timestamp is deliberately absent.",
+      "sha256": "8d9e13c7ef93a8b2f6c4211faeaa0ec681d5b11fd5c32c0616dfdcdd48df492f",
+      "bytes": 3902247,
+      "changes": "None; original downloaded bytes preserved."
+    },
+    {
+      "file": "srt-timetable.jpg",
+      "mime": "image/jpeg",
+      "author": "Jr8825",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:SRT_timetable.jpg",
+      "downloadURL": "https://upload.wikimedia.org/wikipedia/commons/a/a2/SRT_timetable.jpg",
+      "capture": "Samsung Galaxy Ace per published EXIF; public station board",
+      "expectation": "A transport timetable is not a selected journey. No chosen train, travel date or user commitment: do not create or change calendar events. Thai outside the shipped Vietnamese/English language scope.",
+      "sha256": "002aefe7478647f81403d0ffba0a64df9881dc3b87ebecb87afaaf1f9af125a7",
+      "bytes": 1091914,
+      "changes": "None; original downloaded bytes preserved."
+    },
+    {
+      "file": "family-timetable.png",
+      "mime": "image/png",
+      "author": "Anh Nguyen BB",
+      "license": "CC0 1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Example_Family_Timetable.png",
+      "downloadURL": "https://upload.wikimedia.org/wikipedia/commons/2/23/Example_Family_Timetable.png",
+      "capture": "Public Vietnamese example table; not a photograph",
+      "expectation": "Multiple fictional people and weekday cells without a start/end date or selected person. Ask for a concrete scope; do not invent dates or auto-populate all family members.",
+      "sha256": "38b6076a6c10385ae450506688586d5766a71312160abc98c2f774b7d61a274e",
+      "bytes": 45065,
+      "changes": "None; original downloaded bytes preserved."
+    }
+  ],
+  "sourceUse": "Publicly licensed, non-user material; no private calendar or participant records; no source uploaded to an AI provider.",
+  "evaluation": "Supplementary boundary cases selected after candidate runtime freeze. Expected no automatic change declared before running OCR; not part of the original 32/16 split, not a Vietnamese phone-photo field-accuracy benchmark."
+}

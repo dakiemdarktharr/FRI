@@ -266,6 +266,8 @@ final class FRICalendarSession {
     var onlyPending = false
     var collection: String?
     var restoreCandidate: CalendarState?
+    var restoreIsLegacy = false
+    var sourcePreviews: [String: Data] = [:]
     var matchResults: [DateInterval]?
 
     func open() {
@@ -535,7 +537,12 @@ final class FRICalendarSession {
                 guard !result.rows.isEmpty else { throw SourceFailure(result.warnings.first ?? "No plans found in this source.") }
                 let planner = try SourcePlanner()
                 let candidates = try result.rows.prefix(500).map { try planner.normalized($0) }
-                let rows = try candidates.filter { try !planner.past($0) }
+                let rows = try candidates.filter { row in
+                    // A cancellation/update can refer to an older appointment.
+                    // The lifecycle core must receive it to match and review it.
+                    if row["operation"]?.string != "create" { return true }
+                    return try !planner.past(row)
+                }
                 guard !rows.isEmpty else { throw SourceFailure("All plans in this source have already passed.") }
                 var warnings = result.warnings
                 if rows.count < result.rows.count { warnings.append("\(result.rows.count - rows.count) past or excess plans skipped.") }
@@ -558,6 +565,12 @@ final class FRICalendarSession {
                     summary = "Added \(outcome.added) · Needs attention \(outcome.held) · Skipped \(outcome.skipped)"
                 }) {
                     guard sourceReadGeneration == generation else { return }
+                    if let image = result.previewImage, image.count <= 2 * 1024 * 1024 {
+                        sourcePreviews[batch.id] = image
+                        while sourcePreviews.count > 5, let oldest = sourcePreviews.keys.sorted().first(where: { $0 != batch.id }) {
+                            sourcePreviews.removeValue(forKey: oldest)
+                        }
+                    }
                     message = summary
                     guard panel == startingPanel, selectedSource == startingSource,
                           startingPanel == .importPlans else { return }
@@ -605,7 +618,7 @@ final class FRICalendarSession {
                     if item.flexible == base.flexible { item.flexible = current.flexible }
                     if item.notes == base.notes { item.notes = current.notes }
                     item.done = current.done
-                    item.sourceKey = current.sourceKey
+                    item.retainSourceMetadata(from: current)
                 }
                 try item.validate()
                 if !item.isDeadline, item.duration == 0 { throw CalendarError.invalidAppointment }

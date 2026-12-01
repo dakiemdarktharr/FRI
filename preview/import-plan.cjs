@@ -1,5 +1,8 @@
 (function(root){
  'use strict';
+ const Intent=typeof module==='object'?require('./source-intent.cjs'):root.FriSourceIntent;
+ const metadata=['sourceScope','sourceUid','recurrenceId','eventIdentity','seriesIdentity','sourceSequence','sourceDtstamp','sourceSnapshotHash','sourcePart','sourceTargetScope','operationId','sourceSeriesComplete','sourceRangeFrom','sourceRangeUntil','sourceOccurrenceStart','sourceBaseline','targetTitle','targetDate','targetTime','targetId','sourceTimestamp','clarification','fieldEvidence','operationDecision','ocrReview','fieldDecisions'];
+ const provenance=r=>Object.fromEntries(metadata.filter(k=>r[k]!==undefined).map(k=>[k,r[k]]));
  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&day(new Date(s+'T12:00:00'))===s;
  const validTime=s=>typeof s==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -9,23 +12,55 @@
  const stamp=(d,t)=>new Date(d+'T'+t+':00').getTime();
  const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
  const text=(s,n=160)=>typeof s==='string'?s.trim().slice(0,n):'';
- function normalize(raw){
+ const reviewFields=['title','date','time','duration','dueDate','dueTime','effortMinutes','repeatFrom','repeatUntil','weekdays'];
+ function reviewMetadata(raw,trusted){
+  const ocrReview={},fieldDecisions={};
+  for(const field of reviewFields){const value=raw.ocrReview?.[field];if(!value||typeof value!=='object')continue;
+   ocrReview[field]={...(field==='title'?{sourceValue:text(value.sourceValue,160)}:{}),confidence:Number.isFinite(value.confidence)&&value.confidence>=0&&value.confidence<=100?value.confidence:null,words:(Array.isArray(value.words)?value.words:[]).slice(0,40).map(word=>({text:text(word.text,120),confidence:Number.isFinite(word.confidence)&&word.confidence>=0&&word.confidence<=100?word.confidence:null})),reason:text(value.reason,500)};
+   const decision=raw.fieldDecisions?.[field];if(trusted&&decision&&typeof decision.value==='string'&&typeof decision.evidenceHash==='string'&&typeof decision.reviewHash==='string')fieldDecisions[field]={value:decision.value.slice(0,1000),evidenceHash:decision.evidenceHash.slice(0,40),reviewHash:decision.reviewHash.slice(0,40)};
+  }
+  return Object.keys(ocrReview).length?{ocrReview,fieldDecisions}:{};
+ }
+ function normalize(raw,options={}){
+  raw=raw&&typeof raw==='object'?raw:{};
+  const intent=Intent.classify(raw.evidence||raw.intentEvidence||raw.title,raw.operation);
+  if(raw.operationDecision&&raw.operationDecision.evidenceHash!==hash(raw.evidence))Object.assign(intent,{operation:'unknown',intentReason:'Nguồn đã đổi sau lần xác nhận. Hãy xác nhận lại thao tác.'});
+  if(options.userDecision===true&&raw.operationDecision?.evidenceHash===hash(raw.evidence)&&Intent.operations.includes(raw.operationDecision?.operation))Object.assign(intent,{operation:raw.operationDecision.operation,intentReason:'Người dùng đã xác nhận thao tác cho nguồn này.'});
   const n=(v,max)=>Number.isInteger(v)&&v>0&&v<=max?v:0;
-  return {title:text(raw.title),kind:['schedule','deadline','task'].includes(raw.kind)?raw.kind:'',date:validDate(raw.date)?raw.date:'',time:validTime(raw.time)?raw.time:'',duration:n(raw.duration,1440),dueDate:validDate(raw.dueDate)?raw.dueDate:'',dueTime:validTime(raw.dueTime)?raw.dueTime:'',effortMinutes:n(raw.effortMinutes,525600),leadDays:n(raw.leadDays,366),periods:n(raw.periods,30),periodMinutes:n(raw.periodMinutes,180),weekdays:[...new Set((Array.isArray(raw.weekdays)?raw.weekdays:[]).filter(v=>Number.isInteger(v)&&v>=0&&v<7))],repeatFrom:validDate(raw.repeatFrom)?raw.repeatFrom:'',repeatUntil:validDate(raw.repeatUntil)?raw.repeatUntil:'',location:text(raw.location,200),evidence:text(raw.evidence,1200),sourceKey:text(raw.sourceKey,220),notes:text(raw.notes,1000),allDay:raw.allDay===true};
+  const meta=provenance(raw);delete meta.ocrReview;delete meta.fieldDecisions;
+  return {...meta,...reviewMetadata(raw,options.userDecision===true),...intent,title:text(raw.title),kind:['schedule','deadline','task'].includes(raw.kind)?raw.kind:'',date:validDate(raw.date)?raw.date:'',time:validTime(raw.time)?raw.time:'',duration:n(raw.duration,1440),dueDate:validDate(raw.dueDate)?raw.dueDate:'',dueTime:validTime(raw.dueTime)?raw.dueTime:'',effortMinutes:n(raw.effortMinutes,525600),leadDays:n(raw.leadDays,366),periods:n(raw.periods,30),periodMinutes:n(raw.periodMinutes,180),weekdays:[...new Set((Array.isArray(raw.weekdays)?raw.weekdays:[]).filter(v=>Number.isInteger(v)&&v>=0&&v<7))],repeatFrom:validDate(raw.repeatFrom)?raw.repeatFrom:'',repeatUntil:validDate(raw.repeatUntil)?raw.repeatUntil:'',location:text(raw.location,200),evidence:text(raw.evidence,1200),sourceKey:text(raw.sourceKey,220),notes:text(raw.notes,1000),allDay:raw.allDay===true};
+ }
+ function reviewMissing(r){
+  if(r.operation==='ignore')return null;
+  const labels={title:'tên lịch',date:'ngày',time:'giờ bắt đầu',duration:'thời lượng',dueDate:'ngày đến hạn',dueTime:'giờ đến hạn',effortMinutes:'thời gian làm việc',repeatFrom:'ngày bắt đầu lặp',repeatUntil:'ngày kết thúc lặp',weekdays:'các thứ trong tuần'};
+  for(const field of reviewFields){const review=r.ocrReview?.[field];if(!review)continue;const decision=r.fieldDecisions?.[field];
+   if(!decision||decision.value!==JSON.stringify(r[field])||decision.evidenceHash!==hash(r.evidence)||decision.reviewHash!==hash(JSON.stringify(review)))return [field,'Kiểm tra '+labels[field]+' đọc từ ảnh. '+(review.reason||'Đối chiếu ảnh gốc rồi sửa hoặc xác nhận giá trị.')];
+  }
+  return null;
+ }
+ function confirmField(row,field,value){
+  if(![...reviewFields,'kind','leadDays','periodMinutes'].includes(field))throw Error('Trường xác nhận không hợp lệ.');
+  const next=normalize({...row,[field]:value},{userDecision:true});if(!next[field]||Array.isArray(next[field])&&!next[field].length)throw Error('Nhập giá trị hợp lệ.');
+  if(field==='title'&&['update','cancel'].includes(next.operation)&&text(row.targetTitle)&&[row.title,row.fieldEvidence?.title,row.ocrReview?.title?.sourceValue].some(value=>text(value)===text(row.targetTitle)))next.targetTitle=next.title;
+  if(next.ocrReview?.[field])next.fieldDecisions={...(next.fieldDecisions||{}),[field]:{value:JSON.stringify(next[field]),evidenceHash:hash(next.evidence),reviewHash:hash(JSON.stringify(next.ocrReview[field]))}};
+  return next;
  }
  function missing(r){
-  if(!r.title)return ['title','What is this plan called?'];
-  if(!r.kind)return ['kind','Is this a schedule or a one-time task?'];
+  if(r.operation==='unknown')return ['operation',r.intentReason||'Bạn muốn tạo, sửa, hủy hay bỏ qua thông tin này?'];
+  const review=reviewMissing(r);if(review)return review;
+  if(['cancel','update','ignore'].includes(r.operation))return null;
+  if(!r.title)return ['title','Kế hoạch này tên là gì?'];
+  if(!r.kind)return ['kind','Đây là lịch hẹn, công việc hay mốc hạn?'];
   if(r.kind==='task'||r.kind==='deadline'){
-   if(!r.dueDate)return ['dueDate','What is the deadline date?'];
-   if(!r.dueTime)return ['dueTime','What time is it due?'];
-   if(r.kind==='task'&&!r.effortMinutes)return ['effortMinutes','How many minutes of work will it take?'];
-   if(r.kind==='task'&&!r.leadDays)return ['leadDays','How many days before the deadline should work begin?'];
+   if(!r.dueDate)return ['dueDate','Hạn chót vào ngày nào?'];
+   if(!r.dueTime)return ['dueTime','Hạn chót lúc mấy giờ?'];
+   if(r.kind==='task'&&!r.effortMinutes)return ['effortMinutes','Bạn cần bao nhiêu phút để làm việc này?'];
+   if(r.kind==='task'&&!r.leadDays)return ['leadDays','Bạn muốn bắt đầu trước hạn bao nhiêu ngày?'];
   }else{
-   if(r.weekdays.length){if(!r.repeatFrom)return ['repeatFrom','When does this timetable begin?'];if(!r.repeatUntil)return ['repeatUntil','When does this timetable end?'];}
-   else if(!r.date)return ['date','Which date is this for?'];
-   if(!r.time)return ['time','What time does it start?'];
-   if(!r.duration){if(r.periods&&!r.periodMinutes)return ['periodMinutes','How long is one teaching period, in minutes?'];return ['duration','How many minutes does it last?'];}
+   if(r.weekdays.length){if(!r.repeatFrom)return ['repeatFrom','Thời khóa biểu bắt đầu từ ngày nào?'];if(!r.repeatUntil)return ['repeatUntil','Thời khóa biểu kết thúc ngày nào?'];}
+   else if(!r.date)return ['date','Lịch này vào ngày nào?'];
+   if(!r.time)return ['time','Bắt đầu lúc mấy giờ?'];
+   if(!r.duration){if(r.periods&&!r.periodMinutes)return ['periodMinutes','Một tiết học dài bao nhiêu phút?'];return ['duration','Lịch này kéo dài bao nhiêu phút?'];}
   }
   return null;
  }
@@ -36,16 +71,19 @@
   return validDate(r.date)&&(r.time&&r.duration?stamp(r.date,r.time)+r.duration*60000<=now:r.date<day(new Date(now)));
  }
  function task(r,date,at,duration,kind='schedule',suffix=''){
-  return {id:'import-'+hash([r.sourceKey||r.title,date,at,kind,suffix].join('|')),sourceKey:(r.sourceKey||'source-'+hash(r.title+'|'+r.evidence))+':'+date+':'+at+':'+kind+suffix,title:r.title,date,time:at,duration,kind,allDay:r.allDay,category:r.kind==='task'?'Work':'Personal',location:r.location,notes:text((r.notes?r.notes+'\n':'')+(r.evidence?'Source: '+r.evidence:''),2000),done:false};
+  const t={...provenance(r),id:'import-'+hash([r.eventIdentity||r.sourceKey||r.title,r.eventIdentity?r.sourcePart||0:date,r.eventIdentity?'':at,kind,suffix].join('|')),sourceKey:(r.sourceKey||'source-'+hash(r.title+'|'+r.evidence))+':'+date+':'+at+':'+kind+suffix,title:r.title,date,time:at,duration,kind,allDay:r.allDay,category:r.kind==='task'?'Work':'Personal',location:r.location,notes:text((r.notes?r.notes+'\n':'')+(r.evidence?'Source: '+r.evidence:''),2000),done:false};
+  if(root.FriSourceLifecycle)t.sourceBaseline=root.FriSourceLifecycle.contentFingerprint(t);return t;
  }
  function overlap(a,b){return a.date===b.date&&a.duration>0&&b.duration>0&&minutes(a.time)<minutes(b.time)+b.duration&&minutes(b.time)<minutes(a.time)+a.duration}
  function plan(input,existing=[],options={}){
   const now=options.now??Date.now(),today=day(new Date(now)),workStart=options.workStart??540,workEnd=options.workEnd??1080,chunk=options.sessionMinutes??60,breakMinutes=options.breakMinutes??10;
   if(!(Number.isInteger(workStart)&&Number.isInteger(workEnd)&&workStart>=0&&workEnd<=1440&&workStart<workEnd&&Number.isInteger(chunk)&&chunk>=15&&chunk<=240&&Number.isInteger(breakMinutes)&&breakMinutes>=0&&breakMinutes<=120))throw Error('Choose a valid work window and session length.');
-  const rows=input.map(normalize),tasks=[],skipped=[],issues=[],conflicts=[],keys=new Set(existing.map(key)),sources=new Set(existing.filter(t=>t.sourceKey).map(t=>t.sourceKey));
-  const add=t=>{if(keys.has(key(t))||sources.has(t.sourceKey)){skipped.push({title:t.title,reason:'Already on your calendar'});return false}keys.add(key(t));sources.add(t.sourceKey);tasks.push(t);return true};
+  const rows=input.map(r=>normalize(r,{userDecision:options.userDecisions===true})),tasks=[],skipped=[],issues=[],conflicts=[],keys=new Set(existing.map(key)),sources=new Set(existing.filter(t=>t.sourceKey).map(t=>t.sourceKey));
+  const add=t=>{if((!t.eventIdentity&&keys.has(key(t)))||sources.has(t.sourceKey)){skipped.push({title:t.title,reason:'Already on your calendar'});return false}keys.add(key(t));sources.add(t.sourceKey);tasks.push(t);return true};
   const pending=[],reservedBreaks=[];
   for(const r of rows){
+   if(r.operation==='ignore'){skipped.push({title:r.title,reason:r.intentReason});continue}
+   if(r.operation!=='create'){issues.push({row:r,field:'operation',reason:r.intentReason||'Review the requested change before applying it.'});continue}
    if(past(r,now)){skipped.push({title:r.title,reason:'Already past'});continue}
    const m=missing(r);if(m){issues.push({row:r,field:m[0],reason:m[1]});continue}
    if(r.kind==='task'){pending.push(r);continue}
@@ -81,6 +119,6 @@
   tasks.forEach((t,i)=>{for(const other of [...existing,...tasks.slice(0,i)])if(overlap(t,other))conflicts.push({task:t,other})});
   return {tasks,skipped,issues,conflicts};
  }
- function plain(source){return String(source).split(/\r?\n/).filter(s=>s.trim()).map(line=>{const dates=line.match(/\d{4}-\d{2}-\d{2}/g)||[],times=line.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g)||[],kind=/deadline|due|assignment|hạn nộp|bài tập/i.test(line)?'task':'schedule',duration=line.match(/(\d+)\s*(?:min|minutes|phút)/i)?.[1],hours=line.match(/(\d+(?:\.\d+)?)\s*(?:hours?|giờ)/i)?.[1],days=line.match(/(\d+)\s*(?:days?|ngày)/i)?.[1];return normalize({title:line.replace(/\d{4}-\d{2}-\d{2}|\b\d{2}:\d{2}\b|\b\d+(?:\.\d+)?\s*(?:minutes?|min|hours?|days?)\b/gi,'').replace(/\b(?:due|deadline|assignment)\b/gi,'').trim(),kind,date:kind==='schedule'?dates[0]:'',time:kind==='schedule'?times[0]:'',duration:times.length>1?((minutes(times[1])-minutes(times[0])+1440)%1440):Number(duration||hours*60)||0,dueDate:kind==='task'?dates[0]:'',dueTime:kind==='task'?times[0]:'',effortMinutes:Number(duration||hours*60)||0,leadDays:Number(days)||0,evidence:line})})}
- const api={normalize,missing,past,plan,plain,day,shift,validDate,validTime,stamp,key,hash};if(typeof module==='object')module.exports=api;else root.FriImport=api;
+ function plain(source,options={}){return Intent.withOcrEvidence(Intent.extractAll(String(source),options),options.ocr).map(row=>normalize(row))}
+ const api={normalize,missing,reviewMissing,confirmField,past,plan,plain,day,shift,validDate,validTime,stamp,key,hash};if(typeof module==='object')module.exports=api;else root.FriImport=api;
 })(typeof window==='undefined'?globalThis:window);

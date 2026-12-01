@@ -1,0 +1,45 @@
+'use strict';
+const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('../../node_modules/playwright');
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    const errors = [], requests = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+    await page.goto(pathToFileURL(path.join(__dirname, 'pilot-baseline.html')).href);
+    await page.locator('#title').fill('QA synthetic plan');
+    await page.locator('#date').fill('2030-01-03');
+    await page.locator('#time').fill('09:30');
+    await page.locator('#duration').fill('60');
+    await page.locator('#editor button[type=submit]').click();
+    assert.equal(await page.locator('#events tr').count(), 1);
+    await page.getByRole('button', { name: 'Sửa QA synthetic plan', exact: true }).click();
+    await page.locator('#time').fill('11:30');
+    await page.locator('#editor button[type=submit]').click();
+    assert.match(await page.locator('#events').innerText(), /11:30/);
+    await page.locator('#undo').click();
+    assert.match(await page.locator('#events').innerText(), /09:30/);
+    await page.getByRole('button', { name: 'Hủy QA synthetic plan', exact: true }).click();
+    assert.equal(await page.locator('#events tr').count(), 0);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('#events tr').count(), 1);
+    await page.locator('#kind').selectOption('deadline');
+    await page.locator('#title').fill('QA deadline');
+    await page.locator('#date').fill('2030-01-06');
+    await page.locator('#time').fill('17:00');
+    assert.equal(await page.locator('#duration').isDisabled(), true);
+    await page.locator('#editor button[type=submit]').click();
+    assert.match(await page.locator('#events').innerText(), /Mốc hạn/);
+    await page.locator('#condition').selectOption('B');
+    await page.locator('#source-text').fill('Cancel narrow baseline 2030-01-04 10:00 30 min');
+    await page.locator('#parse').click();
+    assert.equal(await page.locator('#events tr').count(), 3, 'Published intent-blind baseline must not silently become the FRI parser');
+    assert.deepEqual(errors, []); assert.deepEqual(requests, []);
+    const out = path.resolve(__dirname, '../../../output/momo-implementation-2026-12-02/research-kit-verification.json');
+    fs.writeFileSync(out, JSON.stringify({ checkedAt: new Date().toISOString(), kind: 'automated validation of prospective research tools; not participant observations', participantCount: 0, tests: ['manual create', 'edit time and Undo', 'cancel and Undo', 'deadline marker without effort', 'documented narrow baseline behavior', 'no outbound HTTP requests'], result: 'PASS', humanElapsedTime: null, humanSuccessRate: null, errors }, null, 2) + '\n');
+    console.log('PASS prospective pilot control tools. No participant session or human outcome recorded.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,3 +1,4 @@
+import CryptoKit
 import EventKit
 import FRICore
 import FRIDesign
@@ -22,15 +23,15 @@ private enum FRIImportFailure: LocalizedError {
 enum FRIImportReader {
     static func link(_ entered: String) async throws -> SourceRead {
         let source = try await PublicCalendarSource.read(entered)
-        return try parse(source, name: "")
+        return try parse(source, name: "", sourceScope: "url:" + entered.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    static func parse(_ text: String, name: String) throws -> SourceRead {
+    static func parse(_ text: String, name: String, sourceScope: String? = nil) throws -> SourceRead {
         if text.localizedCaseInsensitiveContains("application/ld+json") || ["html", "htm"].contains(URL(fileURLWithPath: name).pathExtension.lowercased()) {
             let result = PlanImport.structuredEvents(text)
             return SourceRead(rows: result.appointments.map(row), warnings: result.notices)
         }
-        return try SourcePlanner().read(text, name: name)
+        return try SourcePlanner().read(text, name: name, sourceScope: sourceScope)
     }
 
     static func website(_ pages: [FRISourcePage], warnings: [String] = []) throws -> SourceRead {
@@ -47,7 +48,7 @@ enum FRIImportReader {
                 let identityFields = kind == "task" || kind == "deadline"
                     ? ["title", "kind", "dueDate", "dueTime", "effortMinutes", "leadDays"]
                     : ["title", "kind", "date", "time", "duration", "weekdays", "repeatFrom", "repeatUntil"]
-                let identity = identityFields
+                let identity = (["operation", "sourceScope", "eventIdentity"] + identityFields)
                     .map { key -> String in
                         guard let value = normalized[key] else { return "" }
                         if case .string(let string) = value { return string }
@@ -73,7 +74,7 @@ enum FRIImportReader {
             var unmatchedTextRows: [SourceRow] = []
             if !page.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 do {
-                    let read = try planner.read(page.text, name: "")
+                    let read = try planner.read(page.text, name: "", sourceScope: "url:" + page.url)
                     append(read.rows)
                     unmatchedTextRows = read.rows.map(normalized)
                     result.warnings.append(contentsOf: read.warnings)
@@ -109,11 +110,13 @@ enum FRIImportReader {
     }
 
     static func row(_ item: Appointment) -> SourceRow {
-        ["title": .string(item.title), "kind": .string(item.isDeadline ? "deadline" : "schedule"),
-         "date": .string(item.date), "time": .string(item.time), "dueDate": .string(item.date),
-         "dueTime": .string(item.time), "duration": .number(Double(item.duration)),
-         "location": .string(item.location), "notes": .string(item.notes), "allDay": .bool(item.allDay == true),
-         "sourceKey": .string(item.sourceKey ?? "")]
+        // Preserve source metadata instead of manually copying a lossy subset.
+        var result = (try? JSONDecoder().decode(SourceRow.self, from: JSONEncoder().encode(item))) ?? [:]
+        result["kind"] = .string(item.isDeadline ? "deadline" : "schedule")
+        result["dueDate"] = .string(item.date)
+        result["dueTime"] = .string(item.time)
+        result["evidence"] = .string(item.evidence ?? [item.title, item.notes].joined(separator: " · "))
+        return result
     }
 
     static func file(_ url: URL) throws -> SourceRead {
@@ -127,6 +130,7 @@ enum FRIImportReader {
         guard (info.fileSize ?? limit + 1) <= limit else { throw FRIImportFailure.limit }
         if document {
             guard let pdf = PDFDocument(url: url), !pdf.isLocked else { throw FRIImportFailure.unreadable }
+            var usedOCR = false
             let text = try (0..<min(pdf.pageCount, 15)).compactMap { index -> String? in
                 guard let page = pdf.page(at: index) else { return nil }
                 if let text = page.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
@@ -137,9 +141,10 @@ enum FRIImportReader {
                 #else
                 guard let cgImage = pageImage.cgImage else { return nil }
                 #endif
+                usedOCR = true
                 return try recognize(cgImage, orientation: .up)
             }.joined(separator: "\n")
-            var result = try SourcePlanner().read(text, name: url.lastPathComponent)
+            var result = try SourcePlanner().read(text, name: url.lastPathComponent, ocr: usedOCR ? ["text": .string(text)] : nil)
             if pdf.pageCount > 15 { result.warnings.append("Only the first 15 PDF pages were read.") }
             return result
         }
@@ -150,7 +155,14 @@ enum FRIImportReader {
                     kCGImageSourceCreateThumbnailWithTransform: true,
                     kCGImageSourceThumbnailMaxPixelSize: 2400
                   ] as CFDictionary) else { throw FRIImportFailure.unreadable }
-            return try SourcePlanner().read(recognize(cgImage, orientation: .up), name: url.lastPathComponent)
+            let text = try recognize(cgImage, orientation: .up)
+            var result = try SourcePlanner().read(text, name: url.lastPathComponent, ocr: ["text": .string(text)])
+            let preview = NSMutableData()
+            if let destination = CGImageDestinationCreateWithData(preview, UTType.jpeg.identifier as CFString, 1, nil) {
+                CGImageDestinationAddImage(destination, cgImage, [kCGImageDestinationLossyCompressionQuality: 0.75] as CFDictionary)
+                if CGImageDestinationFinalize(destination), preview.length <= 2 * 1024 * 1024 { result.previewImage = preview as Data }
+            }
+            return result
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
@@ -161,7 +173,10 @@ enum FRIImportReader {
             return try planner.read(planner.documentText(data), name: url.lastPathComponent)
         }
         guard let text = String(data: data, encoding: .utf8) else { throw FRIImportFailure.unreadable }
-        return try parse(text, name: url.lastPathComponent)
+        // A source path is hashed locally: stable across reads, no private path
+        // is written into the calendar or exported backup.
+        let digest = SHA256.hash(data: Data(url.standardizedFileURL.path.utf8)).map { String(format: "%02x", $0) }.joined()
+        return try parse(text, name: url.lastPathComponent, sourceScope: "file:" + digest)
     }
 
     static func recognize(_ image: CGImage, orientation: CGImagePropertyOrientation) throws -> String {
@@ -169,127 +184,10 @@ enum FRIImportReader {
         request.recognitionLevel = .accurate
         try VNImageRequestHandler(cgImage: image, orientation: orientation).perform([request])
         let observations = request.results ?? []
-        let segments = try observations.flatMap { observation -> [FRISpatialWord] in
-            guard let recognized = observation.topCandidates(1).first else { return [] }
-            let text = recognized.string
-            let nsText = text as NSString
-            guard nsText.length > 0 else { return [] }
-            let tokenPattern = try NSRegularExpression(pattern: #"\S+"#)
-            let dateTimePattern = try NSRegularExpression(pattern: #"\d{4}-\d{2}-\d{2}|(?:[01]?\d|2[0-3]):[0-5]\d"#)
-            let tokens = tokenPattern.matches(in: text, range: NSRange(location: 0, length: nsText.length))
-            var words: [FRISpatialWord] = []
-            for token in tokens {
-                guard let tokenRange = Range(token.range, in: text) else { continue }
-                let tokenText = String(text[tokenRange])
-                let submatches = dateTimePattern.matches(in: tokenText, range: NSRange(location: 0, length: (tokenText as NSString).length))
-                let ranges = submatches.isEmpty ? [NSRange(location: 0, length: (tokenText as NSString).length)] : submatches.map(\.range)
-                for range in ranges {
-                    guard let localRange = Range(range, in: tokenText),
-                          let originalRange = Range(NSRange(location: token.range.location + range.location,
-                                                             length: range.length), in: text) else { continue }
-                    let fragment = String(tokenText[localRange])
-                    let visionBox = try? recognized.boundingBox(for: originalRange)
-                    let normalized = visionBox?.boundingBox ?? observation.boundingBox
-                    let rect = CGRect(x: normalized.minX * CGFloat(image.width),
-                                      y: (1 - normalized.maxY) * CGFloat(image.height),
-                                      width: normalized.width * CGFloat(image.width),
-                                      height: normalized.height * CGFloat(image.height))
-                    words.append(FRISpatialWord(text: fragment, rect: rect))
-                }
-            }
-            return words
-        }
-        let layout = FRISpatialOCR.layoutText(segments)
-        if !layout.text.isEmpty && layout.records == layout.dates { return layout.text }
+        // Preserve every recognized word: layout reconstruction must not discard
+        // cancellation, negation, alternatives or quoted-message context.
+        // Native multi-column recognition still needs a real-device receipt.
         return observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-    }
-}
-
-private struct FRISpatialWord {
-    let text: String
-    let rect: CGRect
-    var height: CGFloat { rect.height }
-    var midY: CGFloat { rect.midY }
-}
-
-private enum FRISpatialOCR {
-    private static let datePattern = try! NSRegularExpression(pattern: #"^\d{4}-\d{2}-\d{2}$"#)
-    private static let timePattern = try! NSRegularExpression(pattern: #"^(?:[01]?\d|2[0-3]):[0-5]\d$"#)
-
-    static func layoutText(_ input: [FRISpatialWord]) -> (text: String, dates: Int, records: Int) {
-        let words = input.sorted { $0.rect.minY == $1.rect.minY ? $0.rect.minX < $1.rect.minX : $0.rect.minY < $1.rect.minY }
-        let anchors = words.filter { matches(datePattern, $0.text) }
-        var records: [String] = []
-
-        func sameRow(_ a: FRISpatialWord, _ b: FRISpatialWord) -> Bool {
-            abs(a.midY - b.midY) < max(a.height, b.height) * 0.55
-        }
-        func text(_ words: [FRISpatialWord]) -> String {
-            words.sorted { $0.rect.minX < $1.rect.minX }.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        func nearestAnchorBounds(_ anchor: FRISpatialWord, index: Int) -> (left: CGFloat, right: CGFloat) {
-            let peers = anchors.enumerated().filter { $0.offset != index && sameRow(anchor, $0.element) }.map(\.element)
-            let right = peers.filter { $0.rect.minX > anchor.rect.minX }.map(\.rect.minX).min() ?? .infinity
-            let left = peers.filter { $0.rect.minX < anchor.rect.minX }.map(\.rect.maxX).max() ?? -.infinity
-            return (left, right)
-        }
-
-        for (anchorIndex, anchor) in anchors.enumerated() {
-            let (leftX, nextX) = nearestAnchorBounds(anchor, index: anchorIndex)
-            var titleWords = words.filter {
-                sameRow(anchor, $0) && $0.rect.maxX < anchor.rect.minX && $0.rect.minX > leftX &&
-                $0.text.rangeOfCharacter(from: .letters) != nil
-            }.sorted { $0.rect.minX < $1.rect.minX }
-            let inlineTitle = !titleWords.isEmpty
-            if titleWords.isEmpty {
-                let above = words.filter {
-                    $0.rect.maxY < anchor.rect.minY && anchor.rect.minY - $0.rect.maxY < max(130, anchor.height * 6) &&
-                    $0.rect.minX >= anchor.rect.minX - 30 && $0.rect.minX < min(nextX - 30, anchor.rect.minX + 370) &&
-                    $0.text.rangeOfCharacter(from: .letters) != nil && !matches(timePattern, $0.text)
-                }
-                if let nearest = above.max(by: { $0.rect.maxY < $1.rect.maxY }) {
-                    titleWords = above.filter { sameRow(nearest, $0) }.sorted { $0.rect.minX < $1.rect.minX }
-                }
-            }
-            var times = words.filter {
-                matches(timePattern, $0.text) && sameRow(anchor, $0) && $0.rect.midX > anchor.rect.midX && $0.rect.minX < nextX
-            }.sorted { $0.rect.minX < $1.rect.minX }
-            if times.count < 2 && !inlineTitle {
-                let below = words.filter {
-                    matches(timePattern, $0.text) && $0.rect.minY > anchor.rect.maxY && $0.rect.minY - anchor.rect.maxY < max(90, anchor.height * 5) &&
-                    $0.rect.minX >= anchor.rect.minX - 30 && $0.rect.minX < min(nextX - 20, anchor.rect.minX + 370)
-                }
-                if let nearest = below.min(by: { $0.rect.minY < $1.rect.minY }) {
-                    times = below.filter { sameRow(nearest, $0) }.sorted { $0.rect.minX < $1.rect.minX }
-                }
-            }
-            let tail = words.filter { sameRow(anchor, $0) && $0.rect.minX > anchor.rect.maxX && $0.rect.minX < nextX }
-                .sorted { $0.rect.minX < $1.rect.minX }.map(\.text).joined(separator: " ")
-            let duration = times.count == 1 ? capture(#"\d+(?:\.\d+)?\s*(?:minutes?|min|phút|hours?|giờ)\b"#, in: tail) : nil
-            let title = text(titleWords)
-            guard !title.isEmpty, !times.isEmpty else { continue }
-            let timeText = times.prefix(2).map { normalizedTime($0.text) }.joined(separator: " ")
-            records.append(([title, anchor.text, timeText, duration].compactMap { $0 }.joined(separator: " ")))
-        }
-        return (records.joined(separator: "\n"), anchors.count, records.count)
-    }
-
-    private static func matches(_ expression: NSRegularExpression, _ value: String) -> Bool {
-        let range = NSRange(value.startIndex..., in: value)
-        return expression.firstMatch(in: value, range: range)?.range == range
-    }
-
-    private static func capture(_ pattern: String, in value: String) -> String? {
-        guard let expression = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
-              let match = expression.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)),
-              let range = Range(match.range, in: value) else { return nil }
-        return String(value[range])
-    }
-
-    private static func normalizedTime(_ value: String) -> String {
-        let parts = value.split(separator: ":").compactMap { Int($0) }
-        guard parts.count == 2 else { return value }
-        return String(format: "%02d:%02d", parts[0], parts[1])
     }
 }
 
@@ -303,6 +201,8 @@ struct FRIImportView: View {
     @State private var selectedFileNames: [String] = []
     @State private var feedback = ""
     @State private var selectedRow: String?
+    @State private var proposals: [SourceRow] = []
+    @State private var previewError = ""
     @State private var website: SourceWebsite?
     @State private var apiKey = ""
     @State private var pickAIImage = false
@@ -322,7 +222,27 @@ struct FRIImportView: View {
         FRISheetView(title: "Sources") {
             Form {
                 if let selected {
+                    if !proposals.isEmpty {
+                        Section("Review source changes") {
+                            ForEach(Array(proposals.enumerated()), id: \.offset) { entry in
+                                SourceChangeReview(proposal: entry.element) { manual, conflicts in
+                                    calendar.change { state in
+                                        try SourcePlanner().apply(entry.element, batchID: selected.id, to: &state,
+                                            allowManualOverwrite: manual, allowConflicts: conflicts)
+                                    }
+                                }.id(entry.element["id"]?.string ?? "")
+                            }
+                        }
+                    }
+                    if !previewError.isEmpty { Text(previewError).foregroundStyle(.red) }
                     Section(selected.label) {
+                        if let data = calendar.sourcePreviews[selected.id] {
+                            #if os(macOS)
+                            if let image = NSImage(data: data) { Image(nsImage: image).resizable().scaledToFit().frame(maxHeight: 280).accessibilityLabel("Selected source image") }
+                            #else
+                            if let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 280).accessibilityLabel("Selected source image") }
+                            #endif
+                        }
                         if let warnings = selected.warnings {
                             ForEach(Array(warnings.enumerated()), id: \.offset) { Text($0.element).foregroundStyle(.secondary) }
                         }
@@ -337,7 +257,7 @@ struct FRIImportView: View {
                                 }
                             }
                             if selectedRow == row.sourceKey {
-                                SourceQuestion(row: row) { updated in
+                                SourceQuestion(row: row, targets: calendar.state.tasks) { updated in
                                     let ok = calendar.change { state in
                                         guard let batch = state.importQueue.firstIndex(where: { $0.id == selected.id }),
                                               let index = state.importQueue[batch].rows.firstIndex(of: row) else {
@@ -484,6 +404,21 @@ struct FRIImportView: View {
                     }
                     Button("Check sources") { refresh() }.disabled(calendar.state.importQueue.isEmpty)
                 }
+                if !calendar.state.sourceHistory.isEmpty {
+                    Section("Source change history") {
+                        ForEach(Array(calendar.state.sourceHistory.suffix(10).reversed().enumerated()), id: \.offset) { entry in
+                            let receipt = entry.element
+                            let receiptID = receipt["id"]?.string ?? ""
+                            let operation = receipt["operation"]?.string ?? ""
+                            let undone = calendar.state.sourceHistory.contains { $0["undoOf"]?.string == receiptID }
+                            SourceReceiptView(receipt: receipt, canUndo: ["create", "update", "cancel"].contains(operation) && !undone) { allowConflicts in
+                                calendar.change { state in
+                                    try SourcePlanner().undo(receiptID, in: &state, allowConflicts: allowConflicts)
+                                }
+                            }.id(receiptID)
+                        }
+                    }
+                }
                 if calendar.readingSource {
                     ProgressView("Reading source…")
                     Button("Cancel reading") { calendar.cancelSourceRead() }
@@ -498,7 +433,9 @@ struct FRIImportView: View {
             }
             .onChange(of: calendar.selectedSource, initial: true) {
                 if let selected { choose(selected) }
+                else { proposals = []; previewError = "" }
             }
+            .onChange(of: calendar.state) { refreshPreview() }
         }
         .onDisappear { calendar.selectedSource = nil }
     }
@@ -514,7 +451,12 @@ struct FRIImportView: View {
     private func assist(text: String, label: String, image: Data? = nil, mime: String = "image/jpeg") {
         let cacheKey = AssistedSourceRead.cacheKey(text: text, image: image)
         calendar.readSource(label: label, links: image == nil ? websiteLink.map { [$0] } ?? [] : [], cacheKey: cacheKey) {
-            try await AssistedSourceRead.extract(text: text, image: image, mime: mime)
+            var result = try await AssistedSourceRead.extract(text: text, image: image, mime: mime)
+            if let image {
+                result.rows = try SourcePlanner().reviewImageRows(result.rows, text: text)
+                if image.count <= 2 * 1024 * 1024 { result.previewImage = image }
+            }
+            return result
         }
     }
 
@@ -522,13 +464,22 @@ struct FRIImportView: View {
         calendar.selectedSource = batch.id
         let planner = try? SourcePlanner()
         selectedRow = batch.rows.first { (try? planner?.question($0)) != nil || $0.holdReason != nil }?.sourceKey
+        refreshPreview()
+    }
+
+    private func refreshPreview() {
+        guard let selected else { proposals = []; previewError = ""; return }
+        do {
+            proposals = try SourcePlanner().preview(calendar.state, batchID: selected.id).proposals
+            previewError = ""
+        } catch { proposals = []; previewError = error.localizedDescription }
     }
 
     private func removeSource(_ id: String) {
         if calendar.change({ state in
             state.importQueue.removeAll { $0.id == id }
             state.sourceLibrary.removeAll { $0.id == id }
-        }) { calendar.selectedSource = nil }
+        }) { calendar.sourcePreviews[id] = nil; calendar.selectedSource = nil }
     }
 
     private func refresh() {
@@ -564,6 +515,7 @@ struct FRIImportView: View {
                     let part = try FRIImportReader.file(url)
                     result.rows += part.rows
                     result.warnings += part.warnings
+                    if files.count == 1 { result.previewImage = part.previewImage }
                 } catch { result.warnings.append("\(url.lastPathComponent): \(error.localizedDescription)") }
                 if result.rows.count >= 500 { break }
             }
@@ -609,16 +561,92 @@ private extension Dictionary where Key == String, Value == JSONValue {
     }
 }
 
+private struct SourceChangeReview: View {
+    let proposal: SourceRow
+    let apply: (Bool, Bool) -> Bool
+    @State private var allowManual = false
+    @State private var allowConflicts = false
+
+    private var manualRequired: Bool { proposal["manualConflict"]?.bool == true }
+    private var conflicts: [JSONValue] { proposal["collisions"]?.array ?? [] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(proposal["operation"]?.string == "cancel" ? "Cancel existing plan" : "Update existing plan").friFont(.headline)
+            Text(proposal["title"]?.string ?? "")
+            Text(proposal["reason"]?.string ?? "").foregroundStyle(.secondary)
+            SourceChangeDetails(value: proposal)
+            if manualRequired { Toggle("Replace my manual edits with this source version", isOn: $allowManual) }
+            if !conflicts.isEmpty {
+                Text("Overlaps: " + conflicts.compactMap { $0.object?["title"]?.string }.joined(separator: ", "))
+                Toggle("Keep both overlapping plans", isOn: $allowConflicts)
+            }
+            Button("Apply reviewed change") { _ = apply(allowManual, allowConflicts) }
+                .disabled(manualRequired && !allowManual || !conflicts.isEmpty && !allowConflicts)
+                .accessibilityIdentifier("fri.source.applyChange")
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("fri.source.changePreview")
+    }
+}
+
+private struct SourceReceiptView: View {
+    let receipt: SourceRow
+    let canUndo: Bool
+    let undo: (Bool) -> Bool
+    @State private var allowConflicts = false
+
+    var body: some View {
+        DisclosureGroup((receipt["operation"]?.string ?? "") + " · " + (receipt["title"]?.string ?? "")) {
+            SourceChangeDetails(value: receipt)
+            if canUndo {
+                Toggle("Allow overlaps when restoring these plans", isOn: $allowConflicts)
+                Button("Undo this source change") { _ = undo(allowConflicts) }
+                    .accessibilityIdentifier("fri.source.undoChange")
+            }
+        }
+    }
+}
+
+private struct SourceChangeDetails: View {
+    let value: SourceRow
+
+    private func display(_ value: JSONValue?) -> String {
+        guard let value, value != .null else { return "—" }
+        if let text = value.string { return text.isEmpty ? "—" : text }
+        if let number = value.number { return number.rounded() == number ? String(Int(number)) : String(number) }
+        if let flag = value.bool { return flag ? "Yes" : "No" }
+        return "—"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array((value["changes"]?.array ?? []).enumerated()), id: \.offset) { entry in
+                if let change = entry.element.object {
+                    Text("\(change["field"]?.string ?? "Plan"): \(display(change["before"])) → \(display(change["after"]))")
+                        .textSelection(.enabled)
+                }
+            }
+            if let evidence = value["evidence"]?.string, !evidence.isEmpty {
+                Text("Source evidence").friFont(.caption)
+                Text(evidence).textSelection(.enabled)
+            }
+        }
+    }
+}
+
 private struct SourceQuestion: View {
     let row: SourceRow
+    let targets: [Appointment]
     let save: (SourceRow) -> Bool
     @State private var field = ""
     @State private var answer = ""
     @State private var question: [String]?
     @State private var error = ""
     @State private var isSubmitting = false
+    @State private var selectedWeekdays: Set<Int> = []
 
     private var fields: [String] {
+        if row["operation"]?.string == "cancel" { return ["targetId", "title"] }
+        if row["operation"]?.string == "update" { return ["targetId", "title", "date", "time", "duration"] }
         let kind = row["kind"]?.string
         if kind == "task" { return ["title", "dueDate", "dueTime", "effortMinutes", "leadDays"] }
         if kind == "deadline" { return ["title", "dueDate", "dueTime"] }
@@ -631,7 +659,28 @@ private struct SourceQuestion: View {
             else {
                 Picker("Edit detail", selection: $field) { ForEach(fields, id: \.self) { Text($0).tag($0) } }
             }
-            if field == "kind" {
+            if field == "operation" {
+                Text(row["evidence"]?.string ?? "").textSelection(.enabled)
+                Picker("Source action", selection: $answer) {
+                    Text("Choose an action").tag("")
+                    Text("Create a new plan").tag("create")
+                    Text("Update an existing plan").tag("update")
+                    Text("Cancel an existing plan").tag("cancel")
+                    Text("Ignore this information").tag("ignore")
+                }.accessibilityIdentifier("fri.source.operation")
+            } else if field == "targetId" {
+                Picker("Related plan", selection: $answer) {
+                    Text("Choose the exact plan").tag("")
+                    ForEach(targets) { item in Text("\(item.title) · \(item.date) \(item.time)").tag(item.id) }
+                }.accessibilityIdentifier("fri.source.target")
+            } else if field == "weekdays" {
+                ForEach(0..<7, id: \.self) { index in
+                    let day = (index + 1) % 7
+                    Toggle(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][index], isOn: Binding(get: { selectedWeekdays.contains(day) }, set: { selected in
+                        if selected { selectedWeekdays.insert(day) } else { selectedWeekdays.remove(day) }
+                    }))
+                }
+            } else if field == "kind" {
                 Picker("Plan type", selection: $answer) {
                     Text("Fixed appointment").tag("schedule")
                     Text("Work before deadline").tag("task")
@@ -646,13 +695,14 @@ private struct SourceQuestion: View {
             if !error.isEmpty { Text(error).foregroundStyle(.red) }
         }.onAppear {
             question = try? SourcePlanner().question(row)
-            field = question?.first ?? (row.holdReason == nil ? "title" : (fields.contains("time") ? "time" : fields[0]))
+            field = question?.first ?? (row.holdReason == nil ? "title" : (fields.contains("targetId") ? "targetId" : fields.contains("time") ? "time" : fields[0]))
             populate()
         }.onChange(of: field) { populate() }
     }
 
     private func populate() {
-        if case .number(let n) = row[field] { answer = n == 0 ? "" : String(Int(n)) }
+        if field == "weekdays" { selectedWeekdays = Set((row[field]?.array ?? []).compactMap { $0.number.map { Int($0) } }) }
+        else if case .number(let n) = row[field] { answer = n == 0 ? "" : String(Int(n)) }
         else { answer = field == "kind" ? "schedule" : row[field]?.string ?? "" }
     }
 
@@ -663,12 +713,19 @@ private struct SourceQuestion: View {
         do {
             let planner = try SourcePlanner()
             var next = row
-            if ["duration","effortMinutes","leadDays","periodMinutes"].contains(field) {
+            if field == "operation" {
+                next = try planner.confirmedOperation(answer, for: row)
+            } else if field == "weekdays" {
+                next[field] = .array(selectedWeekdays.sorted().map { .number(Double($0)) })
+            } else if ["duration","effortMinutes","leadDays","periodMinutes"].contains(field) {
                 guard let number = Int(answer), number > 0, number <= 525600 else { throw SourceFailure("Enter a positive whole number.") }
                 next[field] = .number(Double(number))
                 if field == "periodMinutes", case .number(let periods) = row["periods"] { next["duration"] = .number(periods * Double(number)) }
             } else { next[field] = .string(answer) }
-            next = try planner.normalized(next)
+            next = try planner.normalized(next, userDecision: true)
+            if field == "weekdays" || next["ocrReview"]?.object?[field] != nil, let value = next[field] {
+                next = try planner.confirmedField(field, value: value, for: next)
+            }
             guard next[field] != .string(""), next[field] != .number(0),
                   !(field == "repeatUntil" && (next[field]?.string ?? "") < (next["repeatFrom"]?.string ?? "")) else {
                 throw SourceFailure("Enter a valid value.")

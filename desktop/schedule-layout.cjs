@@ -17,4 +17,17 @@ function layoutText(blocks){
  }
  return {text:records.join('\n'),dates:anchors.length,records:records.length};
 }
-if(typeof module==='object')module.exports={layoutText};else globalThis.FriScheduleLayout={layoutText};
+// Layout is useful evidence for columns, but it is a lossy view: it omits words
+// such as "or", "cancel" and footnotes. Never use it as semantic source text.
+function recognitionResult(data){
+ const layout=layoutText(data?.blocks),fallback=[],words=[];
+ for(const block of data?.blocks||[])for(const paragraph of block.paragraphs||[])for(const line of paragraph.lines||[]){
+  const lineIndex=fallback.length;fallback.push((line.words||[]).map(word=>word.text||'').join(' '));
+  for(const word of line.words||[]){const confidence=Number.isFinite(word.confidence)&&word.confidence>=0&&word.confidence<=100?word.confidence:null;
+   words.push({text:String(word.text||''),confidence,line:lineIndex,bbox:word.bbox&&['x0','x1','y0','y1'].every(key=>Number.isFinite(word.bbox[key]))?{...word.bbox}:null});
+  }
+ }
+ const text=typeof data?.text==='string'?data.text:fallback.join('\n');
+ return {text,rawText:text,words,layoutText:layout.text,layout,language:'vie+eng',confidence:data?.confidence,warnings:layout.dates>layout.records?['Một số hàng chưa đọc được. Giữ nguyên văn bản gốc để kiểm tra; không suy từ bố cục.']:[]};
+}
+if(typeof module==='object')module.exports={layoutText,recognitionResult};else globalThis.FriScheduleLayout={layoutText,recognitionResult};

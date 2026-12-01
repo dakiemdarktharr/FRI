@@ -69,18 +69,18 @@ test('Cloud UI, new plan types, menus, keyboard and safe restore',async()=>{
     await p.goto(require('node:url').pathToFileURL(path.resolve(__dirname,'../FRI-liquid-glass.html')).href);
     await p.waitForFunction(()=>window.FRI_PREVIEW);
     for(const removed of ['.brand-caption','.local-label','#date-kicker','#progress-caption','#content-title','#collections','.task-note','.sidebar-note','.workspace-footer','.day-companion p'])assert.equal(await p.locator(removed).count(),0,removed);
-    assert.equal(await p.locator('.brand-row [data-action=search]').count(),1);
+    assert.equal(await p.getByRole('button',{name:/^(Search appointments|Tìm lịch)/}).count(),1);
     await p.locator('[data-menu=new]').click();await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
-    await p.getByRole('heading',{name:'New schedule',exact:true}).waitFor();await p.locator('[data-action=close-modal]').first().click();
+    await p.getByRole('heading',{name:/^(New schedule|Tạo lịch hẹn)$/}).waitFor();assert.equal(await p.locator('#appointment-form').getAttribute('data-kind'),'schedule');await p.locator('[data-action=close-modal]').first().click();
     await p.locator('[data-menu=new]').click();await p.locator('[data-command=deadline]').click();
     await p.locator('[name=title]').fill('Submit the concept');await p.locator('#appointment-form button[value=done]').click();
-    await p.getByRole('heading',{name:'When is it due?'}).waitFor();await p.locator('[name=answer]').fill('23:59');await p.locator('#review-form .primary').click();
+    await p.getByRole('heading',{name:/^(When is it due\?|Hạn chót lúc mấy giờ\?)$/}).waitFor();await p.locator('[name=answer]').fill('23:59');await p.locator('#review-form .primary').click();
     await p.locator('#modal').waitFor({state:'hidden'});
     assert.equal(await p.evaluate(()=>FRI_PREVIEW.getState().tasks.at(-1).duration),0);
     await p.keyboard.press('Control+f');await p.locator('#search-input').waitFor();await p.keyboard.press('Escape');
     const s=await p.evaluate(()=>FRI_PREVIEW.getState());s.tasks[0].id='"><img src=x onerror=alert(1)>';
     await p.locator('#backup-file').setInputFiles({name:'unsafe.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'fri-backup',schema:1,state:s}))});
-    await p.getByRole('status').filter({hasText:'not a valid'}).waitFor();assert.equal(await p.locator('#restore-backup').count(),0);
+    await p.getByRole('status').filter({hasText:/Invalid appointment|không hợp lệ|not a valid/i}).waitFor();assert.equal(await p.locator('#restore-backup').count(),0);assert.equal(await p.evaluate(()=>FRI_PREVIEW.getState().tasks.some(t=>t.id.includes('<img'))),false);
     await p.screenshot({path:path.join(results,'web-monochrome.png'),fullPage:true});
     await p.evaluate(()=>document.documentElement.dataset.platform='darwin');
     await p.screenshot({path:path.join(results,'mac-chrome-preview.png'),fullPage:true});
@@ -111,7 +111,9 @@ test('first plan can be tried or skipped, saves only after review, and reopens a
   assert.equal(await page.evaluate(()=>FRI_PREVIEW.getState().tasks.length),1);
   const opened=app.waitForEvent('window');await page.locator('#fri-usage-guide').click();const guide=await opened;
   await guide.locator('#try').click();await guide.locator('#again').click();
-  const closed=guide.waitForEvent('close');await guide.locator('#skip').click();await closed;
+  // This control deliberately closes its own window. Observe that close and
+  // do not wait for post-click navigation in a page that no longer exists.
+  const closed=guide.waitForEvent('close');await guide.locator('#skip').click({noWaitAfter:true});await closed;
   assert.equal(await page.evaluate(()=>FRI_PREVIEW.getState().tasks.length),1);
  }finally{await app.close()}
 });

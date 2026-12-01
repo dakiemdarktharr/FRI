@@ -1,0 +1,547 @@
+{
+  "schema": 1,
+  "frozenAt": "2026-12-01T17:53:23.941Z",
+  "corpusSha256": "9266a0a3624f224b71fb4234429aa3d91095ebe5cb6d653295b7e9f5b8f73092",
+  "rendererSha256": "494e234ec0d3af48eecab654230272f832b80e8dbabd18a82aed0ca1578cd7e5",
+  "synthetic": true,
+  "cameraPhotographs": false,
+  "fixtures": [
+    {
+      "id": "d01",
+      "split": "development",
+      "file": "images/d01.png",
+      "sha256": "731a2cc159e641ada6822b4300c5e4b2bd80d930e9e422909f67a2463dbf7687",
+      "bytes": 11266,
+      "categories": [
+        "iso",
+        "create"
+      ]
+    },
+    {
+      "id": "d02",
+      "split": "development",
+      "file": "images/d02.png",
+      "sha256": "3ec8e8171463b2753d048bab54c3af5d314ba755b5dc60341daedaa31291a416",
+      "bytes": 16585,
+      "categories": [
+        "ddmmyyyy",
+        "10h",
+        "create"
+      ]
+    },
+    {
+      "id": "d03",
+      "split": "development",
+      "file": "images/d03.png",
+      "sha256": "dfa78fe7f1ae3afbcda2b42aa6862ab79c537ed970e4c581c71ed5276667f1c3",
+      "bytes": 16917,
+      "categories": [
+        "ddmmyyyy",
+        "vietnamese-evening",
+        "create"
+      ]
+    },
+    {
+      "id": "d04",
+      "split": "development",
+      "file": "images/d04.png",
+      "sha256": "97ee1aafbb80d709ffab3f99b5baa64ba75068bcc48ed21e097450f63b967220",
+      "bytes": 11945,
+      "categories": [
+        "cancel",
+        "matching"
+      ]
+    },
+    {
+      "id": "d05",
+      "split": "development",
+      "file": "images/d05.png",
+      "sha256": "9754cc20fdcbe5b8d7ea0250a4e11080512421b09abb5eba9c899f65b1851061",
+      "bytes": 14604,
+      "categories": [
+        "negation",
+        "ignore"
+      ]
+    },
+    {
+      "id": "d06",
+      "split": "development",
+      "file": "images/d06.png",
+      "sha256": "489453effc119955bc8983ce534d326033223f53284b2a738c2926236497a079",
+      "bytes": 14276,
+      "categories": [
+        "negated-cancel",
+        "ignore"
+      ]
+    },
+    {
+      "id": "d07",
+      "split": "development",
+      "file": "images/d07.png",
+      "sha256": "f33ec61205607ab67857615e7391d6a026489496863a5bd11af361efbf64920a",
+      "bytes": 14322,
+      "categories": [
+        "false-positive-huy",
+        "create"
+      ]
+    },
+    {
+      "id": "d08",
+      "split": "development",
+      "file": "images/d08.png",
+      "sha256": "3cd0932e4a325127710fb0e10767b976be395b04006763e7bffafc391778b6f6",
+      "bytes": 16078,
+      "categories": [
+        "tentative",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d09",
+      "split": "development",
+      "file": "images/d09.png",
+      "sha256": "cbd8d0eb95ca40cde5926f13a6e045d36da2d9e3f3b4263992fbc1723c5328c3",
+      "bytes": 14507,
+      "categories": [
+        "reschedule",
+        "matching"
+      ]
+    },
+    {
+      "id": "d10",
+      "split": "development",
+      "file": "images/d10.png",
+      "sha256": "97fd9f13948fcb18b01991d2dca85ae44b13c3e9f78f61f9c8166398c02ea936",
+      "bytes": 16041,
+      "categories": [
+        "rename",
+        "matching"
+      ]
+    },
+    {
+      "id": "d11",
+      "split": "development",
+      "file": "images/d11.png",
+      "sha256": "5590dac7fc29b8475c048ba6d6738f0d1a41265f9c1b4c80efc0c0ffd62abbd5",
+      "bytes": 24515,
+      "categories": [
+        "no-schedule",
+        "negative"
+      ]
+    },
+    {
+      "id": "d12",
+      "split": "development",
+      "file": "images/d12.png",
+      "sha256": "5774796cd6eecb53edbb8b4c00e429752580ccc635555c21a252b72e63ea644c",
+      "bytes": 13701,
+      "categories": [
+        "ambiguous-hour",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d13",
+      "split": "development",
+      "file": "images/d13.png",
+      "sha256": "0d6ab10f67546c08f5c72b35f4d3b805200e20bb0f187ba8ce6e6a17a6384c6c",
+      "bytes": 13339,
+      "categories": [
+        "missing-year",
+        "ddmm",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d14",
+      "split": "development",
+      "file": "images/d14.png",
+      "sha256": "d00a0080e74d453d6417d503a6a302f70951c306d96ecabfbd406bbcfa94b3e0",
+      "bytes": 11154,
+      "categories": [
+        "missing-date",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d15",
+      "split": "development",
+      "file": "images/d15.png",
+      "sha256": "b59d5fbb50b966a58a231f1931638da4cf5d472626f7aaff4eb7f7aafd87783d",
+      "bytes": 11436,
+      "categories": [
+        "relative-date",
+        "source-timestamp"
+      ]
+    },
+    {
+      "id": "d16",
+      "split": "development",
+      "file": "images/d16.png",
+      "sha256": "504e963778fd53198176c74d417c970d7c522baffd36d9e2124b902bac4eaef6",
+      "bytes": 10243,
+      "categories": [
+        "old-relative-date",
+        "source-timestamp"
+      ]
+    },
+    {
+      "id": "d17",
+      "split": "development",
+      "file": "images/d17.png",
+      "sha256": "03899e24b987892d7070ec970acdb34208d53bc1d4f84ebfa83b9ad8436f90a3",
+      "bytes": 13461,
+      "categories": [
+        "deadline-marker"
+      ]
+    },
+    {
+      "id": "d18",
+      "split": "development",
+      "file": "images/d18.png",
+      "sha256": "28117eadca491e2ed7b3a70621cd133b4fd6f00b8fe2668ed6a14b3719fcf557",
+      "bytes": 15609,
+      "categories": [
+        "task",
+        "missing-effort",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d19",
+      "split": "development",
+      "file": "images/d19.png",
+      "sha256": "061ca8c86cc750241ac945fd9465722ac3398f216fa62205e7401a9d01c6df86",
+      "bytes": 13912,
+      "categories": [
+        "weekly",
+        "missing-term-range",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d20",
+      "split": "development",
+      "file": "images/d20.png",
+      "sha256": "124858e23e4e4777ddb0a546475bdd7f0238022afa26d86ffa570aed2cc1ed9c",
+      "bytes": 10089,
+      "categories": [
+        "teaching-periods",
+        "missing-period-length",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d21",
+      "split": "development",
+      "file": "images/d21.png",
+      "sha256": "88fb76d36500c9f1067112109d2f2fdb26404ed45e670abd6c234b6305e57a25",
+      "bytes": 18265,
+      "categories": [
+        "weekly",
+        "term-range"
+      ]
+    },
+    {
+      "id": "d22",
+      "split": "development",
+      "file": "images/d22.png",
+      "sha256": "9e38d96cd05307d24c523988e0779eab9846e0bbf8db2b62e0886904a8e14cc3",
+      "bytes": 23202,
+      "categories": [
+        "table",
+        "multiple-columns"
+      ]
+    },
+    {
+      "id": "d23",
+      "split": "development",
+      "file": "images/d23.png",
+      "sha256": "e3d86b230b2fcd5f695e043ca9ba5a2da07e5accb9ec57d738e69f51c23ee7aa",
+      "bytes": 12222,
+      "categories": [
+        "overnight",
+        "midnight"
+      ]
+    },
+    {
+      "id": "d24",
+      "split": "development",
+      "file": "images/d24.png",
+      "sha256": "85769dbc387b13549f22867f7cb6ceac187165a7f93bbc47ee5f181a9729569b",
+      "bytes": 12728,
+      "categories": [
+        "all-day",
+        "ddmmyyyy"
+      ]
+    },
+    {
+      "id": "d25",
+      "split": "development",
+      "file": "images/d25.png",
+      "sha256": "74511bac35e2e8fc09a6b3cde8988b4efd2f5c5c52e56f9fa0c80093b6016b2f",
+      "bytes": 18799,
+      "categories": [
+        "same-title-distinct-events",
+        "multiple-rows"
+      ]
+    },
+    {
+      "id": "d26",
+      "split": "development",
+      "file": "images/d26.png",
+      "sha256": "141aa9db1c3f4c1cb10590dfdd1c56a2e8c7777c28ea4905874ffc85a0b9ec13",
+      "bytes": 16111,
+      "categories": [
+        "conflicting-times",
+        "clarification"
+      ]
+    },
+    {
+      "id": "d27",
+      "split": "development",
+      "file": "images/d27.png",
+      "sha256": "69d9df143feda8dc9dd76056321058b522bda42cac214b534ba7d234ea9a5b34",
+      "bytes": 21935,
+      "categories": [
+        "quoted-old-message",
+        "ignore"
+      ]
+    },
+    {
+      "id": "d28",
+      "split": "development",
+      "file": "images/d28.png",
+      "sha256": "964fcaea403251973612715e1036bf01ac407d5e1130a622c40f4d2b8e9709bc",
+      "bytes": 9600,
+      "categories": [
+        "unreadable",
+        "negative"
+      ]
+    },
+    {
+      "id": "d29",
+      "split": "development",
+      "file": "images/d29.png",
+      "sha256": "e8b56159050166796b22c094254ffd468342f0f9fac9fa8a4a006ab7f9d0684b",
+      "bytes": 18525,
+      "categories": [
+        "mobile-shaped-synthetic",
+        "multiline"
+      ]
+    },
+    {
+      "id": "d30",
+      "split": "development",
+      "file": "images/d30.png",
+      "sha256": "bd92323b2324b96f53dbe87ed01490dfa8192216e39daea1a8c371bbad39830d",
+      "bytes": 13356,
+      "categories": [
+        "mild-blur",
+        "create"
+      ]
+    },
+    {
+      "id": "d31",
+      "split": "development",
+      "file": "images/d31.png",
+      "sha256": "adf296c8bbab84205b05d88d0c39de205c1ced1985b1fe58aa4f91052aa7260e",
+      "bytes": 22969,
+      "categories": [
+        "tilted",
+        "create"
+      ]
+    },
+    {
+      "id": "d32",
+      "split": "development",
+      "file": "images/d32.png",
+      "sha256": "94d9f3810b0704d5aa9a6fb1d89df8a2a2e5c26c230cbf8585cde9c44b20a3b5",
+      "bytes": 21330,
+      "categories": [
+        "mixed-source",
+        "create",
+        "cancel"
+      ]
+    },
+    {
+      "id": "h01",
+      "split": "heldout",
+      "file": "images/h01.png",
+      "sha256": "36403301efb0b25d7486469352d116e0bce9614564e786ef7461c8fd32cdd1fe",
+      "bytes": 13944,
+      "categories": [
+        "iso",
+        "create"
+      ]
+    },
+    {
+      "id": "h02",
+      "split": "heldout",
+      "file": "images/h02.png",
+      "sha256": "cec6f6e7b4cdd31df83f1dffc603beafb22ac5154d03035cd9df516c131bce05",
+      "bytes": 18419,
+      "categories": [
+        "ddmmyyyy",
+        "10h"
+      ]
+    },
+    {
+      "id": "h03",
+      "split": "heldout",
+      "file": "images/h03.png",
+      "sha256": "5116ec5986dd81e58d54de2a16d33d8aaec9262e87f51917ff77a77da9a86820",
+      "bytes": 17000,
+      "categories": [
+        "negation",
+        "ignore"
+      ]
+    },
+    {
+      "id": "h04",
+      "split": "heldout",
+      "file": "images/h04.png",
+      "sha256": "ae89f2dffcae5e91dc4a284421d8dc55c9353cbc51d7c64185f261667986487b",
+      "bytes": 17783,
+      "categories": [
+        "cancel",
+        "matching"
+      ]
+    },
+    {
+      "id": "h05",
+      "split": "heldout",
+      "file": "images/h05.png",
+      "sha256": "bb4262dbcedd9603ab91fe1159e941b06cdcafce8ea4d79e46d841938120527e",
+      "bytes": 14739,
+      "categories": [
+        "negated-cancel",
+        "ignore"
+      ]
+    },
+    {
+      "id": "h06",
+      "split": "heldout",
+      "file": "images/h06.png",
+      "sha256": "0e1631c01e8604011fa7d74d7b94e211fb28350cce6513636e2ebb038cd79f38",
+      "bytes": 19829,
+      "categories": [
+        "tentative",
+        "clarification"
+      ]
+    },
+    {
+      "id": "h07",
+      "split": "heldout",
+      "file": "images/h07.png",
+      "sha256": "f2e918465590249b1741bfe549605cda6c011aa408538f1c812a53bf441bef1a",
+      "bytes": 16264,
+      "categories": [
+        "reschedule",
+        "matching"
+      ]
+    },
+    {
+      "id": "h08",
+      "split": "heldout",
+      "file": "images/h08.png",
+      "sha256": "6c7e92da104187788c6da43fac425ba4be3c6fa0a797d68c0706c5869614d82c",
+      "bytes": 20264,
+      "categories": [
+        "no-schedule",
+        "negative"
+      ]
+    },
+    {
+      "id": "h09",
+      "split": "heldout",
+      "file": "images/h09.png",
+      "sha256": "7ccb3b0725548087810021361cc494d469162ef848d2d4305b8cb8ccbdf6cd56",
+      "bytes": 15396,
+      "categories": [
+        "missing-year",
+        "ddmm",
+        "clarification"
+      ]
+    },
+    {
+      "id": "h10",
+      "split": "heldout",
+      "file": "images/h10.png",
+      "sha256": "4d255285e0adff492994e66fb5d09ce6a0337263b091ac56a314719c6f0855fd",
+      "bytes": 13461,
+      "categories": [
+        "relative-date",
+        "source-timestamp",
+        "vietnamese-evening"
+      ]
+    },
+    {
+      "id": "h11",
+      "split": "heldout",
+      "file": "images/h11.png",
+      "sha256": "fbfaf35463af9286e74d3b8292f18cc68411782cddc7621006ca259b7f4addd5",
+      "bytes": 13912,
+      "categories": [
+        "deadline-marker"
+      ]
+    },
+    {
+      "id": "h12",
+      "split": "heldout",
+      "file": "images/h12.png",
+      "sha256": "0f3ff6ea0f8238848be5b9656379b9affa7757c5a143c72a99fae2b9577426e7",
+      "bytes": 12976,
+      "categories": [
+        "teaching-periods",
+        "missing-term-range",
+        "clarification"
+      ]
+    },
+    {
+      "id": "h13",
+      "split": "heldout",
+      "file": "images/h13.png",
+      "sha256": "fb43913eb100dea292793ff37a9b48f68757ce0818b5cb147eb44e902ed2ae78",
+      "bytes": 24919,
+      "categories": [
+        "table",
+        "multiple-columns"
+      ]
+    },
+    {
+      "id": "h14",
+      "split": "heldout",
+      "file": "images/h14.png",
+      "sha256": "cf19769a314ba8d6997ddb458955e0f79af1cc98919798b987272173bdd21574",
+      "bytes": 17707,
+      "categories": [
+        "mild-blur",
+        "create"
+      ]
+    },
+    {
+      "id": "h15",
+      "split": "heldout",
+      "file": "images/h15.png",
+      "sha256": "96069cc200f562148b3f7de29f06f7420383b65df0ce6787d3de06bfda9b04ab",
+      "bytes": 23727,
+      "categories": [
+        "tilted",
+        "create"
+      ]
+    },
+    {
+      "id": "h16",
+      "split": "heldout",
+      "file": "images/h16.png",
+      "sha256": "75ff83f17b1a32513715366d795deed579435134e4c73d988512af082ce27840",
+      "bytes": 26479,
+      "categories": [
+        "conversation-revision",
+        "cancel",
+        "latest-intent"
+      ]
+    }
+  ]
+}

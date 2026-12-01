@@ -258,9 +258,13 @@ struct FRIWorkspaceView: View {
                 defer { if started { url.stopAccessingSecurityScopedResource() } }
                 let handle = try FileHandle(forReadingFrom: url)
                 defer { try? handle.close() }
-                let limit = pendingRead == .restoreBackup ? CalendarBackup.sizeLimit : 1_000_000
+                let limit = pendingRead == .restoreBackup ? CalendarBackup.fileSizeLimit : 1_000_000
                 let data = try handle.read(upToCount: limit + 1) ?? Data()
-                if pendingRead == .restoreBackup { calendar.restoreCandidate = try CalendarBackup.read(data) }
+                if pendingRead == .restoreBackup {
+                    let preview = try CalendarBackup.readPreview(data)
+                    calendar.restoreCandidate = preview.state
+                    calendar.restoreIsLegacy = preview.legacy
+                }
                 else {
                     let local = try Planning.Availability.export(calendar.state.tasks, day: calendar.state.active)
                     calendar.matchResults = try Planning.Availability.compare(local, data)
@@ -273,7 +277,8 @@ struct FRIWorkspaceView: View {
             Button("Cancel", role: .cancel) { calendar.restoreCandidate = nil }
             Button("Restore", role: .destructive) { calendar.restore() }
         } message: {
-            Text("Replace the appointments, drafts and compatible settings with those in this backup.")
+            Text("Replace the appointments, drafts, source history and compatible settings with those in this backup." +
+                 (calendar.restoreIsLegacy ? " This older backup has no integrity checksum. Review its contents before restoring." : " File integrity verified."))
         }
         .sheet(isPresented: Binding(get: { calendar.matchResults != nil }, set: {
             if !$0 { calendar.matchResults = nil }
@@ -306,26 +311,27 @@ struct FRIWorkspaceView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            HStack(spacing: compactSidebar ? 4 : 8) {
+            // The search target owns a row. Keeping it beside the wordmark and
+            // toggle compresses it in 224 pt and overflows the 76 pt icon rail.
+            VStack(spacing: 8) {
                 if compactSidebar {
                     Image("FRIMark").resizable().scaledToFit().frame(width: 30, height: 30)
                         .accessibilityLabel("Fri")
+                    sidebarToggle
                 } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text("fri").font(.system(size: 38, weight: .semibold)).tracking(-3)
-                        Text(".").font(.system(size: 38, weight: .semibold)).foregroundStyle(palette.accent)
+                    HStack(spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text("fri").font(.system(size: 38, weight: .semibold)).tracking(-3)
+                            Text(".").font(.system(size: 38, weight: .semibold)).foregroundStyle(palette.accent)
+                        }
+                        Spacer(minLength: 2)
+                        sidebarToggle
                     }
                 }
-                Spacer(minLength: 2)
-                Button { compactSidebar.toggle() } label: {
-                    Image(systemName: compactSidebar ? "sidebar.left" : "sidebar.right")
-                        .frame(width: 36, height: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel(compactSidebar ? "Expand sidebar" : "Collapse sidebar")
-                .help(compactSidebar ? "Expand sidebar" : "Collapse sidebar")
                 Button { calendar.panel = .search } label: {
                     if compactSidebar {
                         Image(systemName: "magnifyingglass").frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     } else {
                         HStack(spacing: 9) {
                             Image(systemName: "magnifyingglass")
@@ -334,6 +340,7 @@ struct FRIWorkspaceView: View {
                             Text("/").foregroundStyle(palette.sidebarMuted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 10)
+                        .contentShape(Rectangle())
                     }
                 }
                 .accessibilityLabel("Search appointments")
@@ -342,7 +349,8 @@ struct FRIWorkspaceView: View {
                 .background(palette.sidebarHover, in: RoundedRectangle(cornerRadius: 12))
             }
             .padding(.horizontal, compactSidebar ? 10 : 14)
-            .frame(height: 90)
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .contain)
             .background(alignment: .top) {
                 FRIBackdropArtwork(mode: calendar.state.settings["sidebar"]?.string ?? "solid",
                                    image: calendar.state.sidebarImageData,
@@ -368,6 +376,18 @@ struct FRIWorkspaceView: View {
         .foregroundStyle(palette.ink)
         .background(palette.sidebar)
         .overlay(alignment: .trailing) { Rectangle().fill(palette.sidebarLine).frame(width: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("fri.sidebar")
+    }
+
+    private var sidebarToggle: some View {
+        Button { compactSidebar.toggle() } label: {
+            Image(systemName: compactSidebar ? "sidebar.left" : "sidebar.right")
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(compactSidebar ? "Expand sidebar" : "Collapse sidebar")
+        .accessibilityIdentifier("fri.sidebar.toggle")
+        .help(compactSidebar ? "Expand sidebar" : "Collapse sidebar")
     }
 
     private var expandedSidebarContent: some View {

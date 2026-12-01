@@ -22,7 +22,7 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' opaque 
   await p.evaluate(()=>FRI_COMMAND('settings'));
   await p.locator('#theme-mode').selectOption(mode);
   await p.locator('.palette-choice[data-palette="'+palette.id+'"]').click();
-  await p.getByRole('button',{name:'Done',exact:true}).click();
+  await p.getByRole('button',{name:'Xong',exact:true}).click();
   const material=await p.locator('.main-material').evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,opacity:s.opacity,blur:s.backdropFilter||s.webkitBackdropFilter,optics:document.documentElement.classList.contains('optics')}});
   assert.deepEqual(material,{bg:rgb(palette[mode].bg),opacity:'1',blur:'none',optics:false},palette.name+' '+mode);
  }
@@ -37,9 +37,9 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' opaque 
  const after=await p.screenshot({clip,animations:'disabled'});
  assert(before.equals(after),'desktop colors do not bleed through the workspace');
  await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#glass-setting').check();
- await p.getByRole('button',{name:'Done',exact:true}).click();await p.evaluate(()=>FRI_PREVIEW.flush());
+ await p.getByRole('button',{name:'Xong',exact:true}).click();await p.evaluate(()=>FRI_PREVIEW.flush());
  await p.reload();await p.waitForFunction(()=>window.FRI_PREVIEW);
  assert.equal(await p.evaluate(()=>FRI_PREVIEW.getState().settings.glass),true,'explicit opt-in survives reload');
- await p.evaluate(()=>FRI_COMMAND('settings'));await p.getByRole('button',{name:'Restore look',exact:true}).click();
+ await p.evaluate(()=>FRI_COMMAND('settings'));await p.getByRole('button',{name:'Khôi phục giao diện',exact:true}).click();
  assert.equal(await p.locator('#glass-setting').isChecked(),false,'Restore look returns to opaque');
 });

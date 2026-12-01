@@ -1,0 +1,40 @@
+import Foundation
+import Testing
+@testable import FRICore
+
+// Produced by the shared preview/backup.cjs, including Vietnamese, a surrogate
+// pair and a small exponential number to exercise canonical JSON compatibility.
+private let webBackupV2 = #"{"format":"fri-backup","schema":2,"createdAt":"2030-01-01T00:00:00.000Z","state":{"version":1,"tasks":[],"settings":{"unicode":"Hủy lịch / <script> — 𝄞","fraction":1e-7},"active":"2030-01-01","sourceHistory":[]},"integrity":{"algorithm":"SHA-256","value":"69ee9325779777818d10254222bca8fc0c03b4e1206cfa82941d4b11b1b9fc93"}}"#
+
+@Test func nativeAcceptsSharedVersionTwoBackupChecksumAndDetectsTampering() throws {
+    let preview = try CalendarBackup.readPreview(Data(webBackupV2.utf8))
+    #expect(!preview.legacy)
+    #expect(preview.state.settings["unicode"] == .string("Hủy lịch / <script> — 𝄞"))
+    let changed = webBackupV2.replacingOccurrences(of: "Hủy lịch", with: "Đổi lịch")
+    #expect(throws: CalendarError.self) { try CalendarBackup.read(Data(changed.utf8)) }
+    let timestamp = webBackupV2.replacingOccurrences(of: "00:00:00.000Z", with: "01:00:00.000Z")
+    #expect(throws: CalendarError.self) { try CalendarBackup.read(Data(timestamp.utf8)) }
+    let object = try JSONSerialization.jsonObject(with: Data(webBackupV2.utf8))
+    let reordered = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .prettyPrinted])
+    #expect(try CalendarBackup.read(reordered) == preview.state)
+}
+
+@Test func nativeExportsVerifiedVersionTwoAndLabelsLegacyBackups() throws {
+    var state = CalendarState()
+    state.settings["unicode"] = .string("Tiếng Việt · 😀")
+    state.sourceHistory = [["id": .string("observed-1"), "operation": .string("observed-cancel"),
+        "rows": .array([.object(["sourceUid": .string("synthetic-only")])])]]
+    let data = try CalendarBackup.export(state)
+    let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(object["schema"] as? Int == 2)
+    #expect((object["integrity"] as? [String: String])?["algorithm"] == "SHA-256")
+    #expect(try CalendarBackup.read(data) == state)
+    let legacy = try JSONEncoder().encode(CalendarBackup(format: "fri-backup", schema: 1, state: state))
+    #expect(try CalendarBackup.readPreview(legacy).legacy)
+    #expect(try CalendarBackup.read(legacy) == state)
+}
+
+@Test func nativeRefusesBackupFieldsItCannotRetainInsteadOfSilentlyDroppingThem() throws {
+    let future = #"{"format":"fri-backup","schema":1,"state":{"version":1,"tasks":[],"settings":{},"futureSourceRevision":{"critical":true}}}"#
+    #expect(throws: CalendarError.self) { try CalendarBackup.read(Data(future.utf8)) }
+}

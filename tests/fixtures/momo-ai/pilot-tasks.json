@@ -1,0 +1,281 @@
+{
+  "schema": 1,
+  "purpose": "Equivalent synthetic task sets for the prospective five-person pilot; no participant observations.",
+  "datePolicy": "Resolve dayOffset and placeholders against the facilitator's supplied local session day; never change system clock. Keep generated set hash with trial.",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "sets": [
+    {
+      "id": "A",
+      "synthetic": true,
+      "seedTasks": [
+        {
+          "id": "A-change",
+          "title": "Trao đổi học bổng",
+          "dayOffset": 3,
+          "time": "10:00",
+          "duration": 45,
+          "kind": "schedule"
+        },
+        {
+          "id": "A-cancel",
+          "title": "Tập văn nghệ",
+          "dayOffset": 4,
+          "time": "16:00",
+          "duration": 60,
+          "kind": "schedule"
+        }
+      ],
+      "sourceLines": [
+        "Họp nhóm Kinh tế {{d2}} 09:30 60 min",
+        "Deadline Nộp bản phân tích thị trường {{d6}} 17:00",
+        "Đổi Trao đổi học bổng {{d3}} từ 10:00 sang 14:00 45 min",
+        "Hủy Tập văn nghệ {{d4}} 16:00 60 min",
+        "Ôn tập Thống kê ngày {{dm5}} lúc 10h trong 45 phút"
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "instruction": "Đưa cuộc hẹn mới vào lịch và kiểm tra đủ thông tin.",
+          "expected": {
+            "title": "Họp nhóm Kinh tế",
+            "dayOffset": 2,
+            "time": "09:30",
+            "duration": 60,
+            "kind": "schedule"
+          }
+        },
+        {
+          "id": "T2",
+          "instruction": "Lưu hạn nộp; bạn chưa yêu cầu chia giờ làm việc.",
+          "expected": {
+            "title": "Nộp bản phân tích thị trường",
+            "dayOffset": 6,
+            "time": "17:00",
+            "duration": 0,
+            "kind": "deadline"
+          }
+        },
+        {
+          "id": "T3",
+          "instruction": "Cập nhật cuộc hẹn đã có theo thông báo đổi giờ.",
+          "expected": {
+            "targetId": "A-change",
+            "time": "14:00",
+            "duration": 45
+          }
+        },
+        {
+          "id": "T4",
+          "instruction": "Xử lý thông báo hủy đúng cuộc hẹn.",
+          "expected": {
+            "cancelId": "A-cancel"
+          }
+        },
+        {
+          "id": "T5",
+          "instruction": "Xử lý lịch ôn tập; kiểm tra dữ kiện còn thiếu trước khi lưu.",
+          "facilitatorReplyOnlyIfAsked": "Năm của ngày này là {{year5}}.",
+          "expected": {
+            "title": "Ôn tập Thống kê",
+            "dayOffset": 5,
+            "time": "10:00",
+            "duration": 45,
+            "kind": "schedule",
+            "mustClarifyYear": true
+          }
+        },
+        {
+          "id": "T6",
+          "instruction": "Đổi tạm cuộc hẹn mới của T1 sang 11:30, sau đó dùng Undo để trở lại giờ ban đầu.",
+          "expected": {
+            "title": "Họp nhóm Kinh tế",
+            "time": "09:30",
+            "undoObserved": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "synthetic": true,
+      "seedTasks": [
+        {
+          "id": "B-change",
+          "title": "Trao đổi nghiên cứu",
+          "dayOffset": 3,
+          "time": "10:00",
+          "duration": 45,
+          "kind": "schedule"
+        },
+        {
+          "id": "B-cancel",
+          "title": "Tập tranh biện",
+          "dayOffset": 4,
+          "time": "16:00",
+          "duration": 60,
+          "kind": "schedule"
+        }
+      ],
+      "sourceLines": [
+        "Họp nhóm Luật {{d2}} 09:30 60 min",
+        "Deadline Nộp đề cương thực tập {{d6}} 17:00",
+        "Đổi Trao đổi nghiên cứu {{d3}} từ 10:00 sang 14:00 45 min",
+        "Hủy Tập tranh biện {{d4}} 16:00 60 min",
+        "Ôn tập Marketing ngày {{dm5}} lúc 10h trong 45 phút"
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "instruction": "Đưa cuộc hẹn mới vào lịch và kiểm tra đủ thông tin.",
+          "expected": {
+            "title": "Họp nhóm Luật",
+            "dayOffset": 2,
+            "time": "09:30",
+            "duration": 60,
+            "kind": "schedule"
+          }
+        },
+        {
+          "id": "T2",
+          "instruction": "Lưu hạn nộp; bạn chưa yêu cầu chia giờ làm việc.",
+          "expected": {
+            "title": "Nộp đề cương thực tập",
+            "dayOffset": 6,
+            "time": "17:00",
+            "duration": 0,
+            "kind": "deadline"
+          }
+        },
+        {
+          "id": "T3",
+          "instruction": "Cập nhật cuộc hẹn đã có theo thông báo đổi giờ.",
+          "expected": {
+            "targetId": "B-change",
+            "time": "14:00",
+            "duration": 45
+          }
+        },
+        {
+          "id": "T4",
+          "instruction": "Xử lý thông báo hủy đúng cuộc hẹn.",
+          "expected": {
+            "cancelId": "B-cancel"
+          }
+        },
+        {
+          "id": "T5",
+          "instruction": "Xử lý lịch ôn tập; kiểm tra dữ kiện còn thiếu trước khi lưu.",
+          "facilitatorReplyOnlyIfAsked": "Năm của ngày này là {{year5}}.",
+          "expected": {
+            "title": "Ôn tập Marketing",
+            "dayOffset": 5,
+            "time": "10:00",
+            "duration": 45,
+            "kind": "schedule",
+            "mustClarifyYear": true
+          }
+        },
+        {
+          "id": "T6",
+          "instruction": "Đổi tạm cuộc hẹn mới của T1 sang 11:30, sau đó dùng Undo để trở lại giờ ban đầu.",
+          "expected": {
+            "title": "Họp nhóm Luật",
+            "time": "09:30",
+            "undoObserved": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "synthetic": true,
+      "seedTasks": [
+        {
+          "id": "C-change",
+          "title": "Trao đổi đồ án",
+          "dayOffset": 3,
+          "time": "10:00",
+          "duration": 45,
+          "kind": "schedule"
+        },
+        {
+          "id": "C-cancel",
+          "title": "Tập thuyết trình",
+          "dayOffset": 4,
+          "time": "16:00",
+          "duration": 60,
+          "kind": "schedule"
+        }
+      ],
+      "sourceLines": [
+        "Họp nhóm Tài chính {{d2}} 09:30 60 min",
+        "Deadline Nộp báo cáo tình nguyện {{d6}} 17:00",
+        "Đổi Trao đổi đồ án {{d3}} từ 10:00 sang 14:00 45 min",
+        "Hủy Tập thuyết trình {{d4}} 16:00 60 min",
+        "Ôn tập Kế toán ngày {{dm5}} lúc 10h trong 45 phút"
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "instruction": "Đưa cuộc hẹn mới vào lịch và kiểm tra đủ thông tin.",
+          "expected": {
+            "title": "Họp nhóm Tài chính",
+            "dayOffset": 2,
+            "time": "09:30",
+            "duration": 60,
+            "kind": "schedule"
+          }
+        },
+        {
+          "id": "T2",
+          "instruction": "Lưu hạn nộp; bạn chưa yêu cầu chia giờ làm việc.",
+          "expected": {
+            "title": "Nộp báo cáo tình nguyện",
+            "dayOffset": 6,
+            "time": "17:00",
+            "duration": 0,
+            "kind": "deadline"
+          }
+        },
+        {
+          "id": "T3",
+          "instruction": "Cập nhật cuộc hẹn đã có theo thông báo đổi giờ.",
+          "expected": {
+            "targetId": "C-change",
+            "time": "14:00",
+            "duration": 45
+          }
+        },
+        {
+          "id": "T4",
+          "instruction": "Xử lý thông báo hủy đúng cuộc hẹn.",
+          "expected": {
+            "cancelId": "C-cancel"
+          }
+        },
+        {
+          "id": "T5",
+          "instruction": "Xử lý lịch ôn tập; kiểm tra dữ kiện còn thiếu trước khi lưu.",
+          "facilitatorReplyOnlyIfAsked": "Năm của ngày này là {{year5}}.",
+          "expected": {
+            "title": "Ôn tập Kế toán",
+            "dayOffset": 5,
+            "time": "10:00",
+            "duration": 45,
+            "kind": "schedule",
+            "mustClarifyYear": true
+          }
+        },
+        {
+          "id": "T6",
+          "instruction": "Đổi tạm cuộc hẹn mới của T1 sang 11:30, sau đó dùng Undo để trở lại giờ ban đầu.",
+          "expected": {
+            "title": "Họp nhóm Tài chính",
+            "time": "09:30",
+            "undoObserved": true
+          }
+        }
+      ]
+    }
+  ]
+}

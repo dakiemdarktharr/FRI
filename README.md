@@ -1,5 +1,7 @@
 # FRI
 
+> Candidate MoMo0.11.0 (02/12/2026): [cách chạy, nghiệm thu và giới hạn](docs/momo-candidate-2026-12-02.md) · [tài sản/công cụ](docs/momo-assets-declaration.md) · [ledger](output/momo-implementation-2026-12-02/README.md). Các link/release bên dưới mô tả nền tảng công khai có trước, chưa phải deployment của candidate. Ảnh cần xác nhận tên OCR; văn bản/ICS rõ ràng vẫn tự thêm.
+
 **Your chaos has a time slot.**
 
 [Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.4](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.4)

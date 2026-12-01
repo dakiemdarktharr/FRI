@@ -1,44 +1,52 @@
 'use strict';
-const fs=require('node:fs/promises'),path=require('node:path');
-const clone=x=>JSON.parse(JSON.stringify(x));
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function validate(s){
- if(!s||s.version!==1||!Array.isArray(s.tasks)||s.tasks.length>10000||!s.settings||JSON.stringify(s).length>8*1024*1024)throw Error('Invalid calendar');
- const checkKeys=o=>{if(o&&typeof o==='object')for(const key of Object.keys(o)){if(['__proto__','constructor','prototype'].includes(key))throw Error('Invalid calendar field');checkKeys(o[key])}};checkKeys(s);
- const ids=new Set();for(const t of s.tasks){
-  if(!t||typeof t.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(t.id)||ids.has(t.id)||typeof t.title!=='string'||!t.title.trim()||t.title.length>160||!/^\d{4}-\d{2}-\d{2}$/.test(t.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)||!Number.isInteger(t.duration)||t.duration<0||t.duration>1440)throw Error('Invalid appointment');
-  const d=new Date(t.date+'T12:00:00Z');if(t.kind==='deadline'&&t.duration!==0)throw Error('Invalid deadline');const [hour,minute]=t.time.split(':').map(Number);if(hour*60+minute+t.duration>1440)throw Error('Appointment crosses midnight');
-  if(t.flexibleUntil!==undefined&&(typeof t.flexibleUntil!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.flexibleUntil)))throw Error('Invalid flexible time limit');
-  if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==t.date)throw Error('Invalid date');
-  for(const [key,max] of [['category',35],['location',200],['notes',2000]])if(typeof t[key]!=='string'||t[key].length>max)throw Error('Invalid appointment details');
-  ids.add(t.id);
- }
- return clone(s);
-}
-// Apply only fields edited by the sender. A widget completion cannot be lost to
-// an unrelated settings save in the main window.
-function merge(current,base,next){
- if(!current)return validate(next);const result=clone(current);
- for(const k of Object.keys(next)){
-  if(k==='tasks')continue;
-  if(k==='settings'){for(const key of Object.keys(next.settings))if(!same(base?.settings?.[key],next.settings[key]))result.settings[key]=clone(next.settings[key]);}
-  else if(!same(base?.[k],next[k]))result[k]=clone(next[k]);
- }
- const old=new Map((base?.tasks||[]).map(t=>[t.id,t])),incoming=new Map(next.tasks.map(t=>[t.id,t]));
- result.tasks=result.tasks.filter(t=>!old.has(t.id)||incoming.has(t.id));
- for(const task of next.tasks){const before=old.get(task.id),existing=result.tasks.find(t=>t.id===task.id);if(!before){if(!existing)result.tasks.push(clone(task));continue}if(!existing)continue;for(const key of Object.keys(task))if(!same(before[key],task[key]))existing[key]=clone(task[key]);}
- return validate(result);
-}
+const fs=require('node:fs/promises'),path=require('node:path'),{randomUUID}=require('node:crypto');
+const {clone,validate,merge}=require('./calendar-state.cjs');
 function createStore(directory,crypto){
- const file=path.join(directory,'calendar.v1.encrypted');let state=null,revision=0,queue=Promise.resolve();
+ const file=path.join(directory,'calendar.v1.encrypted');let state=null,revision=0,queue=Promise.resolve(),lastOperation=queue,initialized=false;
+ async function write(bytes,keepPrevious=true){
+  const temp=file+'.'+randomUUID()+'.pending';let handle;
+  try{
+   handle=await fs.open(temp,'wx',0o600);await handle.writeFile(bytes);await handle.sync();await handle.close();handle=null;
+   if(keepPrevious){
+    const previous=file+'.previous',staged=previous+'.'+randomUUID()+'.pending';
+    try{await fs.copyFile(file,staged);const previousHandle=await fs.open(staged,'r+');try{await previousHandle.sync()}finally{await previousHandle.close()}await fs.rename(staged,previous)}catch(error){await fs.unlink(staged).catch(()=>{});if(error.code!=='ENOENT')throw error}
+   }
+   await fs.rename(temp,file);
+   // Some platforms do not permit opening/fsyncing a directory. The encrypted
+   // file has already been flushed; Windows recovery also retains .previous.
+   if(process.platform!=='win32'){let directoryHandle;try{directoryHandle=await fs.open(directory,'r');await directoryHandle.sync()}finally{await directoryHandle?.close()}}
+  }finally{await handle?.close();await fs.unlink(temp).catch(()=>{})}
+ }
+ const assertReady=()=>{if(!initialized)throw Error('Calendar has not been opened safely. Saved data has not been overwritten.')};
+ function enqueue(update){
+  const operation=queue.then(async()=>{assertReady();const updated=validate(update(state&&clone(state))),data=await crypto.encryptStringAsync(JSON.stringify({state:updated,revision:revision+1}));await write(data);state=updated;revision++;return {state:clone(state),revision}});
+  lastOperation=operation;queue=operation.catch(()=>{});return operation;
+ }
  return {
-  async init(){await fs.mkdir(directory,{recursive:true});if(!await crypto.isAsyncEncryptionAvailable())throw Error('Secure storage is unavailable. Unlock your system keychain and reopen FRI.');try{const bytes=await fs.readFile(file);const decrypted=await crypto.decryptStringAsync(bytes);const data=JSON.parse(decrypted.result);if(decrypted.shouldReEncrypt){const rotated=await crypto.encryptStringAsync(decrypted.result);await fs.writeFile(file+'.pending',rotated,{mode:0o600});await fs.rename(file+'.pending',file);}state=validate(data.state);revision=data.revision||0;}catch(e){if(e.code!=='ENOENT')throw Error('Your calendar could not be unlocked. It has not been overwritten.');}return this.read()},
+  async init(){
+   if(initialized)return this.read();await fs.mkdir(directory,{recursive:true});
+   if(!await crypto.isAsyncEncryptionAvailable())throw Error('Secure storage is unavailable. Unlock your system keychain and reopen FRI.');
+   try{
+    let bytes;
+    try{bytes=await fs.readFile(file)}catch(error){
+     if(error.code!=='ENOENT')throw error;
+     const names=await fs.readdir(directory);if(names.some(name=>name.startsWith('calendar.v1.encrypted.')&&(name.endsWith('.pending')||name.endsWith('.previous'))))throw Error('Incomplete calendar write requires recovery');
+    }
+    if(bytes){const decrypted=await crypto.decryptStringAsync(bytes),data=JSON.parse(decrypted.result),loaded=validate(data.state);if(!Number.isSafeInteger(data.revision??0)||(data.revision??0)<0)throw Error('Invalid calendar revision');
+     // Validate before rotating encryption, so an invalid decrypted document
+     // can never replace the original evidence or previous good revision.
+     if(decrypted.shouldReEncrypt)await write(await crypto.encryptStringAsync(decrypted.result));state=loaded;revision=data.revision||0;
+    }
+    initialized=true;
+   }catch{throw Error('Your calendar could not be unlocked. It has not been overwritten. Keep the encrypted files for recovery.');}
+   return this.read();
+  },
   read(){return {state:state&&clone(state),revision}},
-  commit(base,next){const operation=queue.then(async()=>{validate(next);const updated=merge(state,base,next),data=await crypto.encryptStringAsync(JSON.stringify({state:updated,revision:revision+1}));const temp=file+'.pending';await fs.writeFile(temp,data,{mode:0o600});await fs.rename(temp,file);state=updated;revision++;return this.read()});queue=operation.catch(()=>{});return operation},
+  commit(base,next){let before,after;try{before=base&&validate(base);after=validate(next)}catch(error){return Promise.reject(error)}return enqueue(current=>merge(current,before,after))},
   // Recompute an action against the latest state inside the same write queue.
   // A calendar edit queued before Day cannot be overwritten by a stale suggestion.
-  transaction(update){const operation=queue.then(async()=>{const updated=validate(update(state&&clone(state))),data=await crypto.encryptStringAsync(JSON.stringify({state:updated,revision:revision+1}));const temp=file+'.pending';await fs.writeFile(temp,data,{mode:0o600});await fs.rename(temp,file);state=updated;revision++;return this.read()});queue=operation.catch(()=>{});return operation},
-  settled(){return queue}
+  transaction(update){return enqueue(update)},
+  settled(){return lastOperation}
  };
 }
 module.exports={createStore,validate,merge};

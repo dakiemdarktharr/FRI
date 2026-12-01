@@ -11,8 +11,8 @@ const [exe,profile,mode,version]=process.argv.slice(2);
     if(mode==='seed'){
       await p.locator('[data-menu=new]').click();await p.locator('[data-command=deadline]').click();
       await p.locator('[name=title]').fill('Installer upgrade retained this deadline');await p.locator('[name=time]').fill('23:59');
-      await p.getByRole('button',{name:'Done',exact:true}).click();await p.locator('#modal').waitFor({state:'hidden'});
-      await p.locator('[data-action=settings]').click();await p.locator('#text-setting').check();await p.getByRole('button',{name:'Done',exact:true}).click();
+      await p.locator('#appointment-form button[value=done]').click();await p.locator('#modal').waitFor({state:'hidden'});
+      await p.locator('[data-action=settings]').click();await p.locator('#text-setting').check();await p.getByRole('button',{name:/^(Done|Xong)$/}).click();
     }
     await p.evaluate(()=>FRI_PREVIEW.settled?.());
     const s=await p.evaluate(()=>FRI_PREVIEW.getState());

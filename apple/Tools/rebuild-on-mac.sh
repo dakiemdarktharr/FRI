@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 mode=${1:-doctor}
-if [[ "$mode" == --help ]]; then echo 'Usage: rebuild-on-mac.sh doctor|generate|build|local-app|unit-test|mac-test|ios-test [simulator-UDID]'; exit 0; fi
+if [[ "$mode" == --help ]]; then echo 'Usage: rebuild-on-mac.sh doctor|generate|build|local-app|unit-test|mac-test|mac-sidebar-test|ios-test [simulator-UDID]'; exit 0; fi
 [[ "$(uname -s)" == Darwin ]] || { echo 'Xcode steps require macOS. Run rebuild-handoff.cjs check on other hosts.' >&2; exit 1; }
 cd "$root"
 out="$root/apple/artifacts/rebuild-082-$(date -u +%Y%m%dT%H%M%SZ)-$$"
@@ -38,6 +38,11 @@ case "$mode" in
  unit-test) run swift swift test --package-path apple/Packages/FRICore ;;
  mac-test)
   run mac-tests xcodebuild test -project apple/FRI.xcodeproj -scheme FRIMac -configuration Debug -destination 'platform=macOS' -parallel-testing-enabled NO -derivedDataPath "$out/mac-tests" -resultBundlePath "$out/mac-tests.xcresult"
+  ;;
+ mac-sidebar-test)
+  # A focused native rerun of the build-12 failure. The XCTest uses only its
+  # UUID-scoped synthetic store and tests the real expanded/compact controls.
+  run mac-sidebar-tests xcodebuild test -project apple/FRI.xcodeproj -scheme FRIMac -configuration Debug -destination 'platform=macOS' -parallel-testing-enabled NO -derivedDataPath "$out/mac-sidebar-tests" -resultBundlePath "$out/mac-sidebar-tests.xcresult" -only-testing:FRIMacUITests/FRIWorkflowTests/testSidebarCompactRailRetainsPrimaryActions CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= FRI_MAC_STORAGE_MODE=standalone FRI_MAC_ENTITLEMENTS=Config/MacStandalone.entitlements
   ;;
  ios-test)
   udid=${2:?Supply an installed iOS Simulator UDID, not a physical device}

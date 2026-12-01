@@ -1,36 +1,147 @@
 import ICAL from 'ical.js';
-const localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-const localTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-function instant(t,zone){
- if(t.isDate)return new Date(t.year,t.month-1,t.day);
- if(!zone||zone==='floating'||zone==='local')return new Date(t.year,t.month-1,t.day,t.hour,t.minute,t.second);
- if(t.zone.tzid!=='floating')return t.toJSDate();
- // An ICS may reference an IANA zone without embedding VTIMEZONE.
- const target=Date.UTC(t.year,t.month-1,t.day,t.hour,t.minute,t.second),formatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});let value=target;
- for(let i=0;i<4;i++){const p=Object.fromEntries(formatter.formatToParts(new Date(value)).map(v=>[v.type,v.value])),shown=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second),difference=target-shown;if(!difference)return new Date(value);value+=difference}
- throw Error('The source includes a nonexistent local time. Confirm it manually.');
+
+const localDate = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+const localTime = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+// This digest identifies content, never an event or a trusted state revision.
+function digest(value) {
+ let a = 2166136261, b = 5381;
+ for (const c of value) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0); }
+ return 'content-v1-' + (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
-export function parseCalendar(text,{from=new Date(),until=new Date(Date.now()+180*86400000)}={}){
- const root=new ICAL.Component(ICAL.parse(text));for(const zone of root.getAllSubcomponents('vtimezone'))ICAL.TimezoneService.register(new ICAL.Timezone(zone));
- const rows=[],warnings=[],components=root.getAllSubcomponents('vevent'),exceptions=components.filter(c=>c.hasProperty('recurrence-id'));
- const masters=components.filter(c=>!c.hasProperty('recurrence-id'));
- const read=(event,start,end,component,identity)=>{
-  if(String(component.getFirstPropertyValue('status')).toUpperCase()==='CANCELLED')return;
-  const zone=component.getFirstProperty('dtstart')?.getParameter('tzid')||start.zone.tzid;
-  try{const a=instant(start,zone),b=end?instant(end,zone):null;if(b&&+b<=+from)return;const duration=b?Math.round((b-a)/60000):0;
-   const base={title:event.summary||'Untitled event',kind:'schedule',allDay:start.isDate,location:event.location||'',notes:event.description||'',evidence:'ICS · '+(event.summary||'')+' · '+start.toString()+(end?' · '+end.toString():'')};
-   if(!b||b<=a){if(a>=from)rows.push({...base,date:localDate(a),time:localTime(a),duration:0,sourceKey:'ics:'+event.uid+':'+identity});return}
-   for(let cursor=new Date(a);cursor<b;){const midnight=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate()+1),finish=new Date(Math.min(+midnight,+b));
-    if(finish>from){const at=cursor.getHours()*60+cursor.getMinutes(),last=+finish===+midnight?1440:finish.getHours()*60+finish.getMinutes();rows.push({...base,date:localDate(cursor),time:start.isDate?'00:00':localTime(cursor),duration:start.isDate?1440:last-at,sourceKey:'ics:'+event.uid+':'+identity+':'+localDate(cursor)})}
-    cursor=finish;
-   }
-  }catch(e){warnings.push(e.message)}
- };
- for(const c of [...masters,...exceptions.filter(ex=>!masters.some(m=>m.getFirstPropertyValue('uid')===ex.getFirstPropertyValue('uid')))]){const event=new ICAL.Event(c);if(!event.startDate){warnings.push('An event has no start date.');continue}for(const ex of exceptions.filter(ex=>ex!==c&&ex.getFirstPropertyValue('uid')===event.uid))event.relateException(new ICAL.Event(ex));
-  if(event.isRecurring()){const it=event.iterator();let occurrence,steps=0;while((occurrence=it.next())){if(++steps>50000)throw Error('This recurrence is too large. Export a smaller date range.');if(occurrence.year>until.getFullYear()+1)break;const detail=event.getOccurrenceDetails(occurrence),item=detail.item;const zone=item.component.getFirstProperty('dtstart')?.getParameter('tzid')||detail.startDate.zone.tzid;if(+instant(detail.startDate,zone)>+until)break;read(item,detail.startDate,detail.endDate,item.component,occurrence.toString());if(rows.length>5000)throw Error('Choose a smaller calendar range.')}warnings.push('Repeating calendar expanded through '+localDate(until)+'. Import again to extend it.');}
-  else read(event,event.startDate,event.endDate,c,event.startDate.toString());
+function instant(t, zone) {
+ if (!t) return null;
+ if (t.isDate) return new Date(t.year, t.month - 1, t.day);
+ if (!zone || zone === 'floating' || zone === 'local') {
+  const value = new Date(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
+  if (value.getFullYear() !== t.year || value.getMonth() !== t.month - 1 || value.getDate() !== t.day || value.getHours() !== t.hour || value.getMinutes() !== t.minute) throw Error('Thời điểm địa phương không tồn tại; cần xác nhận lại.');
+  return value;
  }
- for(const c of root.getAllSubcomponents('vtodo')){if(['COMPLETED','CANCELLED'].includes(String(c.getFirstPropertyValue('status')).toUpperCase()))continue;const due=c.getFirstPropertyValue('due');if(!due){rows.push({title:c.getFirstPropertyValue('summary')||'',kind:'task',evidence:'ICS task missing due date'});continue}const d=instant(due,c.getFirstProperty('due')?.getParameter('tzid')||due.zone.tzid);rows.push({title:c.getFirstPropertyValue('summary')||'',kind:'task',dueDate:localDate(d),dueTime:due.isDate?'':localTime(d),effortMinutes:0,leadDays:0,sourceKey:'ics:'+c.getFirstPropertyValue('uid'),evidence:'ICS task · '+due.toString()})}
- return {events:rows,warnings};
+ if (t.zone.tzid !== 'floating') return t.toJSDate();
+ const target = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
+ const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+ let value = target;
+ for (let i = 0; i < 4; i++) {
+  const p = Object.fromEntries(formatter.formatToParts(new Date(value)).map(v => [v.type, v.value]));
+  const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second), difference = target - shown;
+  if (!difference) return new Date(value);
+  value += difference;
+ }
+ throw Error('Thời điểm địa phương không tồn tại; cần xác nhận lại.');
 }
-if(typeof window!=='undefined')window.FriCalendarSource={parseCalendar};
+const revision = c => ({ sequence: Math.max(0, Number(c.getFirstPropertyValue('sequence')) || 0), stamp: c.getFirstPropertyValue('dtstamp')?.toString() || '' });
+const compare = (a, b) => a.sequence - b.sequence || a.stamp.localeCompare(b.stamp);
+const encoded = value => encodeURIComponent(String(value));
+
+/** A snapshot is a set of explicit events, never an instruction to delete missing events. */
+export function parseCalendar(text, { from = new Date(), until, sourceScope = 'calendar:unscoped' } = {}) {
+ from = new Date(from); until = until ? new Date(until) : new Date(+from + 180 * 86400000);
+ if (!Number.isFinite(+from) || !Number.isFinite(+until) || until < from) throw Error('Chọn khoảng ngày hợp lệ để đọc lịch.');
+ if (typeof text !== 'string' || text.length > 8 * 1024 * 1024) throw Error('Chọn lịch ICS dưới 8 MB.');
+ const root = new ICAL.Component(ICAL.parse(text));
+ if (root.name !== 'vcalendar') throw Error('Không phải tệp VCALENDAR hợp lệ.');
+ // Embedded zones belong to this source; a prior file cannot redefine the next file's zone.
+ ICAL.TimezoneService.reset();
+ for (const zone of root.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(new ICAL.Timezone(zone));
+ const scope = String(sourceScope).trim().slice(0, 500) || 'calendar:unscoped';
+ const rows = [], warnings = [], sourceSnapshotHash = digest(text), methodCancel = String(root.getFirstPropertyValue('method')).toUpperCase() === 'CANCEL';
+ const selected = new Map(), conflicted = new Set();
+ for (const component of root.getAllSubcomponents('vevent')) {
+  const uid = component.getFirstPropertyValue('uid'), rid = component.getFirstPropertyValue('recurrence-id')?.toString() || 'single', key = JSON.stringify([uid, rid]);
+  if (!uid) { warnings.push('Một sự kiện thiếu UID; cần chọn danh tính trước khi nhập.'); rows.push({ title: component.getFirstPropertyValue('summary') || 'Sự kiện chưa có UID', kind: 'schedule', operation: 'unknown', evidence: 'ICS thiếu UID', notes: 'Hãy xuất lại lịch có UID hoặc nhập thủ công.' }); continue; }
+  const old = selected.get(key);
+  if (!old || compare(revision(component), revision(old)) > 0) { selected.set(key, component); conflicted.delete(key); }
+  else if (!compare(revision(component), revision(old)) && component.toString() !== old.toString()) conflicted.add(key);
+ }
+ const components = [...selected.entries()].filter(([key, c]) => {
+  if (!conflicted.has(key)) return true;
+  warnings.push('Hai bản cùng UID và phiên bản mâu thuẫn; không tự chọn một bản.');
+  rows.push({ title: c.getFirstPropertyValue('summary') || '', kind: 'schedule', operation: 'unknown', evidence: 'ICS có hai nội dung khác nhau cho cùng phiên bản', sourceScope: scope, sourceUid: c.getFirstPropertyValue('uid') });
+  return false;
+ }).map(([, c]) => c);
+ const metadata = (c, rid = 'single', target = 'event', extra = {}) => {
+  const uid = String(c.getFirstPropertyValue('uid') || ''), seriesIdentity = 'ics:' + encoded(scope) + ':' + encoded(uid), rev = revision(c);
+  const eventIdentity = seriesIdentity + ':' + encoded(rid);
+  return { sourceScope: scope, sourceUid: uid, recurrenceId: rid, seriesIdentity, eventIdentity, sourceSequence: rev.sequence, sourceDtstamp: rev.stamp, sourceSnapshotHash, sourceTargetScope: target, sourcePart: 0,
+   operationId: eventIdentity + ':' + rev.sequence + ':' + encoded(rev.stamp) + ':' + digest(c.toString()), ...extra };
+ };
+ const canceled = c => methodCancel || String(c.getFirstPropertyValue('status')).toUpperCase() === 'CANCELLED';
+ const cancelRow = (c, rid = 'single', target = 'event', extra = {}) => ({ ...metadata(c, rid, target, extra), operation: 'cancel', kind: 'schedule', title: c.getFirstPropertyValue('summary') || 'Sự kiện đã hủy', evidence: 'ICS · UID ' + c.getFirstPropertyValue('uid') + ' · ' + (methodCancel ? 'METHOD:CANCEL' : 'STATUS:CANCELLED') + (rid !== 'single' ? ' · RECURRENCE-ID ' + rid : ''), sourceKey: metadata(c, rid).eventIdentity });
+ const read = (event, start, end, component, rid, extra = {}) => {
+  if (canceled(component)) return [cancelRow(component, rid, extra.sourceTargetScope || 'event', extra)];
+  const zone = component.getFirstProperty('dtstart')?.getParameter('tzid') || start?.zone.tzid;
+  const a = instant(start, zone), b = end ? instant(end, component.getFirstProperty('dtend')?.getParameter('tzid') || zone) : null;
+  if (!a) throw Error('Một sự kiện thiếu ngày bắt đầu.');
+  if (b && b <= from) return [];
+  const meta = metadata(component, rid, extra.sourceTargetScope || 'event', { sourceOccurrenceStart: a.toISOString(), ...extra });
+  const base = { ...meta, title: event.summary || 'Sự kiện chưa có tên', kind: 'schedule', operation: String(component.getFirstPropertyValue('status')).toUpperCase() === 'TENTATIVE' ? 'unknown' : 'create', allDay: start.isDate, location: event.location || '', notes: event.description || '', evidence: 'ICS · ' + (event.summary || '') + ' · ' + start.toString() + (end ? ' · ' + end.toString() : '') };
+  if (!b || b <= a) return a >= from ? [{ ...base, date: localDate(a), time: localTime(a), duration: 0, sourceKey: meta.eventIdentity + ':part:0' }] : [];
+  const output = [];
+  let part = 0;
+  for (let cursor = new Date(a); cursor < b;) {
+   if (part > 366) throw Error('Sự kiện quá dài; chọn phạm vi tối đa một năm.');
+   const midnight = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1), finish = new Date(Math.min(+midnight, +b));
+   if (finish > from) {
+    const at = cursor.getHours() * 60 + cursor.getMinutes(), last = +finish === +midnight ? 1440 : finish.getHours() * 60 + finish.getMinutes();
+    output.push({ ...base, date: localDate(cursor), time: start.isDate ? '00:00' : localTime(cursor), duration: start.isDate ? 1440 : last - at, sourcePart: part, sourceKey: meta.eventIdentity + ':part:' + part });
+   }
+   cursor = finish; part++;
+  }
+  return output;
+ };
+ const masters = components.filter(c => !c.hasProperty('recurrence-id'));
+ const exceptions = components.filter(c => c.hasProperty('recurrence-id'));
+ for (const c of masters) {
+  const uid = c.getFirstPropertyValue('uid'), related = exceptions.filter(ex => ex.getFirstPropertyValue('uid') === uid);
+  try {
+   if (canceled(c)) { rows.push(cancelRow(c, 'single', 'series')); continue; }
+   const event = new ICAL.Event(c);
+   if (!event.startDate) throw Error('Một sự kiện thiếu ngày bắt đầu.');
+   if (!event.isRecurring()) { rows.push(...read(event, event.startDate, event.endDate, c, 'single')); continue; }
+   if (related.some(ex => ex.getFirstProperty('recurrence-id')?.getParameter('range') === 'THISANDFUTURE')) {
+    rows.push({ ...metadata(c, 'single', 'series'), operation: 'unknown', kind: 'schedule', title: event.summary || '', evidence: 'ICS RANGE=THISANDFUTURE cần kiểm tra phạm vi thay đổi' });
+    warnings.push('Thay đổi THISANDFUTURE cần xác nhận theo từng lần; không tự áp dụng.'); continue;
+   }
+   for (const ex of related.filter(ex => !canceled(ex))) event.relateException(new ICAL.Event(ex));
+   const expanded = [], it = event.iterator(); let occurrence, steps = 0;
+   const extra = { sourceTargetScope: 'series', sourceSeriesComplete: true, sourceRangeFrom: from.toISOString(), sourceRangeUntil: until.toISOString() };
+   while ((occurrence = it.next())) {
+    if (++steps > 50000) throw Error('Quy tắc lặp quá lớn; hãy xuất khoảng ngày ngắn hơn.');
+    const originalZone = c.getFirstProperty('dtstart')?.getParameter('tzid') || occurrence.zone.tzid, originalStart = instant(occurrence, originalZone);
+    if (originalStart > until) break;
+    const rid = occurrence.toString(), ex = related.find(v => v.getFirstPropertyValue('recurrence-id')?.toString() === rid);
+    if (ex && canceled(ex)) { expanded.push(cancelRow(ex, rid, 'series', { ...extra, sourceOccurrenceStart: originalStart.toISOString() })); continue; }
+    const detail = event.getOccurrenceDetails(occurrence);
+    expanded.push(...read(detail.item, detail.startDate, detail.endDate, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
+    if (expanded.length > 5000) throw Error('Chọn khoảng lịch nhỏ hơn 5.000 bản ghi.');
+   }
+   // EXDATE is an explicit cancellation, unlike an event missing from a partial snapshot.
+   for (const property of c.getAllProperties('exdate')) for (const date of property.getValues()) {
+    const zone = property.getParameter('tzid') || date.zone.tzid, at = instant(date, zone);
+    if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: at.toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
+   }
+   if (!expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });
+   rows.push(...expanded);
+   warnings.push('Repeating calendar expanded through ' + localDate(until) + '. Chỉ phạm vi này được đối chiếu.');
+  } catch (error) { warnings.push(error.message); }
+ }
+ for (const c of exceptions.filter(ex => !masters.some(m => m.getFirstPropertyValue('uid') === ex.getFirstPropertyValue('uid')))) {
+  try {
+   const rid = c.getFirstPropertyValue('recurrence-id').toString();
+   if (c.getFirstProperty('recurrence-id').getParameter('range')) { rows.push({ ...metadata(c, rid), operation: 'unknown', kind: 'schedule', title: c.getFirstPropertyValue('summary') || '', evidence: 'ICS RANGE cần xác nhận phạm vi' }); continue; }
+   if (canceled(c)) rows.push(cancelRow(c, rid));
+   else { const event = new ICAL.Event(c); rows.push(...read(event, event.startDate, event.endDate, c, rid)); }
+  } catch (error) { warnings.push(error.message); }
+ }
+ for (const c of root.getAllSubcomponents('vtodo')) {
+  try {
+   const status = String(c.getFirstPropertyValue('status')).toUpperCase();
+   if (methodCancel || status === 'CANCELLED') { if (c.getFirstPropertyValue('uid')) rows.push(cancelRow(c, 'single', 'series')); else warnings.push('Thông báo hủy tác vụ thiếu UID; chưa thể đối chiếu.'); continue; }
+   if (status === 'COMPLETED') { warnings.push('Tác vụ đã hoàn thành trong nguồn: ' + (c.getFirstPropertyValue('summary') || '') + '. Không tạo lịch mới hoặc suy thành yêu cầu hủy.'); continue; }
+   const due = c.getFirstPropertyValue('due'), meta = c.getFirstPropertyValue('uid') ? metadata(c) : {};
+   const d = due ? instant(due, c.getFirstProperty('due')?.getParameter('tzid') || due.zone.tzid) : null;
+   rows.push({ ...meta, operation: 'create', title: c.getFirstPropertyValue('summary') || '', kind: 'deadline', dueDate: d ? localDate(d) : '', dueTime: !due || due.isDate ? '' : localTime(d), effortMinutes: 0, leadDays: 0, sourceKey: meta.eventIdentity || '', evidence: due ? 'ICS task · ' + due.toString() : 'ICS task missing due date' });
+  } catch (error) { warnings.push(error.message); }
+ }
+ return { events: rows, warnings, sourceScope: scope, sourceSnapshotHash };
+}
+if (typeof window !== 'undefined') window.FriCalendarSource = { parseCalendar };

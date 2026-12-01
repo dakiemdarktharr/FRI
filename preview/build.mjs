@@ -16,6 +16,9 @@ await mkdir(path.join(here,'.build'),{recursive:true});
 const bundle = await build({entryPoints:[path.join(here,'gradient.jsx')],bundle:true,minify:true,write:false,format:'iife',target:'es2022',define:{'process.env.NODE_ENV':'"production"'},legalComments:'inline'});
 const calendarBundle=await build({entryPoints:[path.join(here,'calendar-source.js')],bundle:true,minify:true,write:false,format:'iife',target:'es2022',legalComments:'inline'});
 const importPlan=await readFile(path.join(here,'import-plan.cjs'),'utf8');
+const sourceIntent=await readFile(path.join(here,'source-intent.cjs'),'utf8');
+const reliable=[];for(const file of ['../desktop/calendar-state.cjs','backup.cjs','calendar-export.cjs','browser-store.cjs','source-lifecycle.cjs','source-actions.cjs','health.cjs'])reliable.push(await readFile(path.join(here,file),'utf8'));
+const reliableScript=reliable.join('\n');
 const inbox=await readFile(path.join(here,'inbox.cjs'),'utf8'),feed=await readFile(path.join(here,'feed.js'),'utf8');
 const smartIntake=await readFile(path.join(here,'smart-intake.js'),'utf8');
 const index=await readFile(path.join(here,'../index.html'),'utf8');
@@ -31,7 +34,7 @@ const naiveCss=await readFile(path.join(here,'../brand/naive.css'),'utf8'),mark=
 let html = await readFile(path.join(here,'shell.html'),'utf8');
 const css=(await readFile(path.join(here,'style.css'),'utf8'))+'\n'+(await readFile(path.join(here,'brand.css'),'utf8'))+'\n'+(await readFile(path.join(here,'day.css'),'utf8'))+'\n'+(await readFile(path.join(here,'updates.css'),'utf8')),app=await readFile(path.join(here,'app.js'),'utf8');
 html=html.replace('/*__CSS__*/',()=>css+'\n'+typeCss+'\n'+naiveCss+'\n'+contrastCss+'\n'+keyboardCss+'\n'+designCss+'\n'+polishCss+'\n'+navigationCss).replaceAll('__FRI_MARK__',mark).replaceAll('__FIRST_PLAN_ART__',art)
-  .replace('/*__APP__*/',()=>sound+'\n'+selectMenu+'\n'+paletteScript+'\n'+spotifyScript+'\n'+keyboard+'\n'+timePicker+'\n'+symbols+'\n'+domain+'\n'+planning+'\n'+importPlan+'\n'+inbox+'\n'+feed+'\n'+calendarBundle.outputFiles[0].text+'\n'+smartIntake+'\n'+intake+'\n'+native+'\n'+dayCore+'\n'+day+'\n'+app.replaceAll('__FIRST_PLAN_ART__',art.replace(/\r?\n/g,'').replaceAll("'","\\'")))
+  .replace('/*__APP__*/',()=>sound+'\n'+selectMenu+'\n'+paletteScript+'\n'+spotifyScript+'\n'+keyboard+'\n'+timePicker+'\n'+symbols+'\n'+domain+'\n'+planning+'\n'+sourceIntent+'\n'+importPlan+'\n'+inbox+'\n'+reliableScript+'\n'+feed+'\n'+calendarBundle.outputFiles[0].text+'\n'+smartIntake+'\n'+intake+'\n'+native+'\n'+dayCore+'\n'+day+'\n'+app.replaceAll('__FIRST_PLAN_ART__',art.replace(/\r?\n/g,'').replaceAll("'","\\'")))
   .replace('/*__CHROME__*/',()=>chrome)
   .replace('/*__GRADIENT__*/',()=>bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
   .replaceAll('__DAY_IMAGE__','data:image/png;base64,'+(await readFile(path.join(here,'assets/day.png'))).toString('base64'));

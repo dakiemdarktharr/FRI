@@ -3,13 +3,18 @@
 dist
 desktop/*
 !desktop/day-core.cjs
+!desktop/calendar-state.cjs
+!desktop/schedule-layout.cjs
 tests
 preview/.build
 *.html
 docs
 
 !index.html
-website
+website/node_modules
+website/public
+!website/page.html
+output/
 test-results
 
 artifacts/

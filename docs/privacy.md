@@ -1,58 +1,46 @@
-# FRI privacy boundaries
+# FRI — dữ liệu và quyền riêng tư
 
-FRI 0.7.0 stores appointments, drafts, settings and widget layout on the device. There is no FRI calendar server, analytics SDK, advertising SDK, account database or billing collection in this release. Premium is advertised at 50,000 VND/month and remains unavailable for purchase.
+Áp dụng cho candidate 0.11.0 ngày 02/12/2026. Đây là mô tả hành vi của mã nguồn candidate; không phải chứng nhận bản đang chạy tại URL công khai. Xem [trạng thái nghiệm thu](../output/momo-implementation-2026-12-02/README.md).
 
-The desktop writes an atomic encrypted calendar file in Electron userData. Encryption uses Electron safeStorage's asynchronous OS key provider (Windows DPAPI / macOS Keychain). A failed unlock never resets the saved calendar. Existing v0.2 localStorage is migrated only after an encrypted write succeeds, then its active key is removed. This does not promise forensic erasure of older disk sectors or browser database remnants.
+## Dữ liệu lưu ở đâu
 
-The main renderer has no Node access, runs in a sandbox with context isolation, hashed scripts and denied HTTP/HTTPS requests. Narrow IPC methods validate their sender and data. Widgets use a separate restricted bridge. Calendar titles and notes are never sent with weather, maps or Spotify requests.
+Web lưu lịch, bản nháp, hàng chờ nguồn, chứng cứ trích ngắn, lịch sử sửa/hủy, câu trả lời và cài đặt trong IndexedDB của trình duyệt. Không có tài khoản FRI hay máy chủ đồng bộ lịch. Một bản localStorage tương thích được giữ để chẩn đoán/migration; IndexedDB là kho chính. Web không mã hóa bằng khóa hệ điều hành. Xóa dữ liệu trang, đổi profile hoặc để trình duyệt thu hồi kho có thể mất dữ liệu. Cần xuất sao lưu định kỳ.
 
-## Meeting suggestions in selected chat windows
+Windows dùng tệp ghi nguyên tử, được mã hóa qua Electron safeStorage và khóa hệ điều hành. Lỗi đọc, giải mã hoặc migration không được thay kho bằng lịch rỗng. OS encryption không ngăn phần mềm độc hại đang chạy dưới cùng tài khoản hoặc người đang dùng thiết bị đã mở khóa.
 
-The calendar assistant starts after the user selects a Zalo or Messenger window. It requests window video only. macOS uses ScreenCaptureKit and Vision while that window is frontmost. Windows and Linux use a separate local capture session and bundled Vietnamese Tesseract data. Recognition examines changing pixels in the conversation area. On macOS, the selected Zalo window also has a separate recognition region at the bottom for the unsent composer. An invitation there can show a dismissible suggestion while the user types. No keyboard listener is used. Unrelated or sensitive text visible in that area can therefore be processed in memory. The assistant keeps raw chat text and images out of its logs, calendar database and network requests.
+Sao lưu JSON và tệp ICS là văn bản có thể đọc được. Chúng có thể chứa tên, thời gian, địa điểm, ghi chú và chứng cứ nguồn. Mã SHA-256 phát hiện hỏng/thay đổi tệp, không mã hóa và không chứng minh ai tạo tệp. Người dùng tự chọn nơi cất và chia sẻ. Sao lưu schema 2 giữ đầy đủ state; schema 1 có cảnh báo khi khôi phục.
 
-The first observation of sent messages establishes a baseline. A new visible confirmation can produce a proposed title, date, time and place. The user reviews a suggestion before it becomes a calendar entry. Device preferences remember source identifiers and title hashes where the operating system allows reuse. The user can stop capture in FRI or revoke system permission. Wayland capture remains bound to the selected portal stream for that session.
+## OCR và hiểu nguồn
 
-## Explicit external actions
+Ảnh do người dùng chọn được đọc bằng Tesseract neural OCR và model tiếng Việt/Anh đi kèm. Web tải mã/model từ cùng origin; lần đầu cần mạng, các lần sau phụ thuộc cache trình duyệt. Windows đóng gói model để đọc ảnh khi offline. Không cần API key cho đường OCR này. Ảnh không được gửi tới một dịch vụ inference của FRI.
 
-| Action | What leaves the device | Destination |
-|---|---|---|
-| Website visit | Standard HTTP metadata/IP | Vercel; no app calendar data |
-| Download / check for updates | Standard request metadata, update version request | GitHub release infrastructure |
-| Read public calendar link | Requested URL and IP, no cookies or calendar upload | The selected HTTPS site; each redirect is revalidated and public DNS addresses are pinned for the Node request |
-| Sign into a calendar source | Account login and cookies supplied to that provider | User-selected site in an isolated browser; locally encrypted cookies persist until disconnected or expired; browser DNS uses Chromium |
-| Read with AI | Selected image/page/text, local date/time zone and API authentication | OpenAI Responses API; no existing calendar, cookies or passwords in the source; no FRI server |
-| Choose weather city | City search, then selected coordinates and IP | Open-Meteo; forecast refresh every 30 minutes while FRI runs; Disconnect stops refresh |
-| Explore maps | Manual city search, selected map area/tiles and IP; no automatic location tracking | Open-Meteo city lookup and OpenStreetMap tiles in an isolated map window |
-| Connect Spotify and control playback | Public Client ID, OAuth code/PKCE, tokens, device IDs and playback commands; no calendar data | Spotify accounts and Web API; native credentials encrypted by the OS, web credentials scoped to the tab session |
-| Export backup / free time | A local file, shared only if the user sends it | User-selected filesystem location |
-| Enable Day OpenAI ranking (opt-in) | Bounded suggestion summaries with relevant appointment titles, dates/times, card IDs and urgency; no notes, locations, raw sources or images | OpenAI Responses API, GPT-6 Luna at max reasoning, `store: false`; requests occur automatically after relevant changes while enabled |
+Ảnh gốc được giữ tạm trong bộ nhớ để đối chiếu ở lần đọc hiện tại, không ghi vào state/backup. Sau khi mở lại ứng dụng, người dùng cần chọn lại ảnh để đối chiếu. Văn bản trích ngắn, kết quả OCR theo trường và quyết định xác nhận có thể được lưu cùng nguồn và lịch. Vì vậy, không nên đưa tài liệu chứa dữ liệu nhạy cảm không liên quan vào nguồn.
 
-Windows image import runs through the installed Windows OCR engine. A temporary image is created in the user's app-data directory and removed after processing; the source image is not uploaded by local OCR. Enabling Read with AI uploads the chosen source to OpenAI instead. Only reviewed text is added to appointments. Image recognition depends on installed OCR languages. Reading the day aloud uses an on-device English voice only. Cloud voice recognition is not enabled. For Day, conflict/deadline detection is local; OpenAI ranking is off by default and requires explicit provider-specific consent in Day. Turning it off prevents future requests and ignores late results, but cannot retract content already sent. `store: false` is not a claim of zero provider retention; provider account policies still apply.
+Lịch tạo mới đủ dữ kiện, có ý định rõ và không xung đột có thể được thêm tự động. Trường OCR đọc kém được hỏi lại. Điểm confidence không bảo đảm đúng; tên và dấu tiếng Việt vẫn có thể sai ngay cả ở điểm cao. Sửa/hủy từ nguồn cần xem trước, chọn đúng target khi cần và áp dụng rõ ràng. FRI không tự sửa lịch ở nhà cung cấp nguồn.
 
-The separate Day API key is read only by the desktop main process from an ignored local environment file or process environment, and is excluded from release bundles. It is not returned through IPC. The local key file is plaintext, separate from the encrypted calendar store. Day sends no notifications through new OS channels, never writes to source calendars, and applies a move only after a click and a fresh transaction check. See [Day configuration and limits](day-ai.md).
+## Các lựa chọn gửi dữ liệu ra ngoài
 
-Calendar JSON backups contain readable private details and should be stored carefully. Free-time exports contain time intervals only, never event titles, notes or locations; intervals can still reveal a person's availability pattern. The user chooses whether to share the file.
+| Thao tác | Dữ liệu ra ngoài / nơi nhận |
+|---|---|
+| Mở website, tải model hoặc kiểm tra cập nhật | Metadata HTTP thông thường tới host website hoặc hạ tầng phát hành GitHub; không kèm nội dung lịch |
+| Desktop đọc URL do người dùng chọn | URL và metadata mạng tới website đó; đăng nhập diễn ra trong cửa sổ nguồn riêng |
+| Cho phép gửi nguồn này tới OpenAI | Nguồn ảnh/văn bản được chọn và ngữ cảnh thời gian giới hạn tới OpenAI; tùy chọn tắt mặc định mỗi lần nhập, cần khóa người dùng; không tự gửi toàn bộ lịch |
+| Bật Day OpenAI ranking | Các tiêu đề/giờ/thông tin gợi ý liên quan; không gửi ghi chú, ảnh hay toàn bộ nội dung nguồn. Đây là lựa chọn riêng với nhập nguồn |
+| Weather / Maps / Spotify | Thành phố hoặc vùng bản đồ do người dùng chọn; hoặc thông tin OAuth, thiết bị và lệnh phát nhạc tới nhà cung cấp tương ứng. Không gửi nội dung lịch |
+| Xuất chẩn đoán | Tệp cục bộ chỉ có mã lỗi cố định, thời điểm và cờ khả năng trình duyệt; không có tên lịch, URL nguồn, cookie, API key. FRI không tự gửi tệp này |
 
-Windows desktop collision handling reads icon coordinates, not file contents. A local coordinate-only recovery journal restores an unchanged layout after a crash; it avoids restoring if the user or Explorer changed the layout. No desktop screenshot or icon name is uploaded.
+Khóa nhập nguồn ở Windows được giữ trong kho mã hóa, không trả về renderer. Khóa Day có cấu hình riêng; tệp khóa Day cục bộ không được mã hóa bởi kho lịch. Không đưa tệp khóa vào source ZIP hoặc hỗ trợ chẩn đoán. `store: false` không phải cam kết về thời hạn lưu dữ liệu của nhà cung cấp. Hủy/tắt ngăn kết quả muộn được áp dụng nhưng không thu hồi nội dung đã gửi.
 
-OS encryption protects a copied file and other operating-system accounts. On Windows it does not isolate secrets from malicious software already running as the same signed-in user. An unlocked device, user-exported backups, screenshots, provider accounts and compromised operating systems remain outside that protection. FRI does not claim absolute privacy against those threats. Unsigned macOS builds can prompt for Keychain access again after an update; stable code signing is needed before a supported Mac release.
+## Nguồn đăng nhập và cuộc trò chuyện
 
-Provider references: [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage), [Spotify PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [Open-Meteo terms and pricing](https://open-meteo.com/en/pricing).
+Desktop chỉ đọc nguồn được chọn. Mỗi origin có phiên trình duyệt cách ly, không có Node/FRI bridge và bị chặn quyền thiết bị/download. Cookie đã lưu được mã hóa. Ngắt kết nối xóa phiên cục bộ; không đồng nghĩa thu hồi quyền tại website. Hủy đọc đóng cửa sổ và hủy tác vụ đang chờ để kết quả muộn không tự tiếp tục.
 
-## Native refraction and service isolation (0.4)
+Meeting assistant chỉ bắt đầu sau khi người dùng chọn cửa sổ trò chuyện và cấp quyền capture. Pixel/văn bản nhìn thấy trong vùng chọn có thể chứa nội dung nhạy cảm; xử lý nhận dạng cục bộ. Chứng cứ lời hẹn được giữ khi người dùng chấp nhận lưu lịch. FRI không ghi log toàn bộ cuộc trò chuyện. Thời điểm quan sát không được giả làm thời điểm gửi tin gốc. Có thể dừng capture hoặc thu hồi quyền hệ điều hành.
 
-On supported Windows x64 hardware, desktop/glass.cjs uses a native Direct3D desktop-duplication/refraction layer. Desktop pixels remain in GPU memory; FRI does not persist them, expose them to renderer JavaScript or upload them. The separate lens panel excludes itself from captures to avoid recursion, so screen recordings may not include the visible lens. Disabling glass or hiding/minimizing the window suspends the panel. Unsupported systems retain an OS material or solid fallback; this is not Apple's native compositor.
+## Nhắc việc, chẩn đoán và xóa dữ liệu
 
-The map renderer has its own restricted preload and session, no calendar bridge, no geolocation permission and only OSM tile network access. Normal HTTP tile cache is stored locally in its isolated session; Disconnect Maps closes the map and clears that cache. Spotify 0.9.0 uses system-browser PKCE and an OS-encrypted token vault; Disconnect deletes local tokens. Web access uses sessionStorage and clears it on disconnect. Revoking authorization at Spotify is a separate action. Playback controls require eligible Spotify account/app access. Disconnect Weather invalidates an in-flight forecast so a late response cannot reconnect it.
+Web không hứa nhắc khi tab đóng. Xuất ICS có VALARM rồi nhập vào ứng dụng lịch của người dùng là đường chuyển giao; mỗi lần xuất là snapshot, không đồng bộ hai chiều. Quyền, thời điểm và việc phát thông báo cuối cùng do ứng dụng lịch/hệ điều hành nhận quyết định, cần tự kiểm tra trên thiết bị.
 
-## Import consent and saved sessions (0.6.1)
+Windows chỉ thử nhắc khi FRI đang chạy và quyền cho phép. Ledger mã hóa tránh lặp sau relaunch/restore; ưu tiên không lặp có thể làm mất một lần nhắc nếu crash ngay sau khi ghi nhận trước lúc hệ điều hành nhận. Không có SLA cho sleep, khóa máy hoặc app đã đóng.
 
-Read with AI is a visible per-import choice and requires a locally configured OpenAI key. The native process stores it encrypted, removes it from the editable config, and never returns it to renderer JavaScript. Model responses use `store: false`; this does not override the API provider’s account-specific retention rules. Extracted records/drafts and short evidence snippets become part of the encrypted local calendar. Raw images and captured pages are not persisted by the production import flow. Browser HTTP cache/history and provider cookies can exist locally until Disconnect.
-
-A source partition is separate for each requested origin, with no preload/Node/FRI bridge and denied device permissions/downloads. Cookies are saved atomically with OS-backed encryption. Sessions are not guaranteed permanent: server expiry, revocation, MFA or embedded-browser restrictions still apply. Disconnect works without contacting the provider and deletes the saved vault and browser storage. The OS profile encryption metadata must accompany ciphertext in a full-profile backup. See [import guide](smart-import.md).
-
-## Prepared sources (0.7)
-
-The inbox, source labels/links, essential answers and bounded extraction-result cache are part of the encrypted local state. PDF/DOCX text is decoded in a worker on the device. Files and folder selections are read only when chosen; no folder watcher is installed. Reading a source does not change appointments. Refresh performs deterministic local validation and planning; it does not call OpenAI. Browser-only preview storage is localStorage and is not OS encrypted.
-
-On native macOS, Spotify sign-in opens the system browser and returns to FRI on a temporary listener bound to `127.0.0.1`. Playback requests use the Spotify Web API while its controls are visible. FRI saves Spotify tokens in the macOS login Keychain and keeps the public Developer Client ID in local preferences. The older playlist-link player remains available through a separate, nonpersistent Spotify web view.
+Chẩn đoán tối thiểu lưu tối đa 30 mã lỗi/thời điểm trong sessionStorage, không có telemetry tự động. Xuất sao lưu trước khi xóa lịch hoặc dữ liệu trang. Không xóa kho bị hỏng để “sửa lỗi”; xem [runbook phục hồi](momo-candidate-2026-12-02.md). Gate Apple và giới hạn native được ghi riêng; kiểm thử trên Windows không chứng nhận macOS/iOS.

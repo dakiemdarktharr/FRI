@@ -16,6 +16,11 @@ kit.push('docs/apple/reference-0102/README.md',...['overview-light','overview-da
 canonical.push('preview/sidebar.test.cjs','website/app.js','docs/apple/17-SIDEBAR-REBUILD.md');
 kit.push('docs/apple/reference-0103/README.md',...['aqua-light','aqua-dark','compact','mobile'].map(n=>'docs/apple/reference-0103/'+n+'.png'));
 kit.push('docs/apple/verification/mac-0.10.4-build12.md');
+kit.push('apple/FRI/FRIWorkspaceView.swift','apple/UITests/FRIWorkflowTests.swift','docs/apple/verification/apple-candidate-2026-12-02.md');
+canonical.push('preview/source-intent.cjs','preview/source-lifecycle.cjs','preview/source-actions.cjs','preview/backup.cjs','preview/calendar-source.js');
+kit.push('apple/FRI/FRIApp.swift','apple/FRI/FRIImportView.swift','apple/MacTests/FRISourceImportTests.swift','apple/Tools/BundleCalendarReader.mjs','apple/Tools/verify-shared-source-bridge.cjs');
+kit.push(...['CalendarState.swift','SourceInbox.swift','BackupIntegrity.swift','AssistedSourceRead.swift',...['source-intent.cjs','source-lifecycle.cjs','source-actions.cjs','backup.cjs','calendar-reader.js','import-schema.json'].map(n=>'Resources/'+n)].map(n=>'apple/Packages/FRICore/Sources/FRICore/'+n));
+kit.push(...['SourceLifecycleTests.swift','BackupIntegrityTests.swift'].map(n=>'apple/Packages/FRICore/Tests/FRICoreTests/'+n));
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)])}
 canonical.push(...walk(path.join(root,'tests/fixtures/schedules')).map(f=>path.relative(root,f).replaceAll('\\','/')));
 function digest(file){const buffer=fs.readFileSync(path.join(root,file));const mode=/\.(png|ttf|woff2|pdf|wav)$/.test(file)?'binary':'utf8-lf';return{path:file,mode,sha256:crypto.createHash('sha256').update(mode==='binary'?buffer:buffer.toString('utf8').replace(/\r\n/g,'\n')).digest('hex')}}

@@ -20,7 +20,7 @@ test('opaque Fri workspace, controls and readable widget detail',async()=>{
  await p.locator('.sidebar-toggle').click();assert.equal(await p.locator('.sidebar-toggle').getAttribute('aria-expanded'),'true');
  await p.evaluate(()=>FRI_COMMAND('widgets'));await p.waitForFunction(()=>getComputedStyle(document.querySelector('#modal')).opacity==='1');assertOpaque(await surfaces(['#modal','.menu-option']));assert.equal((await surfaces(['#modal']))[0].filter,'none');
  await p.evaluate(()=>document.querySelector('#modal').close());
- await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#theme-mode').selectOption('dark');await p.getByRole('button',{name:'Done',exact:true}).click();
+ await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#theme-mode').selectOption('dark');await p.getByRole('button',{name:/^(Done|Xong)$/}).click();
  assertOpaque(await surfaces(['.feed-card','.task-toggle','.new-button']));
  assert.equal(await p.locator('.feed-card').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(42, 58, 67)');
  assert.equal(await p.locator('.new-button').evaluate(el=>getComputedStyle(el).color),'rgb(25, 37, 43)');

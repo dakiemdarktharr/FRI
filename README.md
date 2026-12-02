@@ -1,12 +1,12 @@
 # FRI
 
-> Candidate MoMo0.11.0 (02/12/2026): [cách chạy, nghiệm thu và giới hạn](docs/momo-candidate-2026-12-02.md) · [tài sản/công cụ](docs/momo-assets-declaration.md) · [ledger](output/momo-implementation-2026-12-02/README.md). Các link/release bên dưới mô tả nền tảng công khai có trước, chưa phải deployment của candidate. Ảnh cần xác nhận tên OCR; văn bản/ICS rõ ràng vẫn tự thêm.
+> Candidate MoMo 0.11.0 (02/12/2026): [bàn giao ZIP và cách kiểm tra](docs/momo-handoff-2026-12-02.md) · [cách chạy, nghiệm thu và giới hạn](docs/momo-candidate-2026-12-02.md) · [tài sản/công cụ](docs/momo-assets-declaration.md) · [ledger](output/momo-implementation-2026-12-02/README.md). Các link/release bên dưới mô tả nền tảng công khai có trước, chưa phải deployment của candidate. Ảnh cần xác nhận tên OCR; văn bản/ICS rõ ràng vẫn tự thêm.
 
 **Your chaos has a time slot.**
 
 [Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.4](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.4)
 
-The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and automatic valid image/text/ICS/CSV/JSON imports; connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android remains at the previous locally debug-signed 0.5.0 alpha; new Android work is paused. Current platform focus is Windows and native macOS/iOS.
+The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and text/ICS/CSV/JSON imports. Every image-derived appointment title requires explicit review; eligible text/ICS creations can still be added automatically. Updates and cancellations require a preview and confirmation. Connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android remains at the previous locally debug-signed 0.5.0 alpha; new Android work is paused. Current platform focus is Windows and native macOS/iOS.
 
 A local-first calendar with an opaque palette workspace, optional native glass and desktop widgets. **Premium: 50,000 VND/month, coming soon. No payments or account signup are enabled.**
 
@@ -32,7 +32,7 @@ Start with **New → Schedule** or **One-time deadline**. Name your plan, choose
 
 **File → Widgets → Create on desktop** opens a drawing overlay. Drag out an area, then release. Move the widget by its header, resize from its bottom-right grip (or use arrow keys on the focused header/grip), and complete the current task directly. Its content adapts to the available space. Windows Explorer icons move out of its area when Auto arrange icons is off, and unchanged positions are restored when the last widget closes. On macOS this is currently a floating window; Finder icon reflow and WidgetKit are not implemented.
 
-**Sources → Add a source** accepts links, images, folders and files (ICS, JSON, CSV, text, HTML, PDF with text, DOCX). Structured readers and Windows OCR run locally; optional OpenAI handles complex sources. Valid future plans are added automatically. Required missing details appear one card at a time, and fixed-time conflicts stay in Sources for review. Past/duplicate records are skipped. **Check sources** retries held records; it is no longer required after a successful import. [Import flow and boundaries](docs/smart-import.md).
+**Desktop Sources → Add a source** accepts links, images, folders and files (ICS, JSON, CSV, text, HTML, PDF with text, DOCX). Structured readers and Windows OCR run locally; optional OpenAI handles complex sources. Eligible future creations from non-image sources are added automatically; image titles must be reviewed, and updates/cancellations stay pending until confirmed. Required missing details appear one card at a time, and fixed-time conflicts stay in Sources for review. Past/duplicate records are skipped. **Check sources** retries held records; it is no longer required after a successful import. Web PDF/Word input requires exported page images or pasted text. [Import flow and boundaries](docs/smart-import.md).
 
 Weather fetches a real Open-Meteo forecast for a chosen city. Spotify links your account with your own Client ID via PKCE. Add the widget, enter the ID, register the displayed Redirect URI, and connect. Choose an active Spotify device to control playback and see its album cover. Spotify Premium and developer-app access apply; no Client Secret is required. Maps opens an interactive OpenStreetMap view for a city you choose. Health is a manual step entry. These optional actions disclose the provider receiving the request. [Privacy boundaries](docs/privacy.md).
 

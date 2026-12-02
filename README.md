@@ -1,118 +1,159 @@
-# FRI
+# FRI — trợ lý AI quản lý thời gian
 
-> Candidate MoMo 0.11.0 (02/12/2026): [bàn giao ZIP và cách kiểm tra](docs/momo-handoff-2026-12-02.md) · [cách chạy, nghiệm thu và giới hạn](docs/momo-candidate-2026-12-02.md) · [tài sản/công cụ](docs/momo-assets-declaration.md) · [ledger](output/momo-implementation-2026-12-02/README.md). Các link/release bên dưới mô tả nền tảng công khai có trước, chưa phải deployment của candidate. Ảnh cần xác nhận tên OCR; văn bản/ICS rõ ràng vẫn tự thêm.
+Mã nguồn dự thi MoMo Tech Contest 2026, phiên bản **0.11.0**, ngày 02/12/2026. FRI giúp người học chuyển lịch học, lời hẹn và deadline thành kế hoạch có thể kiểm tra, sửa và hoàn tác. Lịch được lưu trên thiết bị; OCR tiếng Việt/Anh chạy cục bộ bằng Tesseract. Người dùng xác nhận tên sự kiện đọc từ ảnh trước khi lưu.
 
-**Your chaos has a time slot.**
+**Chạy bản web theo mục 1 để nghiệm thu nhanh. Không cần tài khoản hoặc API key.** ZIP này là gói mã nguồn; commit chính xác nằm trong `CONTEST-SOURCE.json` ở cùng cấp README. Thư viện được cài lại từ các lockfile. Video demo dự thi, slide thuyết trình, bộ cài và dữ liệu cá nhân không nằm trong gói. Video tại `website/assets/` là tài nguyên website và được giữ để build đầy đủ.
 
-[Open the website](https://getfri.vercel.app/) · [Use Fri in your browser](https://getfri.vercel.app/app/) · [Download Windows 0.10.4](https://github.com/dakiemdarktharr/FRI/releases/tag/v0.10.4)
+## 1. Cách chạy bản web
 
-The browser calendar stores data in this browser and reads uploaded images locally. It supports manual plans and text/ICS/CSV/JSON imports. Every image-derived appointment title requires explicit review; eligible text/ICS creations can still be added automatically. Updates and cancellations require a preview and confirmation. Connected websites, native desktop widgets and behind-window glass belong to the desktop app. Android remains at the previous locally debug-signed 0.5.0 alpha; new Android work is paused. Current platform focus is Windows and native macOS/iOS.
+Cần **Node.js 24 LTS kèm npm**, trình duyệt hiện đại và Internet cho lần cài thư viện. Giải nén ZIP vào thư mục riêng, mở terminal tại thư mục chứa README này, rồi chạy lần lượt trên Windows PowerShell hoặc terminal macOS/Linux:
 
-A local-first calendar with an opaque palette workspace, optional native glass and desktop widgets. **Premium: 50,000 VND/month, coming soon. No payments or account signup are enabled.**
-
-- **Website:** https://getfri.vercel.app — XP-style opening, halftone surf, continuous app demo and Pricing.
-- **Installers:** [GitHub Releases](https://github.com/dakiemdarktharr/FRI/releases).
-- **Review files:** [website HTML](FRI-website.html) and [app HTML](FRI-liquid-glass.html), both self-contained.
-- **Design handoff:** [fri_design_guidebook.pdf](docs/fri_design_guidebook.pdf) and [Apple platform handoff](docs/apple-handoff.md).
-- **Latest update:** [Clean desktop widget composition](docs/widget-compositor-0104.md) — moving and resizing widgets preserves the wallpaper, with smooth transparent corners. Previous: [Distinct sidebar](docs/sidebar-0103.md) and [opaque palette workspace](docs/opaque-workspace-0102.md). [Quiet sound feedback](docs/sound-feedback-0101.md) — optional local hover, click, completion and notification cues, shared widget mute and an opt-in website sound preview; Windows 0.10.2.
-- **Previous update:** [Source automation and navigation](docs/source-automation-010.md) — automatic valid imports, authenticated portal verification, 30-image OCR corpus, two-state sidebar and custom menus; Windows 0.10.0. All 13 approved palettes remain.
-- **Rebuild on a Mac:** [Codex Apple rebuild kit](CODEX-APPLE-REBUILD.md) — current source targets 0.11.0 build 13, including typed source operations, lifecycle review/Undo, integrity-checked backups and sidebar regressions. The latest native receipt remains 0.10.4 build 12; the new source still needs Xcode execution.
-
-## First-plan release
-
-Windows **0.8.2** and Android **0.4.2/code 6** use the newest shared recognition rules, an optional first-plan sample and the original naive Fri identity. Windows reads selected foreground chat windows with Pause/Forget; Android accepts explicit text/image shares and requires review before saving. [Keyboard and time picker](docs/keyboard-and-time-082.md) · [Appearance update](docs/appearance-081.md) · [First-plan release and verification](docs/first-plan-release.md) · [MoMo research](docs/momo-tech-contest-2026.md) · [Exact Apple rebuild](docs/apple/09-FIRST-PLAN-REBUILD.md). [Android share flow](mobile/docs/meeting-share.md) · [Build verification](docs/build4-windows-android-verification.md). All current web/Electron/Android app screens use bundled [Be Vietnam Pro typography](brand/README.md), with simplified actions and decorative subtext removed. Native system controls and Glance widgets keep platform fonts.
-
-## Aqua and Spotify update
-
-Windows **0.9.1** / Android **0.5.0** add 13 approved palettes, compact forms and menus, and user-configurable Spotify account linking. [Release scope and verification](docs/palette-spotify-release.md) · [Apple rebuild contract](docs/apple/13-AQUA-SPOTIFY-REBUILD.md).
-
-## Use FRI
-
-Start with **New → Schedule** or **One-time deadline**. Name your plan, choose the time with the hour/minute/AM–PM wheels, then press **Confirm**. FRI asks for missing information one card at a time and checks overlaps before saving. Complete each task to fill the day ring. The default feed scrolls through Today, Tomorrow and following days. One selector switches to week, month or year; date tabs stay available. Search, edit, bulk delete, undo, backup and restore are available from the sidebar and menus.
-
-**File → Widgets → Create on desktop** opens a drawing overlay. Drag out an area, then release. Move the widget by its header, resize from its bottom-right grip (or use arrow keys on the focused header/grip), and complete the current task directly. Its content adapts to the available space. Windows Explorer icons move out of its area when Auto arrange icons is off, and unchanged positions are restored when the last widget closes. The Electron macOS variant uses a floating window without Finder icon reflow. The separate native Apple app has AppKit/WidgetKit source; signed extensions and device behavior retain their own verification gates.
-
-**Desktop Sources → Add a source** accepts links, images, folders and files (ICS, JSON, CSV, text, HTML, PDF with text, DOCX). Structured readers and Windows OCR run locally; optional OpenAI handles complex sources. Eligible future creations from non-image sources are added automatically; image titles must be reviewed, and updates/cancellations stay pending until confirmed. Required missing details appear one card at a time, and fixed-time conflicts stay in Sources for review. Past/duplicate records are skipped. **Check sources** retries held records; it is no longer required after a successful import. Web PDF/Word input requires exported page images or pasted text. [Import flow and boundaries](docs/smart-import.md).
-
-Weather fetches a real Open-Meteo forecast for a chosen city. Spotify links your account with your own Client ID via PKCE. Add the widget, enter the ID, register the displayed Redirect URI, and connect. Choose an active Spotify device to control playback and see its album cover. Spotify Premium and developer-app access apply; no Client Secret is required. Maps opens an interactive OpenStreetMap view for a city you choose. Health is a manual step entry. These optional actions disclose the provider receiving the request. [Privacy boundaries](docs/privacy.md).
-
-Fri uses **Aqua** by default, plus 12 selectable palettes with light and dark themes. The workspace is opaque by default; transparency is an explicit setting. The Windows x64 option uses a guarded Direct3D desktop-refraction layer from @hicccc77/electron-liquid-glass with solid fallbacks; it is not Apple's compositor. The native Apple implementation and its gates are described in the rebuild kit. Appointment cards, buttons and dialogs remain opaque. Desktop widgets keep fixed type sizes and reveal additional content as they grow, with + in empty integration slots.
-
-### Thư ký lịch cho Zalo và Messenger
-
-Windows 0.8.2 uses **Edit → Calendar assistant** and reads only the exact approved foreground window. It detects newly visible sent invitations or confirmed exchanges, not the unsent composer. Pause retains the source; Forget removes it. Android uses explicit Share. The native Mac behavior below is broader and is not a Windows/Android parity claim.
-
-**macOS native 0.9.1 build 9** có Aqua, 12 palette bổ sung, Spotify Connect và widget AppKit. [DMG development cho Apple Silicon và Intel](artifacts/macos/development/FRI-0.9.1-build9-mac-universal-development.dmg) · [Kết quả kiểm thử](docs/apple/verification/mac-0.9.1-build9.md).
-
-**macOS native 0.8.2 build 8** có lịch mẫu tùy chọn, bộ chọn giờ theo từng phút, phím tắt và nút **Add ready plans**. Thư ký lịch vẫn chạy trên thanh menu và ghi nhớ nguồn đã chọn. Bản DMG dùng chung cho Apple Silicon và Intel, ký ad-hoc để thử nghiệm và chưa được Apple notarize. [Tải DMG](artifacts/macos/latest/FRI-mac-arm64.dmg) · [Kết quả kiểm thử](docs/apple/verification/mac-0.8.2-build8.md).
-
-Mở **File → Thư ký lịch…** rồi chọn cửa sổ chat muốn dùng. Trên Mac, bấm **Cho phép chọn cửa sổ chat…** khi mới thiết lập. Bạn có thể bấm **Thử với hội thoại mẫu** để xem gợi ý trước khi cấp quyền. Muốn dùng sau khi khởi động lại, bật **Mở FRI khi đăng nhập**.
-
-Trên macOS, khi bạn đang gõ “ê xíu 9h trạm k” trong cửa sổ Zalo đã chọn, FRI có thể hiện **Bạn có muốn lên lịch hẹn này?** ngay trước khi gửi. Bạn vẫn gõ tiếp được. Nếu ngày hoặc buổi chưa rõ, bạn chọn lại khi lưu. Với lời rủ như “ê xíu trạm k”, FRI giữ địa điểm và hỏi giờ cụ thể. Nếu bạn gửi trước khi gợi ý kịp hiện, FRI có thể nhận ra lời rủ từ tin mới của bạn trong cửa sổ Zalo đang xem.
-
-Ví dụ, một người hỏi “Thứ sáu 19:00 họp nhé?” và bạn trả lời “Ok, mình đi”. FRI đề xuất lịch họp khi nhận diện được phần hỏi và phần chốt trong vùng chat. Chọn **Xem và lưu** để sửa và xác nhận hoặc **Bỏ qua** để đóng. Trên Mac, đưa cửa sổ chat ra trước. Trên Mac, chọn **Nhớ trang** cho Chrome/Safari để tự nhận lại đúng dịch vụ. Nếu chỉ chọn một cửa sổ, chọn lại khi cửa sổ thay đổi. Trên Linux dùng PipeWire, chọn cửa sổ trong hộp thoại của hệ thống mỗi phiên nếu được yêu cầu. Bạn có thể tắt nhận diện từ biểu tượng FRI trên thanh menu hoặc khay hệ thống.
-
-## Day and calendar insights
-
-Day’s circular wave opens source intake. **Edit → Calendar insights** retains the existing local planner, which automatically checks Fri's existing calendar for conflicts and approaching deadlines. It proposes moving only flexible work; the user clicks to apply. There is no chat prompt requirement. Optional OpenAI **GPT-6 Luna, max reasoning** ranks the validated suggestions through the desktop main process.
-
-Enter `OPENAI_API_KEY` in the ignored `desktop/.env.day`, run `node start-day.cjs`, then enable OpenAI inside Day → **Cách Day hoạt động**. The HTML preview supports local suggestions. See [Day setup, architecture and limitations](docs/day-ai.md). No hosted inference service is deployed by this branch.
-
-## Android
-
-The [Android local alpha](mobile/README.md) starts with an Expo/React Native app, Kotlin/Room storage, native Compose configuration, and two Glance home-screen widgets. Read its [verification status](mobile/docs/verification.md) before relying on a feature. Android does not yet include all desktop integrations; APKs are local test builds, not a store release.
-
-The accepted design and source workflow are recorded in [Cloud feed ground truth](docs/cloud-feed-redesign.md).
-
-## Native Apple development
-
-Open `apple/FRI.xcodeproj` in Xcode. `FRIMac` is the standalone SwiftUI/AppKit Mac app, with encrypted local storage, a login-Keychain key and desktop widget windows. Use **File → Widgets → New Desktop Widget**; the top bar moves it, the bottom-right grip resizes it, and its menu provides sizes, placement, date and keep-on-top controls. Widget windows restore with the app and share its calendar directly. They require FRI to remain running.
-
-`FRIMacWidgetKit` and `FRIiOS` embed the system WidgetKit extensions and use App Group/Keychain sharing; those configurations require the owning developer team. The standalone Mac configuration never silently falls back from a failed shared store. Transfer calendars between the standalone and App Group configurations using a JSON backup. These native apps are separate from the Electron download described above.
-
-The native 0.7.0 development build opens in the Cloud feed and includes week, month and year views. Add files, text or links under **Sources**, review missing details and use **Refresh** to apply prepared plans. The shared Windows planner reserves fixed appointments first and keeps unresolved conflicts for review. See the [production acceptance ledger](docs/apple/verification/PRODUCTION-READINESS.md) and [earlier WidgetKit build evidence](docs/apple/verification/WIDGETS-2026-11-23.md).
-
-
-## Develop and verify
-
-Use Node.js 24. Run commands from the repository root:
-
-```powershell
+```sh
 npm ci --prefix preview
-npm ci --prefix tests
-npm exec --prefix tests -- playwright install chromium webkit
+npm ci --prefix website
+node preview/build.mjs
+node website/build.mjs
+node scripts/serve-candidate.cjs
+```
+
+Mở **http://127.0.0.1:4173/app/** để dùng lịch hoặc **http://127.0.0.1:4173/** để xem website. Giữ terminal đang chạy; nhấn `Ctrl+C` để dừng. Nếu cổng 4173 đang dùng, đặt biến môi trường `FRI_LOCAL_PORT` thành cổng khác trước lệnh cuối. Không mở app trực tiếp bằng `file://`.
+
+`website/public/` là kết quả build, gồm HTML, JS, WASM và dữ liệu OCR phục vụ từ máy này. Không cần dịch vụ AI trả phí cho luồng chính. Thời tiết, bản đồ, Spotify và OpenAI là các tích hợp tùy chọn cần mạng/thiết lập riêng; các lệnh trên không tự bật chúng.
+
+### Luồng thử khoảng 5 phút
+
+1. Chọn **New → Schedule**, nhập tên và giờ của một lịch trong tương lai rồi xác nhận. Kiểm tra lịch ở ngày tương ứng, hoàn thành một việc và xem tiến độ ngày.
+2. Vào **Sources**, nhập văn bản rõ ngày/giờ hoặc ICS/CSV/JSON. Sự kiện mới đủ thông tin có thể được thêm tự động; dữ liệu thiếu, trùng hoặc xung đột cần xem lại. Dùng dữ liệu tự tạo, không cần lịch cá nhân.
+3. Nhập ảnh lịch. OCR chạy cục bộ; xem kết quả và **xác nhận từng tên sự kiện** trước khi thêm. Có [fixture OCR](tests/fixtures/momo-ai/README.md) để thử. Ngày cũ không được tự thêm thành lịch mới.
+4. Thử bản cập nhật/hủy từ cùng nguồn: xem thay đổi trước khi áp dụng và dùng **Undo**. Khi chưa xác định được lịch đích, FRI giữ lại để kiểm tra.
+5. Xuất backup, thử khôi phục qua luồng xem trước, rồi tải lại trang để kiểm tra lịch đã lưu. Dùng profile thử nghiệm; không xóa dữ liệu trình duyệt thật để thử.
+
+Web PDF/Word cần xuất thành ảnh trang hoặc dán văn bản. Desktop có bộ đọc PDF chứa văn bản và DOCX. Xem [nhập nguồn](docs/smart-import.md) và [quyền riêng tư](docs/privacy.md).
+
+## 2. Chạy và build Windows desktop
+
+Cần Windows x64, Node.js 24 và Internet để tải Electron/phụ thuộc. Tại thư mục gốc:
+
+```sh
+npm ci --prefix preview
 npm ci --prefix desktop
 node desktop/node_modules/electron/install.js
-npm run build --prefix preview
 npm start --prefix desktop
+```
 
-npm run prepare:ui --prefix desktop
-npm test --prefix desktop
-npm test --prefix preview
-npm test --prefix tests
-npm ci --prefix website
-node website/build.mjs
-node website/verify-v2.cjs
-node website/verify-responsive.cjs
+Lệnh start chuẩn bị giao diện rồi mở Electron. Tạo bộ cài cục bộ bằng:
+
+```sh
 npm run dist --prefix desktop
 ```
 
-The website builder writes a standalone HTML with embedded video, plus a smaller served page and video asset in website/public. Website tests generate screenshots and 276 frame captures under test-results. See [web verification](docs/web-verification-2026-11-23.md) and [desktop ground truth](docs/desktop.md) and [release verification](docs/release-verification.md).
+Kết quả ở `dist/`; script dùng `--publish never`. Build development chưa có chứng thư ký Windows. Widget, kết nối nguồn được cấp quyền và các tích hợp native cần thử trên hệ điều hành tương ứng.
 
-Docker serves the browser version, without OS glass or native widgets:
+## 3. Mã nguồn Apple và Android
 
-```powershell
-docker compose up --build -d
-# http://127.0.0.1:8080
-docker compose down
+**Apple:** source Swift hiện nhắm **0.11.0 build 13**, gồm macOS/iOS và WidgetKit. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
+
+```sh
+node apple/Tools/rebuild-handoff.cjs check
+bash apple/Tools/rebuild-on-mac.sh doctor
 ```
 
-## Release boundaries
+Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [các thay đổi 0.11.0](docs/apple/19-0110-REBUILD.md). App Group, Keychain, ký ứng dụng và thiết bị thật cần cấu hình của chủ dự án. Receipt native gần nhất đã hợp nhất từ GitHub là [0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md); kiểm tra portable trên Windows không chứng minh native 0.11.0 đã chạy. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
 
-For the macOS “damaged” download failure and the required signed release pipeline, see [macOS download repair](docs/macos-download-repair.md). On macOS, `npm run dist --prefix desktop` now requires Developer ID signing and notarization. Use `npm run dist:mac:development --prefix desktop` only for local development artifacts.
+**Android:** giữ toàn bộ [source và hướng dẫn](mobile/README.md) ở mốc **0.5.0 alpha**, hiện tạm dừng phát triển. Không coi Android là bản có đủ tính năng 0.11.0. Cấu hình SDK và kiểm thử nằm trong `mobile/`.
 
-v0.8.2 is a Windows-first release. Core calendar, ICS import and local planning work without API keys; optional source extraction uses the user’s OpenAI key. Calendar data is encrypted locally with OS-provided keys. No calendar-content server or telemetry exists. Windows installers replace old application files and retain user data; update installation happens after download succeeds. Builds are unsigned until signing certificates are supplied. Mac CI artifacts are development builds requiring signing, notarization and physical-device review before a supported Mac release.
+## 4. Công nghệ và cấu trúc mã nguồn
 
-Premium entitlement, account signup, OAuth/Spotify Web Playback SDK, Google Places/Routes APIs, automatic shared-calendar linking, multimodal Day and an iOS app are not shipped. Day has local suggestions plus separately opted-in OpenAI ranking; import consent does not enable Day. ICS import expands bounded recurrences and splits overnight events. Nested travel/context planning remains in the earlier research workspace in index.html and is not exposed in this desktop UI.
+| Thành phần | Công nghệ / vai trò |
+| --- | --- |
+| `preview/` | JavaScript, HTML/CSS, React 19, esbuild; lịch, planner, chuẩn hóa nguồn, review/Undo, backup và lưu trữ trình duyệt |
+| `website/` | Website tĩnh và app web; Tesseract.js 7 + WASM, model OCR Anh/Việt phục vụ cục bộ |
+| `desktop/` | Electron 45, Node.js, electron-builder; lưu trữ, cửa sổ nguồn, đọc tài liệu và widget native |
+| `apple/` | Swift 6, SwiftUI/AppKit, EventKit, Vision, WidgetKit; FRICore/FRIDesign và test native |
+| `mobile/` | React Native/Expo, Kotlin, Compose, Room và Glance; Android alpha |
+| `integrations/`, `brand/` | Tích hợp dịch vụ, palette, font, icon, âm thanh và thiết kế dùng chung |
+| `tests/` | Playwright, axe-core, fixture tổng hợp và dữ liệu OCR có nguồn/giấy phép |
+| `scripts/`, `docs/` | Công cụ chạy/build/đóng gói, kiến trúc, kiểm thử và receipt native đã commit |
 
-[Apple build and parity guide](docs/apple/00-START-HERE.md) · [0.7.0 redesign verification](docs/release-verification-0.7.0.md) · [0.6.1 import verification](docs/release-verification-0.6.1.md) · [0.6 verification](docs/release-verification-0.6.0.md) · [Current release scope](docs/release-plan.md) · [Technology](docs/technology.md) · [Ocean asset license](website/assets/NOTICE.md)
+Không có backend hoặc tài khoản đăng nhập bắt buộc cho lịch/OCR cục bộ. Day tạo gợi ý từ lịch hiện có; adapter OpenAI ở desktop chỉ bật sau khi người dùng cấu hình và đồng ý. Xem [Day và thiết lập tùy chọn](docs/day-ai.md). Mock adapter kiểm chứng luồng dữ liệu/quyền, không chứng minh chất lượng model cloud.
+
+## 5. Tài sản có sẵn, dữ liệu và quyền sử dụng
+
+FRI kế thừa baseline **`880660a01173df44c346d6562c68e22ed83d8915`**, có trước đợt triển khai ngày 02/12/2026: lịch/planner, clients Electron/Swift, Android alpha, widget, website, brand, media và test. Đợt này bổ sung typed intent, xử lý cập nhật/hủy/revision/Undo, bảo vệ lưu trữ/backup, xác nhận OCR, kiểm tra clipping và bằng chứng chạy. Không khai báo toàn bộ sản phẩm kế thừa là được tạo mới trong đợt này.
+
+| Tài sản / dữ liệu | Nguồn, phạm vi và cơ sở sử dụng |
+| --- | --- |
+| Mã FRI, logo, icon, minh họa, bản quay UI | Tài sản của chủ dự án trong repository `dakiemdarktharr/FRI`. Package ghi `private`/`UNLICENSED`; nộp source không tự cấp giấy phép mã nguồn mở cho mã gốc FRI |
+| Be Vietnam Pro | SIL Open Font License; giữ [OFL](brand/fonts/be-vietnam-pro/OFL.txt) và [thông tin font/brand](brand/README.md) |
+| Video biển của website | “Waves Breaking at the Beach Shore”, Maor Attias, Pexels 5193615; [nguồn, giấy phép, biến đổi](website/assets/NOTICE.md). Không coi là video quay mới của đội |
+| Video website ghi UI FRI | Tài nguyên có sẵn; walkthrough dùng lịch tổng hợp, không quay màn hình/cửa sổ cá nhân. Không phải bằng chứng nghiệm thu candidate mới |
+| Model OCR | `@tesseract.js-data/eng` và `/vie` 1.0.0, bộ `4.0.0_best_int` từ naptha/tessdata; không huấn luyện riêng. Model/giấy phép được cài khi build |
+| Corpus OCR chính | 48 ảnh tổng hợp (32 development, 16 held-out), không dùng lịch/email/cookie riêng tư. Biến dạng mô phỏng không phải ảnh điện thoại thật; [fixture và manifest](tests/fixtures/momo-ai/README.md) |
+| Ba ảnh công khai bổ sung | Class schedule — lenarc; SRT timetable — Jr8825 (CC BY-SA 3.0); Example Family Timetable — Anh Nguyen BB (CC0 1.0). Giữ nguyên ảnh, URL, tác giả, hash, giấy phép tại [bản kê nguồn](tests/fixtures/momo-ai/public-source-checks/README.md) |
+
+Không đưa dữ liệu người dùng, cookie, khóa API, profile trình duyệt hoặc tài liệu doanh nghiệp riêng tư vào ZIP. Ba ảnh công khai được tách khỏi corpus 32/16. Chưa có nghiên cứu người dùng thật chứng minh tiết kiệm thời gian hoặc hiệu quả học tập.
+
+Repository đã có nguồn công khai trước lần đóng gói này. Lịch sử commit không tự chứng minh điều kiện tham dự; chủ dự án chịu trách nhiệm xác nhận quyền sở hữu/quyền dùng và điều kiện tài sản có sẵn theo thể lệ. [Bản khai báo chi tiết](docs/momo-assets-declaration.md) ghi rõ phạm vi kế thừa.
+
+## 6. Thư viện mã nguồn mở
+
+Phiên bản chính xác và phụ thuộc gián tiếp nằm trong `package-lock.json` của từng thành phần. Dùng `npm ci` để tái tạo. Giữ giấy phép khi phân phối; xem [third-party notices](preview/THIRD-PARTY-NOTICES.txt) và [giấy phép desktop](docs/licenses/).
+
+| Thư viện chính | Phiên bản | Giấy phép / vai trò |
+| --- | --- | --- |
+| React / React DOM | 19.3.1 | MIT; UI |
+| Three.js / React Three Fiber / ShaderGradient / camera-controls / esbuild | Theo lockfile `preview/` | MIT; đồ họa/build; attribution trong notices |
+| ical.js | 2.2.1 | MPL-2.0; lịch ICS |
+| Tesseract.js / WASM core | 7.0.0 | Apache-2.0; OCR |
+| Tesseract data eng/vie | 1.0.0 | MIT theo package; giữ upstream attribution |
+| Electron / electron-builder / electron-updater | 45.4.1 / 26.18.0 / 6.8.11 | MIT; runtime/đóng gói/cập nhật |
+| electron-liquid-glass / Koffi / Leaflet | 0.3.0 / 3.3.8 / 1.9.4 | MIT / MIT / BSD-2-Clause |
+| PDF.js / Mammoth | 6.5.438 / 1.13.0 | Apache-2.0 / BSD-2-Clause; đọc tài liệu |
+| Playwright / axe-core | Theo lockfile `tests/` | Apache-2.0 / MPL-2.0; kiểm thử |
+| fflate | Vendored trong Apple resources | MIT; LICENSE cạnh mã |
+| React Native/Expo và thư viện Android | Theo lockfile/cấu hình `mobile/` | Source alpha có sẵn; README và notice của từng package |
+
+## 7. Công cụ AI đã dùng
+
+**OpenAI Codex và các agent hỗ trợ ở các vòng triển khai trước** được dùng để đọc repository, phân tích lỗi, viết/sửa code, tạo fixture, chạy test và soạn tài liệu. Workflow `agency-agents`, hướng dẫn biên tập `Turnitout Humanizer` và `frontend-slides` hỗ trợ theo phạm vi tương ứng. Không sử dụng hoặc tuyên bố có proprietary Turnitout engine. Slide/video dự thi được xử lý riêng, không nằm trong ZIP này.
+
+Trong sản phẩm, Tesseract là đường AI/OCR local có chạy thật; OpenAI là tích hợp tùy chọn. Đợt triển khai này không dùng tài khoản AWS/Kiro tài trợ, không cấp phát Colab, không huấn luyện model và không gọi hosted inference có phí. Đội chịu trách nhiệm kiểm tra code/nội dung có AI hỗ trợ, không dùng kết quả AI thay bằng chứng kiểm thử.
+
+## 8. Kiểm thử và phạm vi đã xác minh
+
+Sau khi build web ở mục 1:
+
+```sh
+npm ci --prefix tests
+npm exec --prefix tests -- playwright install chromium webkit
+node --test --test-concurrency=1 preview/source-safety.test.cjs preview/source-lifecycle.test.cjs preview/source-actions.test.cjs preview/backup.test.cjs preview/browser-store.test.cjs
+node apple/Tools/rebuild-handoff.cjs check
+node apple/Tools/verify-shared-source-bridge.cjs
+node apple/Tools/verify-native-sources.cjs
+node website/verify-product.cjs
+node website/verify-source-lifecycle.cjs
+node website/verify-recovery.cjs
+node website/verify-native-source-review.cjs
+```
+
+Test trình duyệt dùng profile/nguồn tổng hợp riêng, ghi kết quả vào `output/` hoặc `test-results/`. Mặc định chạy Chromium; đặt biến môi trường `FRI_BROWSER=webkit` theo cú pháp shell rồi chạy lại bốn lệnh cuối để thử WebKit. Kiểm tra Apple portable đối chiếu source/resources và hợp đồng, không chạy Xcode.
+
+Runtime kế thừa commit `6824b006a779ea000b0fe7405218bfa6632396fb`, nơi đã sửa clipping sidebar, viewport thấp, file input và form hẹp. Các receipt bàn giao trước ghi 635 kiểm tra layout, 82 kiểm tra safety/lifecycle/storage và 9 kiểm tra Windows đã cài. ZIP hiện tại được kiểm tra lại sau giải nén; receipt `source-reproduction.json` và SHA-256 nằm cạnh ZIP ở thư mục bàn giao, không cần tải vào ô mã nguồn. Output lịch sử không được sao chép vào source ZIP.
+
+Giới hạn: OCR tên tiếng Việt đã có lỗi trên held-out nên luôn cần người dùng xác nhận; chưa có human validation; native Apple 0.11.0, ký/notarization và một số hành vi thiết bị thật còn thiếu bằng chứng. Website công khai có trước không được coi là deployment đã xác minh của candidate 0.11.0. Xem [phạm vi candidate](docs/momo-candidate-2026-12-02.md). Link `output/` trong tài liệu lịch sử chỉ kết quả các vòng trước, không phải file bị thiếu để build.
+
+## 9. Đóng lại đúng một ZIP mã nguồn
+
+[Yêu cầu README của cuộc thi](https://techday.momo.vn/topic.html): cách chạy, công nghệ, tài sản có sẵn, thư viện mã nguồn mở và công cụ AI đã dùng. Ô mã nguồn theo giới hạn được cung cấp cho đợt bàn giao này nhận **01 ZIP, tối đa 100 MB**. Script áp ngưỡng chặt **100.000.000 byte**.
+
+Với checkout Git, commit đầy đủ rồi chạy (cần Python 3.11+):
+
+```sh
+python scripts/package-source-submission.py create --output ../fri-source-submission
+python scripts/package-source-submission.py verify --output ../fri-source-submission
+python scripts/verify-source-submission.py --delivery ../fri-source-submission --extraction ../fri-source-clean-check
+```
+
+Hai thư mục đích phải chưa tồn tại. Công cụ lấy tất cả file đã commit, loại riêng `artifacts/` và `output/` (bộ cài/kết quả sinh ra), từ chối secret/profile/dependency cài sẵn, kiểm tra CRC/SHA-256, resource symlink và link README. Nó giữ source, lockfile, fixture, giấy phép, media cần để build; không render/sửa video hay slide. ZIP có README ngay ở gốc và `CONTEST-SOURCE.json` để xác định commit khi không còn `.git`.
+
+**Tải trực tiếp duy nhất `FRI-MoMo-2026-source.zip` vào mục Mã nguồn của Form.** Không nén thêm thư mục bàn giao bên ngoài. Tạo ZIP/kiểm thử không đồng nghĩa đã gửi Form, deploy hoặc phát hành sản phẩm.

@@ -154,6 +154,16 @@ public final class SourcePlanner {
         try call("FriSourceIntent", "withOcrEvidence", [argument(rows), ["text": text]], as: [SourceRow].self)
     }
 
+    public func structuredEvents(_ text: String, sourceScope: String) throws -> SourceRead {
+        try load("native-source", ext: "cjs")
+        return try call("FriNativeSource", "structuredEvents", [text, ["sourceScope": sourceScope]], as: SourceRead.self)
+    }
+
+    public func eventKit(_ rows: [SourceRow]) throws -> SourceRead {
+        try load("native-source", ext: "cjs")
+        return try call("FriNativeSource", "eventKit", [argument(rows)], as: SourceRead.self)
+    }
+
     public func normalized(_ row: SourceRow, userDecision: Bool = false) throws -> SourceRow {
         try call("FriImport", "normalize", [argument(row), ["userDecision": userDecision]], as: SourceRow.self)
     }
@@ -180,10 +190,11 @@ public final class SourcePlanner {
     }
 
     public func apply(_ proposal: SourceRow, batchID: String, to state: inout CalendarState,
-                      allowManualOverwrite: Bool = false, allowConflicts: Bool = false, now: Date = .now) throws {
+                      allowManualOverwrite: Bool = false, allowConflicts: Bool = false,
+                      allowSourceRevision: Bool = false, now: Date = .now) throws {
         try mutate(&state, input: ["action": .string("apply"), "batchId": .string(batchID),
             "proposal": .object(proposal), "allowManualOverwrite": .bool(allowManualOverwrite),
-            "allowConflicts": .bool(allowConflicts)], now: now)
+            "allowConflicts": .bool(allowConflicts), "allowSourceRevision": .bool(allowSourceRevision)], now: now)
     }
 
     public func undo(_ receiptID: String, in state: inout CalendarState, allowConflicts: Bool = false, now: Date = .now) throws {

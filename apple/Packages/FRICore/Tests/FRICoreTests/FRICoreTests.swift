@@ -321,19 +321,19 @@ private func withStore(_ action: (CalendarStore, URL) async throws -> Void) asyn
 @Test func structuredEventsKeepSourceEvidenceAndRequireReviewForFloatingTime() throws {
     let source = """
     <script type="application/ld+json">
-    {"@graph":[{"@type":"MusicEvent","name":"Concert","startDate":"2026-11-23T17:00:00+07:00",
+    {"@graph":[{"@type":"MusicEvent","@id":"concert","name":"Concert","startDate":"2026-11-23T17:00:00+07:00",
     "endDate":"2026-11-23T18:00:00+07:00","location":{"name":"Hall"}},
-    {"@type":"Event","name":"Floating","startDate":"2026-11-23T09:00:00"}]}
+    {"@type":"Event","@id":"floating","name":"Floating","startDate":"2026-11-23T09:00:00"}]}
     </script>
     """
-    var utc = Calendar(identifier: .gregorian)
-    utc.timeZone = try #require(TimeZone(secondsFromGMT: 0))
-    let result = PlanImport.structuredEvents(source, calendar: utc)
-    #expect(result.appointments.map(\.title) == ["Concert", "Floating"])
-    #expect(result.appointments.first?.time == "10:00")
-    #expect(result.appointments.first?.duration == 60)
-    #expect(result.appointments.first?.location == "Hall")
-    #expect(result.appointments.last?.time == "")
+    let result = try SourcePlanner().structuredEvents(source, sourceScope: "test:events")
+    let start = try #require(ISO8601DateFormatter().date(from: "2026-11-23T10:00:00Z"))
+    let local = CalendarClock.local
+    #expect(result.rows.compactMap { $0["title"]?.string } == ["Concert", "Floating"])
+    #expect(result.rows.first?["time"]?.string == CalendarClock.time(local.component(.hour, from: start) * 60 + local.component(.minute, from: start)))
+    #expect(result.rows.first?["duration"] == .number(60))
+    #expect(result.rows.first?["location"] == .string("Hall"))
+    #expect(result.rows.last?["time"] == .string(""))
 }
 
 @Test(.enabled(if: ProcessInfo.processInfo.environment["FRI_VERIFY_PUBLIC_NETWORK"] == "1"))

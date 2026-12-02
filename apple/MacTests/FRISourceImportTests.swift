@@ -117,6 +117,27 @@ final class FRISourceImportTests: XCTestCase {
         XCTAssertFalse(SourceWebsite.isCalendarView("http://school.example/calendar"))
     }
 
+    func testWebsiteStructuredCancellationOverridesStaleVisibleSchedule() throws {
+        let page = FRISourcePage(state: .ready, title: "Schedule", url: "https://school.example/calendar",
+            text: "Robotics 2030-02-11 08:00 09:00", jsonLD: [
+                #"{"@type":"Event","@id":"robotics","name":"Robotics","eventStatus":"https://schema.org/EventCancelled","dateModified":"2030-01-03T00:00:00Z"}"#
+            ], links: [])
+        let read = try FRIImportReader.website([page])
+        XCTAssertEqual(read.rows.count, 1)
+        XCTAssertEqual(read.rows.first?["operation"], .string("cancel"))
+        XCTAssertEqual(read.rows.first?["sourceUid"], .string("robotics"))
+        XCTAssertEqual(read.rows.first?["sourceScope"], .string("jsonld:url:https://school.example/calendar"))
+    }
+
+    func testRawJSONLDFileUsesTypedSourceReaderAndRetainsMissingDateCancellation() throws {
+        let read = try FRIImportReader.parse(
+            #"{"@type":"Event","@id":"robotics","name":"Robotics","eventStatus":"EventCancelled"}"#,
+            name: "calendar.json", sourceScope: "file:synthetic-path-hash")
+        XCTAssertEqual(read.rows.count, 1)
+        XCTAssertEqual(read.rows.first?["operation"], .string("cancel"))
+        XCTAssertEqual(read.rows.first?["date"], .string(""))
+    }
+
     func testWebsiteReadsVisibleHTMLAndStructuredEventsWithWebKit() async throws {
         let address = URL(string: "https://school.example/calendar")!
         let website = try SourceWebsite(address, loadAddress: false, permitsWebsite: { _ in true })

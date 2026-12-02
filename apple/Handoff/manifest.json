@@ -5,7 +5,7 @@
   "windows": "0.11.0",
   "android": "0.5.0 (new development paused by user)",
   "nativeBaseline": "0.10.4 build 12; source automation 0.10.0, sound feedback 0.10.1, opaque workspace 0.10.2, sidebar 0.10.3 and widget composition 0.10.4; Release builds and iOS Simulator PASS, Mac UI suite has recorded failures; Developer ID, notarization and physical-device gates pending",
-  "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Refresh intentionally after reviewing reference changes.",
+  "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Resource links hash resolved target content and record their checkout-relative target path. Refresh intentionally after reviewing reference changes.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
@@ -20,7 +20,7 @@
     {
       "path": "apple/FRI/FRIImportView.swift",
       "mode": "utf8-lf",
-      "sha256": "b1139e6639487d9362476d5bca33945df1ce6694a09ed5b680a7e8cbb54ed931"
+      "sha256": "4d5ef906fbc38bedb7e074a5f2d6d8d7fe86d5595b3e97a1dce66d5335c56ea7"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
@@ -225,7 +225,7 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "bbe8af414f84c99c83c43f873a823a41fa7f795f674bd89d009f720c070bbb38"
+      "sha256": "0c3e469ba5f39802c75e1de1ca6af74b446fcb34f76d2e28a4f5c1c6fcd457ca"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -245,7 +245,7 @@
     {
       "path": "apple/MacTests/FRISourceImportTests.swift",
       "mode": "utf8-lf",
-      "sha256": "0cbb3032451f3c582b388cd7e9efe1e8288b75d66011562bd1e3efb4949a52f5"
+      "sha256": "ce8d9f1f286ccc74ffb18f13fc4c93c1169dfea15b0b24db8d0a775f665d2ed1"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/AssistedSourceRead.swift",
@@ -264,8 +264,9 @@
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/backup.cjs",
-      "mode": "utf8-lf",
-      "sha256": "27db7c64fa1cfbb16e8cee7b7d7654d774be43c66bb7ffa548c9375310107d70"
+      "mode": "linked-utf8-lf",
+      "target": "preview/backup.cjs",
+      "sha256": "f5969af11a50addbbc302e323a88c3351536b3bde8ec768932be6a16c9f2caa7"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/calendar-reader.js",
@@ -283,29 +284,42 @@
       "sha256": "813df0b6f12f69fe3abc13ffb30460b55baf900d01ec878a9388b224e25a08ba"
     },
     {
-      "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-actions.cjs",
+      "path": "apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs",
       "mode": "utf8-lf",
-      "sha256": "72fb9c0928838457c0ff162ba2e0a4005f39055088c495276c8a886815263215"
+      "sha256": "1653d470876205272044d7b148737d7912724b93f8dfb1a6d78201d2e7581d8d"
+    },
+    {
+      "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-actions.cjs",
+      "mode": "linked-utf8-lf",
+      "target": "preview/source-actions.cjs",
+      "sha256": "ef9e56ee61b6fefc8525de8607b1ff2df388420b7d0a9dfb780d3c977cdbccad"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
-      "mode": "utf8-lf",
-      "sha256": "6b3f71185fb01787c17d3efb0bddbe6cefb01b56f649141ef41aba9d8adeed48"
+      "mode": "linked-utf8-lf",
+      "target": "preview/source-intent.cjs",
+      "sha256": "6183094381834000157f9a543a31da90de5bfa5123fe43a29831bbaf94ce5396"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
-      "mode": "utf8-lf",
-      "sha256": "48a12305b3886ed80385030a9838749d56816eb260ae0d8a856460360863fff5"
+      "mode": "linked-utf8-lf",
+      "target": "preview/source-lifecycle.cjs",
+      "sha256": "29ad965a176f50eca2fba7f98dab6e013c891a16edf1f1f9d0decd2ce7b6c8a6"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
       "mode": "utf8-lf",
-      "sha256": "361a0fa409174a3d83b7ee0666965e2c44acc06725e324fec31c4b7b2f5493b1"
+      "sha256": "e0d8c12df8b2507eeb580b9977ddcfcfe82c4e36b864805a55e5ceb3a2236da7"
     },
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/BackupIntegrityTests.swift",
       "mode": "utf8-lf",
       "sha256": "e0d234773c6984823be17f26bcc64bd1efab1c6baa12ae199fe697cbb7a82fd8"
+    },
+    {
+      "path": "apple/Packages/FRICore/Tests/FRICoreTests/NativeSourceTests.swift",
+      "mode": "utf8-lf",
+      "sha256": "524d921aba691be301a34bccf0161674595c107680ba82e705b667156b60bec1"
     },
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/SourceLifecycleTests.swift",
@@ -323,6 +337,16 @@
       "sha256": "a42bf0f55cfaf0c4e226d67d3daeb2db0fd4b77feee04e6bf56c21be13bb2aaa"
     },
     {
+      "path": "apple/Tools/handoff-digest.cjs",
+      "mode": "utf8-lf",
+      "sha256": "1b3777ea18c6801bd2ba3eba4b915c97aaeed33546394326a8b13d481fc7bde6"
+    },
+    {
+      "path": "apple/Tools/handoff-digest.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "1e9ae09ab82115301c3a2037d613f3c345b56404741e3b2871f0e78311d85d2f"
+    },
+    {
       "path": "apple/Tools/package-native-mac.sh",
       "mode": "utf8-lf",
       "sha256": "7df8a6b39e64fb4c00abb351a6db60e9d6585ccbcba0ff9c8ae549ceb3495869"
@@ -330,12 +354,17 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "496a60a3590c7872964b00900c4087fb027ad8d0f5eaa55e5541a41d4aafb279"
+      "sha256": "7fad92b78cf0c03ad8083e11cfdaa9eb0978b5b5b1f5c4f305b1f1bf39f6374b"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
       "mode": "utf8-lf",
       "sha256": "9f7afd338ad347f0f0a15f67df6d1a7b930a9e0d70e84da3bd33819a9d4e657a"
+    },
+    {
+      "path": "apple/Tools/verify-native-sources.cjs",
+      "mode": "utf8-lf",
+      "sha256": "fb64f0df3478bcb58ee6bd3df21038ce589050a3b9caab79fa597911048d87fb"
     },
     {
       "path": "apple/Tools/verify-shared-source-bridge.cjs",
@@ -715,12 +744,17 @@
     {
       "path": "docs/apple/verification/apple-candidate-2026-12-02.md",
       "mode": "utf8-lf",
-      "sha256": "ce9f7d3af9efc0405b3e29586149e8582e7c4b9b12db762e7b7a44af4117c98d"
+      "sha256": "2485b76387ba4a9a62bb3e96b09c1f7c12d9d3f594ed92fa5dae50ef4d37223f"
     },
     {
       "path": "docs/apple/verification/mac-0.10.4-build12.md",
       "mode": "utf8-lf",
       "sha256": "623bf258725f098d645e3c067ccb0e0de0a9183dbf38e06dcb0b19a4e11996da"
+    },
+    {
+      "path": "docs/apple/verification/native-source-followup-2026-12-02.md",
+      "mode": "utf8-lf",
+      "sha256": "a0520deedea420cb1b9a74d28d302833a0a7781664117db25eae634152e9fe8f"
     },
     {
       "path": "integrations/spotify.cjs",
@@ -790,7 +824,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "cabacd8296af25240bb7f0553b977447ce3789f47f56f7bdbdfe786806a2083c"
+      "sha256": "846da4c559ac81f1a6ccb55eba581c0c70ce83cab1c56cc57f81f545254b7552"
     },
     {
       "path": "preview/backup.cjs",
@@ -880,7 +914,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "e3ecaabeb668eeae753d53dcd12546d6284e2525ff9a85d4a4c809114e0e541c"
+      "sha256": "bfc84757a0c2dcdcd9fe112f258e76ae088c0d0c0ba236980192412d376bae85"
     },
     {
       "path": "preview/sound.js",
@@ -895,7 +929,7 @@
     {
       "path": "preview/source-actions.cjs",
       "mode": "utf8-lf",
-      "sha256": "ea6aa43021937617bef6a3c9bfb102d374c2db9fc9cffe7d46c1bedea42047f7"
+      "sha256": "ef9e56ee61b6fefc8525de8607b1ff2df388420b7d0a9dfb780d3c977cdbccad"
     },
     {
       "path": "preview/source-intent.cjs",
@@ -905,7 +939,7 @@
     {
       "path": "preview/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "68470401bc403f0a0b68b779d991f9903e545cefe5cf6495e522b110562fc87a"
+      "sha256": "29ad965a176f50eca2fba7f98dab6e013c891a16edf1f1f9d0decd2ce7b6c8a6"
     },
     {
       "path": "preview/spotify.js",
@@ -1246,6 +1280,11 @@
       "path": "website/design.css",
       "mode": "utf8-lf",
       "sha256": "da35db3abf9db34fd0dc584359df5b599f3ad9dd3758c1288e5ff9cdcfbbf544"
+    },
+    {
+      "path": "website/verify-native-source-review.cjs",
+      "mode": "utf8-lf",
+      "sha256": "a1e205fc77902671a088fef6b0731f13f08e48d479e3a7ed2ea7d843a982f3cc"
     }
   ]
 }

@@ -2,6 +2,8 @@
 
 Date: 2 December 2026 (Asia/Ho_Chi_Minh). Working baseline: `880660a01173df44c346d6562c68e22ed83d8915`, isolated branch `codex/momo-trust-20261202`. This is a source change on Windows, not a new native release receipt.
 
+This document records that candidate. A later, separate development branch addresses the JSON-LD/EventKit limitations below; see [native source follow-up](native-source-followup-2026-12-02.md). It does not replace the candidate artifacts or certify native execution.
+
 ## Search and sidebar
 
 The build-12 receipt records `testSidebarCompactRailRetainsPrimaryActions` failing because `fri.sidebar.search` was absent from the XCTest query. Its `.xcresult` is not present on this host. Only the older, empty receipt templates are present in the original checkout's `apple/artifacts` directory.

@@ -14,7 +14,14 @@
  const metadataFields = ['sourceScope', 'sourceUid', 'recurrenceId', 'seriesIdentity', 'eventIdentity', 'sourceSequence', 'sourceDtstamp', 'sourceSnapshotHash', 'sourceTargetScope', 'sourcePart', 'sourceKey', 'operationId', 'sourceOccurrenceStart', 'sourceSeriesComplete', 'sourceRangeFrom', 'sourceRangeUntil', 'evidence'];
  const contentFingerprint = task => canonical(Object.fromEntries(fields.map(key => [key, task[key] ?? (key === 'allDay' ? false : key === 'duration' ? 0 : '')])));
  const stateFingerprint = tasks => canonical([...tasks].sort((a, b) => String(a.id).localeCompare(String(b.id))));
- const compareRevision = (a, b) => (Number.isInteger(a.sourceSequence) ? a.sourceSequence : 0) - (Number.isInteger(b.sourceSequence) ? b.sourceSequence : 0) || clean(a.sourceDtstamp).localeCompare(clean(b.sourceDtstamp));
+ const compareRevision = (a, b) => {
+  const sequence = (Number.isInteger(a.sourceSequence) ? a.sourceSequence : 0) - (Number.isInteger(b.sourceSequence) ? b.sourceSequence : 0);
+  if (sequence) return sequence;
+  // Native providers may omit a modification date. Unknown chronology needs
+  // explicit review, while dated history still preserves the known floor.
+  if (/^(jsonld|eventkit):/.test(a.sourceScope || '') && (!clean(a.sourceDtstamp) || !clean(b.sourceDtstamp))) return 0;
+  return clean(a.sourceDtstamp).localeCompare(clean(b.sourceDtstamp));
+ };
  const overlap = (a, b) => a.date === b.date && a.duration > 0 && b.duration > 0 && F.stamp(a.date, a.time) < F.stamp(b.date, b.time) + b.duration * 60000 && F.stamp(b.date, b.time) < F.stamp(a.date, a.time) + a.duration * 60000;
  const partKey = row => clean(row.eventIdentity) + ':' + (Number.isInteger(row.sourcePart) ? row.sourcePart : 0);
  const scoped = row => !!row && typeof row === 'object' && !!clean(row.eventIdentity) && !!clean(row.sourceScope) && !!clean(row.sourceUid);
@@ -118,7 +125,14 @@
    let targets = candidateTasks(row, tasks);
    if (!isSource && targets.length !== 1) { hold(rows, targets.length ? 'Có nhiều lịch phù hợp. Chọn chính xác lịch cần thay đổi.' : 'Chưa tìm thấy lịch cần thay đổi. Chọn lịch liên quan; không tạo lịch mới từ yêu cầu này.', targets); continue; }
    if (isSource && !targets.length && !row.targetId) {
-    const legacy = tasks.filter(task => !task.eventIdentity && clean(task.sourceKey).startsWith('ics:' + row.sourceUid + ':'));
+    const legacy = tasks.filter(task => {
+     if (!task.eventIdentity && clean(task.sourceKey).startsWith('ics:' + row.sourceUid + ':')) return true;
+     const key = clean(row.sourceKey), old = clean(task.sourceKey);
+     if (!key) return false;
+     if (row.sourceScope.startsWith('jsonld:') && !task.eventIdentity) return old === key || old.startsWith(key + ':');
+     if (row.sourceScope.startsWith('eventkit:')) return old === key || old.startsWith(key.endsWith(':') ? key : key + ':');
+     return false;
+    });
     if (legacy.length) { hold(rows, 'Lịch nhập từ phiên bản cũ chưa có phạm vi nguồn. Chọn lịch để liên kết, tránh tạo bản sao.', legacy); continue; }
    }
    const relevantHistory = previousRows.filter(old => isSource ? rows.some(current => relevantRevision(current, old)) : operationKey(old) === operationKey(row));
@@ -136,7 +150,8 @@
    if (oldSource) { skipped.push({ row: clone(row), reason: 'Nguồn cũ hơn phiên bản đã xử lý; giữ lịch mới nhất.' }); continue; }
    const allSeen = rows.every(current => revisionTargets.some(old => old.operationId && old.operationId === current.operationId && (current.operation === 'cancel' || targets.some(task => partKey(task) === partKey(current)))));
    if (allSeen) { skipped.push({ row: clone(row), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' }); continue; }
-   if (equalConflict) { hold(rows, 'Cùng UID và phiên bản nhưng nội dung khác nhau. Cần xác nhận bản nguồn đúng.', targets); continue; }
+   const sourceRevisionConflict = equalConflict && targets.length > 0 && /^(jsonld|eventkit):/.test(row.sourceScope || '');
+   if (equalConflict && !sourceRevisionConflict) { hold(rows, 'Cùng UID và phiên bản nhưng nội dung khác nhau. Cần xác nhận bản nguồn đúng.', targets); continue; }
    if (!targets.length) {
     if (isSource && cancelOnly) {
      observations.push({ version: 1, id: 'observed-' + F.hash(canonical(rows)), operation: 'observed-cancel', at: options.now ?? Date.now(), sourceScope: row.sourceScope, eventIdentity: row.eventIdentity, seriesIdentity: row.seriesIdentity, title: row.title || '', reason: 'Không có lịch đang hoạt động tương ứng. Ghi nhận phiên bản hủy để nguồn cũ không tạo lại lịch.', evidence: rows.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), rows: clone(rows), before: [], after: [], changes: [] });
@@ -166,7 +181,7 @@
    const collisions = after.flatMap((task, index) => [...tasks.filter(old => !targetIds.has(old.id)), ...after.slice(0, index)].filter(other => overlap(task, other)).map(other => ({ task: task.id, other: other.id, title: other.title })));
    const manualConflict = targets.some(task => task.sourceBaseline && task.sourceBaseline !== contentFingerprint(task));
    const id = 'change-' + F.hash(canonical({ rows, before: targets }));
-   proposals.push({ id, operation: cancelOnly ? 'cancel' : 'update', title: row.title || targets[0]?.title || '', sourceScope: row.sourceScope || '', eventIdentity: row.eventIdentity || '', seriesIdentity: row.seriesIdentity || '', rows: clone(rows), before: clone(targets), after, changes: changes(targets, after), evidence: rows.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), manualConflict, collisions, baseFingerprint, historyFingerprint, reason: manualConflict ? 'Bạn đã sửa lịch sau lần nhập trước. Xem kỹ các trường bị thay thế.' : cancelOnly ? 'Nguồn yêu cầu hủy lịch này.' : isSeries ? 'Nguồn cập nhật quy tắc hoặc các lần lặp trong phạm vi đã đọc.' : 'Nguồn cập nhật lịch đã có.' });
+   proposals.push({ id, operation: cancelOnly ? 'cancel' : 'update', title: row.title || targets[0]?.title || '', sourceScope: row.sourceScope || '', eventIdentity: row.eventIdentity || '', seriesIdentity: row.seriesIdentity || '', rows: clone(rows), before: clone(targets), after, changes: changes(targets, after), evidence: rows.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), manualConflict, sourceRevisionConflict, collisions, baseFingerprint, historyFingerprint, reason: sourceRevisionConflict ? 'Nguồn thiếu ngày sửa hoặc có cùng phiên bản nhưng nội dung khác. Đối chiếu chứng cứ và xác nhận bản nguồn này còn hiệu lực.' : manualConflict ? 'Bạn đã sửa lịch sau lần nhập trước. Xem kỹ các trường bị thay thế.' : cancelOnly ? 'Nguồn yêu cầu hủy lịch này.' : isSeries ? 'Nguồn cập nhật quy tắc hoặc các lần lặp trong phạm vi đã đọc.' : 'Nguồn cập nhật lịch đã có.' });
   }
   return { createRows, proposals, observations, held, skipped };
  }
@@ -177,11 +192,12 @@
   if (canonical(history) !== proposal.historyFingerprint) throw Error('Lịch sử nguồn đã thay đổi. Cần đối chiếu lại.');
   const fresh = preview(proposal.rows, tasks, { ...options, history }).proposals.find(item => item.id === proposal.id);
   if (!fresh || canonical(fresh.before) !== canonical(proposal.before) || canonical(fresh.after) !== canonical(proposal.after)) throw Error('Thao tác không còn khớp nguồn hoặc lịch. Cần đối chiếu lại.');
+  if (fresh.sourceRevisionConflict && options.allowSourceRevision !== true) throw Error('Cần đối chiếu và xác nhận phiên bản nguồn đang có hiệu lực.');
   if (fresh.manualConflict && options.allowManualOverwrite !== true) throw Error('Cần xác nhận ghi đè phần bạn đã sửa thủ công.');
   if (fresh.collisions.length && options.allowConflicts !== true) throw Error('Bản cập nhật trùng giờ với lịch khác. Chỉnh lại hoặc xác nhận giữ cả hai.');
   if (fresh.after.some(task => !validateTask(task))) throw Error('Bản cập nhật có thời gian không hợp lệ.');
   const ids = new Set(fresh.before.map(task => task.id)), next = [...tasks.filter(task => !ids.has(task.id)), ...clone(fresh.after)];
-  const receipt = { version: 1, id: fresh.id, operation: fresh.operation, at: options.now ?? Date.now(), sourceScope: fresh.sourceScope, eventIdentity: fresh.eventIdentity, seriesIdentity: fresh.seriesIdentity, title: fresh.title, reason: fresh.reason, evidence: fresh.evidence, rows: clone(fresh.rows), before: clone(fresh.before), after: clone(fresh.after), changes: clone(fresh.changes) };
+  const receipt = { version: 1, id: fresh.id, operation: fresh.operation, at: options.now ?? Date.now(), sourceScope: fresh.sourceScope, eventIdentity: fresh.eventIdentity, seriesIdentity: fresh.seriesIdentity, title: fresh.title, reason: fresh.reason, evidence: fresh.evidence, rows: clone(fresh.rows), before: clone(fresh.before), after: clone(fresh.after), changes: clone(fresh.changes), ...(fresh.sourceRevisionConflict ? { sourceRevisionConfirmed: true } : {}) };
   return { tasks: next, receipt };
  }
  function undo(tasks, receipt, options = {}) {

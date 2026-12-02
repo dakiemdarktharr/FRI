@@ -261,9 +261,16 @@ async function saveFailure(error){
  if(latest)$('#save-recovery-latest').onclick=async()=>{try{const epoch=writeEpoch,expected=JSON.parse(JSON.stringify(state)),result=await persistence.saveState(latest,latest);if(recovery!==recoveryGeneration||epoch!==writeEpoch||!window.FriState.same(state,expected)){if($('#save-recovery-error'))$('#save-recovery-error').textContent='Có thay đổi mới trong lúc mở bản đã lưu. Nội dung đang sửa vẫn được giữ; hãy xuất lại trước khi tiếp tục.';return}pendingWrites.length=0;pendingSaves=0;state=result.state;baseline=JSON.parse(JSON.stringify(result.state));closeModal();render();toast('Đang dùng bản đã lưu. Các thay đổi chưa lưu nằm trong bản xuất nếu bạn đã tải xuống.')}catch(e){$('#save-recovery-error').textContent=e.message}};
  $('#save-recovery-retry').onclick=()=>{closeModal();save()};
 }
-async function settleSaves(){await saveQueue;if(pendingSaves)throw Error('Có thay đổi chưa lưu. Giữ ứng dụng mở và thử lưu lại.');await persistence?.settled?.()}
+async function settleSaves(retryCommand=false){
+ await saveQueue;if(pendingSaves)throw Error('Có thay đổi chưa lưu. Giữ ứng dụng mở và thử lưu lại.');
+ const settled=persistence?.settled?.();
+ // A rejected source command has not changed the stored calendar. A new
+ // command may retry against a fresh transaction after the previous one ends.
+ // Pending/failed editor saves remain blocked above; flush still rejects.
+ if(retryCommand)await Promise.resolve(settled).catch(()=>{});else await settled;
+}
 async function flush(){await sourceQueue;await settleSaves()}
-function sourceAction(input){const operation=sourceQueue.then(async()=>{await settleSaves();let result;if(window.friDesktop)result=await window.friDesktop.service('source-action',input);else if(persistence)result=await persistence.transaction(current=>window.FriSourceActions.mutate(current,input));else{const next=window.FriSourceActions.mutate(state,input);localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(next));result={state:next}}state=result.state;baseline=JSON.parse(JSON.stringify(state));render();return state});sourceQueue=operation.catch(()=>{});return operation}
+function sourceAction(input){const operation=sourceQueue.then(async()=>{await settleSaves(true);let result;if(window.friDesktop)result=await window.friDesktop.service('source-action',input);else if(persistence)result=await persistence.transaction(current=>window.FriSourceActions.mutate(current,input));else{const next=window.FriSourceActions.mutate(state,input);localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(next));result={state:next}}state=result.state;baseline=JSON.parse(JSON.stringify(state));render();return state});sourceQueue=operation.catch(()=>{});return operation}
 function restoreUndo(expected,previous){const operation=sourceQueue.then(async()=>{await settleSaves();if(!window.FriState.same(state,expected))throw Error('Lịch đã thay đổi sau khi khôi phục. Giữ lại bản mới; không thể hoàn tác bản cũ.');let result;if(persistence)result=await persistence.saveState(expected,previous);else{const stored=JSON.parse(localStorage.getItem('fri-liquid-preview-v1'));if(!window.FriState.same(stored,expected))throw Error('Lịch đã đổi ở cửa sổ khác. Không thể hoàn tác.');localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(previous));result={state:previous}}state=result.state;baseline=JSON.parse(JSON.stringify(state));render();return state});sourceQueue=operation.catch(()=>{});return operation}
 $('#backup-file').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;

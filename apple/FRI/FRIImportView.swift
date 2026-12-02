@@ -27,11 +27,16 @@ enum FRIImportReader {
     }
 
     static func parse(_ text: String, name: String, sourceScope: String? = nil) throws -> SourceRead {
+        let planner = try SourcePlanner()
+        let scope = sourceScope ?? (name.isEmpty ? "pasted" : "file:" + name)
         if text.localizedCaseInsensitiveContains("application/ld+json") || ["html", "htm"].contains(URL(fileURLWithPath: name).pathExtension.lowercased()) {
-            let result = PlanImport.structuredEvents(text)
-            return SourceRead(rows: result.appointments.map(row), warnings: result.notices)
+            return try planner.structuredEvents(text, sourceScope: scope)
         }
-        return try SourcePlanner().read(text, name: name, sourceScope: sourceScope)
+        if text.contains("\"@type\"") {
+            let structured = try planner.structuredEvents(text, sourceScope: scope)
+            if !structured.rows.isEmpty { return structured }
+        }
+        return try planner.read(text, name: name, sourceScope: sourceScope)
     }
 
     static func website(_ pages: [FRISourcePage], warnings: [String] = []) throws -> SourceRead {
@@ -48,7 +53,7 @@ enum FRIImportReader {
                 let identityFields = kind == "task" || kind == "deadline"
                     ? ["title", "kind", "dueDate", "dueTime", "effortMinutes", "leadDays"]
                     : ["title", "kind", "date", "time", "duration", "weekdays", "repeatFrom", "repeatUntil"]
-                let identity = (["operation", "sourceScope", "eventIdentity"] + identityFields)
+                let identity = (["operation", "sourceScope", "eventIdentity", "operationId"] + identityFields)
                     .map { key -> String in
                         guard let value = normalized[key] else { return "" }
                         if case .string(let string) = value { return string }
@@ -71,51 +76,68 @@ enum FRIImportReader {
         for page in pages.prefix(12) {
             try Task.checkCancellation()
             guard page.state == .ready else { continue }
-            var unmatchedTextRows: [SourceRow] = []
+            var structuredRows: [SourceRow] = []
+            for json in page.jsonLD.prefix(20) {
+                try Task.checkCancellation()
+                let read = try planner.structuredEvents(json, sourceScope: "url:" + page.url)
+                structuredRows += read.rows.map(normalized)
+                result.warnings.append(contentsOf: read.warnings)
+            }
+            append(structuredRows)
             if !page.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 do {
                     let read = try planner.read(page.text, name: "", sourceScope: "url:" + page.url)
-                    append(read.rows)
-                    unmatchedTextRows = read.rows.map(normalized)
+                    // Visible text must not replace a typed cancellation or
+                    // discard stable identity just because the title matches.
+                    append(read.rows.map(normalized).filter { candidate in
+                        let title = candidate["title"]?.string?.lowercased() ?? ""
+                        return !structuredRows.contains { structured in
+                            let sameTitle = !title.isEmpty && structured["title"]?.string?.lowercased() == title
+                            return sameTitle && (structured["operation"]?.string != "create" || structured["date"] == candidate["date"])
+                        }
+                    })
                     result.warnings.append(contentsOf: read.warnings)
                 } catch {
                     let title = page.title.trimmingCharacters(in: .whitespacesAndNewlines)
                     result.warnings.append("\(title.isEmpty ? "Calendar page" : title): \(error.localizedDescription)")
                 }
             }
-            for json in page.jsonLD.prefix(20) {
-                try Task.checkCancellation()
-                let html = "<script type=\"application/ld+json\">\(json)</script>"
-                let structured = PlanImport.structuredEvents(html)
-                for appointment in structured.appointments {
-                    let candidate = normalized(row(appointment))
-                    let kind = candidate["kind"]?.string ?? ""
-                    let title = candidate["title"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
-                    let date = candidate["date"]?.string ?? ""
-                    if kind == "schedule", !title.isEmpty,
-                       let match = unmatchedTextRows.firstIndex(where: {
-                           $0["kind"]?.string == kind &&
-                           $0["title"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == title &&
-                           $0["date"]?.string == date
-                       }) {
-                        unmatchedTextRows.remove(at: match)
-                        continue
-                    }
-                    append([candidate])
-                }
-                result.warnings.append(contentsOf: structured.notices)
-            }
         }
         return result
     }
 
-    static func row(_ item: Appointment) -> SourceRow {
-        // Preserve source metadata instead of manually copying a lossy subset.
-        var result = (try? JSONDecoder().decode(SourceRow.self, from: JSONEncoder().encode(item))) ?? [:]
-        result["kind"] = .string(item.isDeadline ? "deadline" : "schedule")
-        result["dueDate"] = .string(item.date)
-        result["dueTime"] = .string(item.time)
-        result["evidence"] = .string(item.evidence ?? [item.title, item.notes].joined(separator: " · "))
+    static func calendarEvents(_ events: [EKEvent]) throws -> SourceRead {
+        let clock = CalendarClock.local, formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let rows: [SourceRow] = try events.prefix(500).map { event in
+            guard let start = event.startDate, let end = event.endDate, let sourceCalendar = event.calendar else {
+                throw FRIImportFailure.unreadable
+            }
+            let recurring = event.hasRecurrenceRules || event.isDetached
+            let days = clock.dateComponents([.day], from: clock.startOfDay(for: start), to: clock.startOfDay(for: end)).day ?? 0
+            let duration = event.isAllDay ? days * 1440 : Int(end.timeIntervalSince(start) / 60)
+            let lastInstant = end.addingTimeInterval(-1)
+            let status: String
+            switch event.status {
+            case .none: status = "none"
+            case .confirmed: status = "confirmed"
+            case .tentative: status = "tentative"
+            case .canceled: status = "canceled"
+            @unknown default: status = "unknown"
+            }
+            return ["title": .string(event.title ?? ""), "date": .string(CalendarClock.day(start)),
+                "time": .string(event.isAllDay ? "00:00" : CalendarClock.time(clock.component(.hour, from: start) * 60 + clock.component(.minute, from: start))),
+                "duration": .number(Double(duration)), "allDay": .bool(event.isAllDay),
+                "crossesMidnight": .bool(!clock.isDate(start, inSameDayAs: lastInstant)),
+                "location": .string(event.location ?? ""), "notes": .string("Apple Calendar · " + String(sourceCalendar.title.prefix(120))),
+                "calendarIdentifier": .string(sourceCalendar.calendarIdentifier),
+                "localIdentifier": .string(event.calendarItemIdentifier),
+                "externalIdentifier": .string(event.calendarItemExternalIdentifier ?? ""),
+                "recurring": .bool(recurring), "occurrenceDate": .string(event.occurrenceDate.map { formatter.string(from: $0) } ?? ""),
+                "lastModified": .string(event.lastModifiedDate.map { formatter.string(from: $0) } ?? ""), "status": .string(status)]
+        }
+        var result = try SourcePlanner().eventKit(rows)
+        if events.count > 500 { result.warnings.append("Only the first 500 Apple Calendar events were read.") }
         return result
     }
 
@@ -225,10 +247,10 @@ struct FRIImportView: View {
                     if !proposals.isEmpty {
                         Section("Review source changes") {
                             ForEach(Array(proposals.enumerated()), id: \.offset) { entry in
-                                SourceChangeReview(proposal: entry.element) { manual, conflicts in
+                                SourceChangeReview(proposal: entry.element) { manual, conflicts, revision in
                                     calendar.change { state in
                                         try SourcePlanner().apply(entry.element, batchID: selected.id, to: &state,
-                                            allowManualOverwrite: manual, allowConflicts: conflicts)
+                                            allowManualOverwrite: manual, allowConflicts: conflicts, allowSourceRevision: revision)
                                     }
                                 }.id(entry.element["id"]?.string ?? "")
                             }
@@ -531,19 +553,8 @@ struct FRIImportView: View {
                 let clock = CalendarClock.local, start = CalendarClock.local.startOfDay(for: .now)
                 guard let end = clock.date(byAdding: .day, value: 7, to: start) else { throw CalendarError.invalidDate }
                 let events = eventStore.events(matching: eventStore.predicateForEvents(withStart: start, end: end, calendars: nil))
-                let rows: [SourceRow] = events.prefix(500).map { event in
-                    var item = Appointment()
-                    item.title = String((event.title ?? "").prefix(160))
-                    item.date = CalendarClock.day(event.startDate)
-                    item.location = String((event.location ?? "").prefix(200))
-                    item.notes = "Apple Calendar · " + String(event.calendar.title.prefix(120))
-                    item.sourceKey = "eventkit:\(event.calendarItemIdentifier):\(event.startDate.timeIntervalSince1970)"
-                    item.time = CalendarClock.time(clock.component(.hour, from: event.startDate) * 60 + clock.component(.minute, from: event.startDate))
-                    item.duration = min(1440, max(0, Int(event.endDate.timeIntervalSince(event.startDate) / 60)))
-                    item.allDay = event.isAllDay
-                    return FRIImportReader.row(item)
-                }
-                read(label: "Apple Calendar") { SourceRead(rows: rows) }
+                let result = try FRIImportReader.calendarEvents(events)
+                read(label: "Apple Calendar") { result }
             } catch { feedback = error.localizedDescription }
         }
     }
@@ -563,11 +574,13 @@ private extension Dictionary where Key == String, Value == JSONValue {
 
 private struct SourceChangeReview: View {
     let proposal: SourceRow
-    let apply: (Bool, Bool) -> Bool
+    let apply: (Bool, Bool, Bool) -> Bool
     @State private var allowManual = false
     @State private var allowConflicts = false
+    @State private var allowSourceRevision = false
 
     private var manualRequired: Bool { proposal["manualConflict"]?.bool == true }
+    private var revisionRequired: Bool { proposal["sourceRevisionConflict"]?.bool == true }
     private var conflicts: [JSONValue] { proposal["collisions"]?.array ?? [] }
 
     var body: some View {
@@ -581,8 +594,11 @@ private struct SourceChangeReview: View {
                 Text("Overlaps: " + conflicts.compactMap { $0.object?["title"]?.string }.joined(separator: ", "))
                 Toggle("Keep both overlapping plans", isOn: $allowConflicts)
             }
-            Button("Apply reviewed change") { _ = apply(allowManual, allowConflicts) }
-                .disabled(manualRequired && !allowManual || !conflicts.isEmpty && !allowConflicts)
+            if revisionRequired {
+                Toggle("Tôi đã đối chiếu và xác nhận bản nguồn này còn hiệu lực", isOn: $allowSourceRevision)
+            }
+            Button("Apply reviewed change") { _ = apply(allowManual, allowConflicts, allowSourceRevision) }
+                .disabled(manualRequired && !allowManual || !conflicts.isEmpty && !allowConflicts || revisionRequired && !allowSourceRevision)
                 .accessibilityIdentifier("fri.source.applyChange")
         }.accessibilityElement(children: .contain).accessibilityIdentifier("fri.source.changePreview")
     }
@@ -647,6 +663,7 @@ private struct SourceQuestion: View {
     private var fields: [String] {
         if row["operation"]?.string == "cancel" { return ["targetId", "title"] }
         if row["operation"]?.string == "update" { return ["targetId", "title", "date", "time", "duration"] }
+        if !(row["candidates"]?.array ?? []).isEmpty { return ["targetId", "title", "date", "time", "duration"] }
         let kind = row["kind"]?.string
         if kind == "task" { return ["title", "dueDate", "dueTime", "effortMinutes", "leadDays"] }
         if kind == "deadline" { return ["title", "dueDate", "dueTime"] }

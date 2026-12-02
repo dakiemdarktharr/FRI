@@ -44,7 +44,7 @@
    const sourceValue=row=>{const value=F.normalize(row,{userDecision:true});delete value.holdReasons;delete value.candidates;return value};
    const sameSource=(a,b)=>L.stateFingerprint([{id:'source',...sourceValue(a)}])===L.stateFingerprint([{id:'source',...sourceValue(b)}]);
    if(!batch||!input.proposal?.rows?.length||input.proposal.rows.some(r=>!batch.rows.some(v=>v.sourceKey===r.sourceKey&&sameSource(v,r))))throw Error('Nguồn đã thay đổi. Mở lại bản xem trước.');
-   const applied=L.apply(state.tasks,input.proposal,{now,history,allowConflicts:input.allowConflicts===true,allowManualOverwrite:input.allowManualOverwrite===true});
+   const applied=L.apply(state.tasks,input.proposal,{now,history,allowConflicts:input.allowConflicts===true,allowManualOverwrite:input.allowManualOverwrite===true,allowSourceRevision:input.allowSourceRevision===true});
    state.tasks=applied.tasks;state.sourceHistory=[...history,applied.receipt];
    const keys=new Set(input.proposal.rows.map(r=>r.sourceKey));batch.rows=batch.rows.filter(r=>!keys.has(r.sourceKey));
    state.importQueue=state.importQueue.filter(b=>b.rows.length);

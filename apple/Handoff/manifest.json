@@ -620,7 +620,7 @@
     {
       "path": "docs/apple/verification/mac-0.10.4-build12.md",
       "mode": "utf8-lf",
-      "sha256": "623bf258725f098d645e3c067ccb0e0de0a9183dbf38e06dcb0b19a4e11996da"
+      "sha256": "439cc8a85a2471661879f7962ff6b371530ed5646cde46ddacacc4ce395b5feb"
     },
     {
       "path": "integrations/spotify.cjs",

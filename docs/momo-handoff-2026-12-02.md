@@ -1,6 +1,6 @@
 # FRI 0.11.0 — bàn giao code và ZIP
 
-Yêu cầu cập nhật ngày 02/12/2026: hoàn tất phần cục bộ, commit, đóng gói và bàn giao; giữ nguyên video và slide. Bản bàn giao kế thừa candidate `8a97d3907349016cfd7dc33be5cb798ea593d9c4`. Chỉ README, tài liệu này và script đóng gói thay đổi sau candidate đó; không thay runtime hoặc dựng lại media.
+Yêu cầu cập nhật ngày 02/12/2026: hoàn tất phần cục bộ, rà clipping app/web trước commit cuối, cập nhật source cho lần rebuild Mac, đóng gói và bàn giao; giữ nguyên video và slide. Bản bàn giao kế thừa candidate `8a97d3907349016cfd7dc33be5cb798ea593d9c4`, sửa layout bị che/tràn và rebuild runtime. Media không được dựng lại.
 
 ## Mở bộ bàn giao
 
@@ -25,7 +25,9 @@ node scripts/serve-candidate.cjs
 
 Mở `http://127.0.0.1:4173/app/`. Đây là địa chỉ cục bộ. Để chạy Windows desktop, dùng `npm start --prefix desktop`. Muốn tạo installer mới, dùng `npm run dist --prefix desktop`; cấu hình dùng `--publish never`. Không thử upgrade trên profile đang sử dụng.
 
-`CONTEST-SOURCE.json` ghi `sourceCommit` của gói và `artifactSourceCommit` của web đã được kiểm tra. Runtime không thay đổi giữa hai commit; các khác biệt chỉ thuộc README/tài liệu/script bàn giao và được kiểm tra khi đóng gói. Nếu cần tái tạo cả metadata của web artifact cũ, đặt `VERCEL_GIT_COMMIT_SHA` thành `artifactSourceCommit` trước `node website/build.mjs`. Receipt tái tạo ghi riêng SHA thô và so sánh LF/CRLF, không gọi là EXE tái tạo bit-for-bit.
+`CONTEST-SOURCE.json` ghi `sourceCommit` của gói và `artifactSourceCommit` của web đã kiểm tra. Sau lượt rà clipping, web và installer được rebuild từ commit mới; video/slide vẫn là bản sao nguyên byte của candidate trước. Đặt `VERCEL_GIT_COMMIT_SHA` thành `artifactSourceCommit` trước `node website/build.mjs` để khớp metadata. Receipt tái tạo ghi riêng SHA thô và so sánh LF/CRLF, không gọi là EXE tái tạo bit-for-bit.
+
+Source Apple đã cập nhật từ mốc native 0.10.4 build 12 và nhắm 0.11.0 build 13. Đọc `CODEX-APPLE-REBUILD.md` và [hướng dẫn rebuild 0.11.0](apple/19-0110-REBUILD.md); Windows không chạy được XCTest/SwiftUI.
 
 ## Kiểm tra ứng dụng
 
@@ -35,9 +37,12 @@ node website/verify-product.cjs
 node website/verify-source-lifecycle.cjs
 node website/verify-recovery.cjs
 node website/verify-native-source-review.cjs
+node website/verify-layout.cjs
 ```
 
-Đổi `FRI_BROWSER` thành `webkit` để chạy lại các kiểm tra browser trên WebKit. Nếu máy chưa có browser binary, dùng `npm exec --prefix tests -- playwright install chromium webkit`. Các phép kiểm tra tạo profile và dữ liệu tổng hợp, không cần key cloud. Bộ 132 kiểm tra desktop và 9 kiểm tra trên app đã cài được giữ trong receipt candidate; sửa tài liệu/đóng gói không được gọi là một lượt chạy native mới.
+Đổi `FRI_BROWSER` thành `webkit` để chạy lại các kiểm tra browser trên WebKit. Nếu máy chưa có browser binary, dùng `npm exec --prefix tests -- playwright install chromium webkit`. Các phép kiểm tra tạo profile và dữ liệu tổng hợp, không cần key cloud. Bộ 132 kiểm tra desktop và 9 kiểm tra trên app đã cài trong evidence thuộc candidate cũ. Lượt kiểm tra mới chỉ được xác nhận bởi receipt trong `verification/`; không cộng với lịch sử thành một suite mới.
+
+Rà layout dùng tên nguồn dài, cửa sổ thấp, chữ lớn, sidebar, day/week/month/year, editor, Settings, intake, search, activity và website/pricing. Bốn sửa đổi nằm trong `preview/navigation.css`: nguồn không co đè footer, khung app theo chiều cao viewport, file input không gây tràn ngang WebKit, hàng form chuyển một cột dưới 401 px để hiện đủ ngày và nút chọn ngày. Test kiểm tra kích thước và khả năng bấm sau khi cuộn; screenshot được rà trực quan. Đặt `FRI_LAYOUT_NATIVE=1` để thêm Windows desktop, `FRI_BROWSER=none` để chỉ chạy native. Đây không phải bằng chứng SwiftUI hay Safari trên thiết bị Apple.
 
 ## Tạo và xác minh bộ ZIP
 
@@ -47,9 +52,10 @@ Từ checkout Git sạch chứa script này, cung cấp đường dẫn candidat
 python scripts/package-handoff.py prepare --candidate D:/FRI-worktrees/momo-candidate2-20261202 --output D:/FRI/output/fri-handoff-2026-12-02
 ```
 
-Script xác minh sáu artifact cùng các receipt trước khi đọc, chỉ lấy code từ HEAD đã commit, giữ nguyên năm artifact còn lại và tạo source ZIP mới. Đích đã có sẵn bị từ chối để không ghi đè bản bàn giao. Sau khi giải nén source vào thư mục thử mới và chạy các kiểm tra, lưu `verification/source-reproduction.json` với trạng thái và hash của ZIP nguồn. Sau đó:
+Script xác minh sáu artifact cùng các receipt trước khi đọc và chỉ lấy code từ HEAD đã commit. Nếu runtime đã thay đổi, thêm `--runtime <thư-mục-build>` chứa web ZIP/EXE mới và `runtime-build.json` ghi commit, kích thước, SHA cùng kết quả build/kiểm tra thật. Script từ chối receipt khác HEAD hoặc hash sai; guide/slide/video vẫn lấy nguyên byte từ candidate gốc. Đích đã có sẵn bị từ chối để không ghi đè bản bàn giao. Dùng verifier dưới đây với thư mục giải nén mới; nó cài dependency, build, chạy test và tự ghi receipt thật trước khi seal:
 
 ```powershell
+python scripts/verify-handoff-source.py --delivery D:/FRI/output/fri-handoff-2026-12-02 --extraction D:/FRI-work/fri-source-reproduction-new
 python scripts/package-handoff.py seal --output D:/FRI/output/fri-handoff-2026-12-02
 python scripts/package-handoff.py verify --output D:/FRI/output/fri-handoff-2026-12-02
 ```

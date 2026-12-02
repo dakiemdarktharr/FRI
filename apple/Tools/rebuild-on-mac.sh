@@ -9,8 +9,16 @@ out="$root/apple/artifacts/rebuild-082-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 mkdir -p "$out"
 run() { local label=$1; shift; "$@" 2>&1 | tee "$out/$label.log"; }
 printf '%s\n' "Evidence: $out"
-git rev-parse HEAD > "$out/commit.txt"
-git status --short > "$out/worktree.txt"
+if [[ -e .git ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git rev-parse HEAD > "$out/commit.txt"
+  git status --short > "$out/worktree.txt"
+elif [[ -f CONTEST-SOURCE.json ]]; then
+  node -e 'const p=require("./CONTEST-SOURCE.json");if(!/^[a-f0-9]{40}$/.test(p.sourceCommit))throw Error("Invalid source ZIP provenance");console.log(p.sourceCommit)' > "$out/commit.txt"
+  printf '%s\n' 'Extracted source ZIP; no Git working-tree status available. Verify the delivery hashes separately.' > "$out/worktree.txt"
+else
+  echo 'Use the Git checkout or the delivered source ZIP with CONTEST-SOURCE.json.' >&2
+  exit 1
+fi
 case "$mode" in
  doctor)
   for tool in node python3 xcodebuild xcrun swift xcodegen; do command -v "$tool" >/dev/null || { echo "Missing: $tool" >&2; exit 1; }; done

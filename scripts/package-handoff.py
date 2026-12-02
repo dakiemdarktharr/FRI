@@ -1,6 +1,6 @@
 """Create and verify a local FRI delivery without changing the reference candidate.
 
-prepare: commit-only source + selected receipts + byte-identical existing artifacts.
+prepare: commit-only source + reference media + optional verified rebuilt runtime.
 seal: require an actual source-reproduction receipt, then make one delivery ZIP.
 verify: independently re-read every delivered artifact and every outer ZIP entry.
 No rendering, deployment, publishing, account access or user-data migration.
@@ -135,8 +135,19 @@ def prepare(args):
         raise ValueError('Commit tracked changes before packaging')
     subprocess.run(['git', 'merge-base', '--is-ancestor', reference['sourceCommit'], head], cwd=ROOT, check=True)
     changes = git('diff', '--name-only', reference['sourceCommit'], head).decode().splitlines()
-    if not set(changes).issubset(ALLOWED_CHANGES):
+    runtime_dir = Path(args.runtime).resolve() if args.runtime else None
+    runtime = read(runtime_dir / 'runtime-build.json') if runtime_dir else None
+    if runtime:
+        assert runtime['status'] == 'PASS' and runtime['sourceCommit'] == head
+        assert {a['file'] for a in runtime['artifacts']} == {'FRI-0.11.0-web.zip', 'FRI-0.11.0-win-x64.exe'}
+        for item in runtime['artifacts']:
+            p = runtime_dir / item['file']
+            assert p.stat().st_size == item['bytes'] and file_sha(p) == item['sha256'], item['file']
+        assert not any(Path(p).suffix.lower() in {'.mp4', '.webm', '.pdf', '.pptx'} for p in changes), 'Protected media changed'
+    elif not set(changes).issubset(ALLOWED_CHANGES):
         raise ValueError('Runtime changed; build new artifacts and evidence before packaging: ' + ', '.join(changes))
+    artifact_commit = head if runtime else reference['sourceCommit']
+    installer_commit = head if runtime else reference['installerBuiltFrom']
     output.mkdir(parents=True)
     (output / 'verification').mkdir()
     source = output / 'FRI-0.11.0-source.zip'
@@ -150,7 +161,7 @@ def prepare(args):
             target = output / 'evidence' / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        provenance = {'sourceCommit': head, 'artifactSourceCommit': reference['sourceCommit'], 'installerBuiltFrom': reference['installerBuiltFrom'], 'candidateVersion': '0.11.0', 'changesSinceArtifact': changes, 'runtimeSourceUnchanged': True, 'mediaEdited': False, 'published': False, 'submitted': False, 'evidenceNote': 'Complete selected reference receipts retain their original hashes/times/scope. Referenced release binaries are supplied in the outer delivery, not duplicated inside this source ZIP. Fresh reproduction is in the outer verification folder.'}
+        provenance = {'sourceCommit': head, 'artifactSourceCommit': artifact_commit, 'installerBuiltFrom': installer_commit, 'referenceCandidateCommit': reference['sourceCommit'], 'candidateVersion': '0.11.0', 'changesSinceReference': changes, 'runtimeRebuilt': bool(runtime), 'runtimeSourceUnchanged': not bool(runtime), 'mediaEdited': False, 'published': False, 'submitted': False, 'evidenceNote': 'Selected reference receipts retain their original hashes/times/scope. New build and UI/source verification are in the outer verification folder. Original media remain byte-identical reference captures; no new native Apple proof is claimed.'}
         add(z, 'CONTEST-SOURCE.json', json.dumps(provenance, ensure_ascii=False, indent=2).encode('utf-8'), entries, 'provenance')
     with zipfile.ZipFile(source) as z:
         assert z.testzip() is None
@@ -162,21 +173,26 @@ def prepare(args):
         if item['file'] == source.name:
             continue
         target = output / item['file']
-        shutil.copyfile(candidate / EVIDENCE / 'contest' / item['file'], target)
-        assert file_sha(target) == item['sha256']
-        artifacts.append({**item, 'referenceUnchanged': True})
-    manifest = {'schema': 1, 'preparedAt': now(), 'status': 'PREPARED_PENDING_SOURCE_REPRODUCTION', 'sourceCommit': head, 'artifactSourceCommit': reference['sourceCommit'], 'installerBuiltFrom': reference['installerBuiltFrom'], 'sourceChangesSinceArtifact': changes, 'runtimeSourceUnchanged': True, 'mediaEdited': False, 'referenceCandidate': str(candidate), 'referenceManifestSHA256': file_sha(candidate / EVIDENCE / 'contest/artifact-manifest.json'), 'artifacts': artifacts, 'sourceFiles': len(entries), 'published': False, 'submitted': False, 'contestFrozen': False, 'deployment': None, 'openGates': reference['openGates'], 'historicalVerification': reference['verification']}
+        replacement = next((a for a in runtime['artifacts'] if a['file'] == item['file']), None) if runtime else None
+        selected = replacement or item
+        shutil.copyfile((runtime_dir if replacement else candidate / EVIDENCE / 'contest') / item['file'], target)
+        assert file_sha(target) == selected['sha256']
+        artifacts.append({**selected, 'referenceUnchanged': not bool(replacement)})
+    if runtime:
+        shutil.copyfile(runtime_dir / 'runtime-build.json', output / 'verification/runtime-build.json')
+    manifest = {'schema': 1, 'preparedAt': now(), 'status': 'PREPARED_PENDING_SOURCE_REPRODUCTION', 'sourceCommit': head, 'artifactSourceCommit': artifact_commit, 'installerBuiltFrom': installer_commit, 'referenceCandidateCommit': reference['sourceCommit'], 'sourceChangesSinceReference': changes, 'runtimeRebuilt': bool(runtime), 'runtimeSourceUnchanged': not bool(runtime), 'mediaEdited': False, 'referenceCandidate': str(candidate), 'referenceManifestSHA256': file_sha(candidate / EVIDENCE / 'contest/artifact-manifest.json'), 'artifacts': artifacts, 'sourceFiles': len(entries), 'published': False, 'submitted': False, 'contestFrozen': False, 'deployment': None, 'openGates': reference['openGates'], 'historicalVerification': reference['verification']}
     write(output / 'manifest.json', manifest)
-    write(output / 'verification/reference-protection.json', {'at': now(), 'status': 'PASS', 'referenceCandidate': str(candidate), 'artifactHashesVerified': len(reference['artifacts']), 'receiptHashesVerified': len(reference['receipts']), 'referenceManifestSHA256': manifest['referenceManifestSHA256'], 'sourceCommit': head, 'sourceChangesSinceArtifact': changes, 'runtimeAndMediaUnchanged': True})
+    write(output / 'verification/reference-protection.json', {'at': now(), 'status': 'PASS', 'referenceCandidate': str(candidate), 'artifactHashesVerified': len(reference['artifacts']), 'receiptHashesVerified': len(reference['receipts']), 'referenceManifestSHA256': manifest['referenceManifestSHA256'], 'sourceCommit': head, 'sourceChangesSinceReference': changes, 'referenceFilesUnchanged': True, 'deliveredRuntimeRebuilt': bool(runtime), 'deliveredMediaUnchanged': True})
     (output / 'README-HANDOFF.md').write_text(f'''# FRI 0.11.0 — bộ bàn giao
 
-Source đã commit: `{head}`. Artifact web giữ source `{reference['sourceCommit']}`; installer build từ `{reference['installerBuiltFrom']}`. Giữa source bàn giao và source artifact chỉ đổi README, tài liệu và script đóng gói; runtime giữ nguyên.
+Source đã commit: `{head}`. Web build từ `{artifact_commit}`; installer build từ `{installer_commit}`. {'Runtime đã được rebuild sau kiểm tra và sửa clipping. Bộ source Mac nhắm 0.11.0 build 13, còn chờ chạy Xcode.' if runtime else 'Giữa source bàn giao và artifact chỉ đổi README, tài liệu và script đóng gói; runtime giữ nguyên.'}
 
 - `FRI-0.11.0-source.zip`: giải nén để đọc code, README, tài sản/license và receipt. Xem `docs/momo-handoff-2026-12-02.md` để chạy.
 - `FRI-0.11.0-web.zip`: web đã build, có model OCR cục bộ.
 - `FRI-0.11.0-win-x64.exe`: installer unsigned đã kiểm tra upgrade bằng dữ liệu tổng hợp.
 - Guide, slide và video: bản sao nguyên byte đã có, không chỉnh sửa hoặc render lại trong lần bàn giao này.
 - `verification/`: kiểm tra source ZIP mới, bảo vệ artifact và manifest từng entry.
+- `CODEX-APPLE-REBUILD.md` và `docs/apple/19-0110-REBUILD.md` trong source: các tính năng đã cập nhật từ Mac build 12 và trình tự rebuild/test native.
 - `evidence/`: các biên bản candidate đầy đủ đã chọn; giữ phân biệt lịch sử, mock, runtime thật và chưa xác minh.
 
 Mở `manifest.json` và `SHA256SUMS.txt` để đối chiếu phiên bản/hash. `verification/source-reproduction.json` ghi lượt kiểm tra từ source ZIP mới. Không cộng số kiểm tra cũ với lượt mới thành một suite giả.
@@ -245,6 +261,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['prepare', 'seal', 'verify'])
     parser.add_argument('--candidate')
+    parser.add_argument('--runtime', help='Directory with freshly built web/EXE and a matching runtime-build.json receipt')
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
     if args.action == 'prepare':

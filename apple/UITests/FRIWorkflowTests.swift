@@ -202,6 +202,27 @@ final class FRIWorkflowTests: XCTestCase {
         app.buttons["Expand sidebar"].click()
         XCTAssertTrue(app.buttons["fri.navigation.week"].waitForExistence(timeout: 5))
         verifySearch("expanded-again")
+
+        // Keep the content scroller separate from the footer in a short window.
+        // This remains a native acceptance gate until Xcode executes it.
+        let shortCorner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1))
+            .withOffset(CGVector(dx: -2, dy: -2))
+        shortCorner.press(forDuration: 0.2, thenDragTo: shortCorner.withOffset(
+            CGVector(dx: 1050 - window.frame.width, dy: 600 - window.frame.height)))
+        XCTAssertLessThanOrEqual(window.frame.height, 640, "The short-window case must actually resize")
+        for name in ["short-expanded", "short-compact"] {
+            if name == "short-compact" { app.buttons["Collapse sidebar"].click() }
+            verifySearch(name)
+            let scroll = app.descendants(matching: .any).matching(identifier: "fri.sidebar.content").firstMatch
+            let footer = app.descendants(matching: .any).matching(identifier: "fri.sidebar.footer").firstMatch
+            XCTAssertTrue(scroll.exists && footer.exists)
+            XCTAssertLessThanOrEqual(scroll.frame.maxY, footer.frame.minY + 1,
+                                     "Source content must not cover the footer")
+            XCTAssertTrue(window.frame.insetBy(dx: -1, dy: -1).contains(footer.frame))
+            for identifier in ["fri.sidebar.settings", "fri.sidebar.services", "fri.sidebar.guide"] {
+                XCTAssertTrue(app.buttons[identifier].isHittable, "\(name): \(identifier) must remain reachable")
+            }
+        }
     }
 
     func testOpaqueWorkspaceOptInPersistsAndRestoreLookResetsIt() {

@@ -361,6 +361,7 @@ details>summary{list-style:none;display:flex;align-items:center;justify-content:
 .spotify-brand{display:block;width:90px;height:auto;margin-block:8px;fill:#000}[data-theme=dark] .spotify-brand{filter:invert(1)}
 
 /* A separate navigation plane, shared across all 13 palettes and both modes. */
+.app-window{min-height:0}
 .sidebar,.native-app .sidebar{background:var(--sidebar-bg);border-right:1px solid var(--sidebar-line);--muted:var(--sidebar-muted)}
 .sidebar .sidebar-tint,.solid-glass .sidebar .sidebar-tint{background:var(--sidebar-bg);opacity:1;z-index:0}
 .sidebar #shader{inset:0 0 auto;height:90px;background:var(--sidebar-bg);opacity:.24;z-index:1;mask-image:linear-gradient(#000,transparent);-webkit-mask-image:linear-gradient(#000,transparent)}
@@ -382,7 +383,7 @@ details>summary{list-style:none;display:flex;align-items:center;justify-content:
 .sidebar .nav-item.active .icon{color:var(--accent);stroke-width:2}
 .sidebar .nav-item:hover:not(.active){background:var(--sidebar-hover)}
 .sidebar .count{background:var(--tint);color:var(--accent);padding:0 5px;min-width:22px;font-size:11px}
-.sidebar .source-title{padding:0}.sidebar .sources{flex:1;min-height:118px;overflow:visible}
+.sidebar .source-title{padding:0}.sidebar .sources{flex:1 0 auto;min-height:118px;overflow:visible}
 .sidebar .source-add{color:var(--ink)}.sidebar #source-list{max-height:24vh}.sidebar .source-empty{padding:6px 12px;font-size:11px;line-height:1.6}
 .sidebar .source-item{border-radius:10px;margin:4px 0;padding:10px 12px;border:1px solid var(--sidebar-line)}
 .sidebar-bottom{margin-top:auto;padding-top:10px;border-top:1px solid var(--sidebar-line)}
@@ -416,6 +417,10 @@ select{appearance:none;padding-right:34px!important;background-image:url("data:i
 .setting-row input[type=checkbox]::after{width:20px;height:20px;top:3px;left:3px;background:var(--muted)}
 .setting-row input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
 .setting-row input[type=checkbox]:checked::after{background:var(--on-accent,#fff);transform:translateX(16px)}
+.upload-label{position:relative;overflow:hidden}
+.upload-label input[type=file]{inset:0;min-height:0;margin:0;cursor:pointer}
+.upload-label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:400px){.form-row{grid-template-columns:1fr}}
 </style></head>
 <body>
 <div class="desktop" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="1000" fill="#eeeeee"/><path d="M0 820C330 500 200 100 700 0H1600V1000H0" fill="#bbbbbb"/><path d="M600 1000C230 630 600 130 1170 0H1600V1000" fill="#444444"/><path d="M800 1000C510 660 940 100 1600 190V1000" fill="#888888"/><path d="M1100 1000C760 590 1400 410 1600 500V1000" fill="#171717"/><path d="M1260 1000C1070 760 1430 590 1600 660V1000" fill="#bbbbbb"/></svg></div>

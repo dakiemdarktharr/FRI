@@ -399,31 +399,53 @@
     },
     {
       "id": "native-jsonld-lifecycle",
-      "platforms": ["macOS", "iOS"],
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
       "status": "pending-native-verification",
       "steps": "Import a scoped JSON-LD event, reimport it, reschedule/rename it, cancel it without start/end dates, relaunch, re-read the old source and Undo. Include a page with stale visible prose matching a structured cancellation.",
       "expected": "One identity, preview before update/cancel, evidence and history retained, no cancellation omission or duplicate from stale prose, no resurrection by an older processed source, safe Undo."
     },
     {
       "id": "native-eventkit-occurrence-identity",
-      "platforms": ["macOS", "iOS"],
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
       "status": "pending-native-verification",
       "steps": "Using a synthetic EventKit calendar, move a singleton and detach/move one recurring occurrence. Re-read and cancel one occurrence where supplied by the provider. Test equal external IDs in distinct calendars and a full sync changing the local ID.",
       "expected": "Stable scoped identity independent of current start, distinct siblings/calendars, explicit cancellation only, no duplicate or needless update when only the local lookup ID changes. Missing items in the seven-day/500-event query do not imply cancellation."
     },
     {
       "id": "native-source-revision-confirmation",
-      "platforms": ["macOS", "iOS"],
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
       "status": "pending-native-verification",
       "steps": "Read conflicting JSON-LD without dateModified or an equal-version native update. Try Apply without confirming the source version, confirm it, apply, export/restore, and Undo. Also attempt a stale preview and a genuinely older dated source.",
       "expected": "No import timestamp is fabricated; explicit confirmation is required and recorded for the exact reviewed change. Retry works after rejection. Stale state, older sources, unconfirmed manual overwrite and overlaps remain protected."
     },
     {
       "id": "native-legacy-source-linking",
-      "platforms": ["macOS", "iOS"],
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
       "status": "pending-native-verification",
       "steps": "Load synthetic pre-follow-up JSON-LD/EventKit records and re-read a moved source. Use the offered exact-target picker, preview the linked update and apply it. Repeat when an EventKit local-only identity acquires a server UID.",
       "expected": "The existing appointment is preserved until an explicit link/review. No automatic duplicate; Apply preserves its task ID and adds the source metadata needed for subsequent lifecycle handling."
+    },
+    {
+      "id": "A44",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "On 0.11.0 build 13 use long source/task names, expanded/compact sidebar at 1050x600, narrow window and large text; open source preview, activity, editor and Settings. Run focused Mac Sidebar XCTest plus iPhone/iPad UI cases.",
+      "expected": "Content can scroll without covering footer or primary controls; Search, Close, Apply and Undo remain reachable. Record actual screenshots and native results; browser geometry does not constitute SwiftUI evidence."
     }
   ]
 }

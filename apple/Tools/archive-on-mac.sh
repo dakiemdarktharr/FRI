@@ -21,7 +21,14 @@ esac
 cd "$root"
 out="$root/apple/artifacts/archive-$scheme-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 mkdir -p "$out"
-git rev-parse HEAD > "$out/commit.txt"
+if [[ -e .git ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git rev-parse HEAD > "$out/commit.txt"
+elif [[ -f CONTEST-SOURCE.json ]]; then
+  node -e 'const p=require("./CONTEST-SOURCE.json");if(!/^[a-f0-9]{40}$/.test(p.sourceCommit))throw Error("Invalid source ZIP provenance");console.log(p.sourceCommit)' > "$out/commit.txt"
+else
+  echo 'Use the Git checkout or delivered source ZIP with CONTEST-SOURCE.json.' >&2
+  exit 1
+fi
 xcodebuild archive -project apple/FRI.xcodeproj -scheme "$scheme" -configuration Release -destination "$destination" -archivePath "$out/$scheme.xcarchive" 2>&1 | tee "$out/archive.log"
 xcodebuild -exportArchive -archivePath "$out/$scheme.xcarchive" -exportOptionsPlist "$options" -exportPath "$out/export" 2>&1 | tee "$out/export.log"
 echo "Exported locally: $out/export. Run signature, runtime and distribution checks before publishing."

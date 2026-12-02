@@ -1,10 +1,10 @@
 # Rebuild Fri trên macOS và iOS
 
-Đây là điểm bắt đầu cho Codex trên Mac. Bản native đang theo mốc mới nhất **0.10.4 build 12**, universal Apple Silicon/Intel. Kết quả build và kiểm chứng của mốc này nằm trong [verification macOS/iOS 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md). Bộ handoff 0.8.2 ban đầu dùng commit `d31f0077745b85941b4fdd4e1bc3009de1e6a82b`; đó là mốc lịch sử, không phải lý do quay lại native 0.7.
+Đây là điểm bắt đầu cho Codex trên Mac. **Source bàn giao hiện nhắm 0.11.0 build 13; chưa được rebuild native trên máy Windows.** Đọc [các thay đổi từ lần rebuild Mac gần nhất và bộ kiểm tra 0.11.0](docs/apple/19-0110-REBUILD.md) trước các hướng dẫn cũ. Bản native có receipt gần nhất là **0.10.4 build 12**, universal Apple Silicon/Intel; kết quả và lỗi còn lại nằm trong [verification build 12](docs/apple/verification/mac-0.10.4-build12.md). Bộ handoff 0.8.2 ban đầu là lịch sử, không phải source cần rebuild.
 
 **Cập nhật thiết kế 29/11/2026:** đọc [Apple-guided redesign](docs/apple-design-redesign.md) và [ảnh đối chiếu mới](docs/apple/reference-design/README.md) trước khi chỉnh giao diện. Đây là mốc lịch sử cho thiết kế ban đầu; tiếp tục giữ mọi tính năng native đang có và dùng các hợp đồng mới bên dưới.
 
-**Bản tham chiếu mới nhất trên GitHub: Windows 0.10.4; Android dừng ở 0.5.0 theo yêu cầu người dùng.** Đọc [Source automation + navigation](docs/apple/14-SOURCE-AUTOMATION-REBUILD.md) trước tiên. Đọc [Aqua + Spotify rebuild](docs/apple/13-AQUA-SPOTIFY-REBUILD.md) trước các runbook cũ. Bộ 104 ảnh palette đã được người dùng duyệt. Native 0.10.4 build 12 giữ các tính năng Apple và port theo các hợp đồng 0.10.0–0.10.4. Không đổi link tải hoặc gọi bản ad-hoc là bản phát hành.
+**Tham chiếu hiện tại là source 0.11.0 trong bộ bàn giao; chưa push hoặc phát hành lên GitHub. Android dừng ở 0.5.0.** Dùng commit trong `CONTEST-SOURCE.json` của source ZIP hoặc HEAD của branch bàn giao, không tự thay bằng `origin/main`. Các hợp đồng 0.10.0–0.10.4 và bộ 104 ảnh palette đã duyệt vẫn được giữ. Không đổi link tải hoặc gọi bản ad-hoc là bản phát hành.
 
 **Âm thanh 0.10.1:** đọc [Sound feedback](docs/apple/15-SOUND-FEEDBACK-REBUILD.md). Giữ lựa chọn tắt âm thanh giữa mọi cửa sổ; kiểm chứng Silent/lock/Spotify trên iPhone và Mac thật trước khi phát hành.
 
@@ -16,11 +16,11 @@
 
 ## Prompt để giao cho Codex trên Mac
 
-> Đọc AGENTS.md áp dụng cho workspace, CODEX-APPLE-REBUILD.md và các tài liệu mới nhất được liên kết. Kiểm tra branch, git status và commit GitHub mới nhất; giữ mọi thay đổi đang có. Phát triển native `apple/FRI.xcodeproj`, không thay bằng WebView. Đối chiếu Windows 0.10.4, đặc biệt docs/apple/14–18; giữ tính năng native Apple, nhất là Thư ký lịch. Dùng palette Aqua và 12 palette còn lại, Be Vietnam Pro, main space opaque, sidebar riêng theo palette, và widget có viền ngoài trong suốt. Chỉ bật kính khi người dùng chủ động chọn. Kiểm tra đủ Mac/iOS Simulator và widget; báo PASS/FAIL/SKIPPED, không biến build-only hoặc Simulator thành xác nhận thiết bị thật. Nếu có lỗi UI/signing, ghi đúng trạng thái và tiếp tục các bước build/gói an toàn. Khi người dùng yêu cầu, commit với tác giả `ank-less` và push. Chỉ thay link tải Mac sau khi Developer ID, notarization, mở app và nâng cấp đã kiểm chứng. Không đổi bundle ID/App Group/Keychain, không xóa dữ liệu người dùng.
+> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md và docs/apple/19-0110-REBUILD.md. Giữ thay đổi đang có; dùng đúng source 0.11.0 của bộ bàn giao. Rebuild native `apple/FRI.xcodeproj` thành 0.11.0 build 13, không thay bằng WebView hoặc lấy lại source build 12. Xác minh typed intent, ICS/JSON-LD/EventKit lifecycle, review/Undo, backup checksum và Sidebar Search/clipping, cùng các tính năng Apple đang có, nhất là Thư ký lịch. Giữ palette, font, opaque workspace, sidebar và widget đã duyệt. Chạy các lệnh/test trong tài liệu 19, kiểm tra Mac/iPhone/iPad và ghi PASS/FAIL/SKIPPED cùng screenshot/xcresult/hash; Windows portable checks không phải native PASS. Không sửa video/slide, không đổi bundle ID/App Group/Keychain hoặc xóa dữ liệu. Không push, thay link tải, notarize hay phát hành nếu chưa được phép.
 
 ## Đọc theo thứ tự
 
-0. [Source automation / sidebar / OCR 0.10.0](docs/apple/14-SOURCE-AUTOMATION-REBUILD.md): tự thêm lịch hợp lệ, hỏi riêng mục thiếu/xung đột, giữ phiên đăng nhập.
+0. [0.11.0 từ baseline build 12](docs/apple/19-0110-REBUILD.md): source/tính năng hiện hành, thứ tự test và các gate native còn thiếu. Sau đó đọc [Source automation / sidebar / OCR 0.10.0](docs/apple/14-SOURCE-AUTOMATION-REBUILD.md) như hợp đồng nền.
 1. [Kế hoạch port 0.8.2 theo từng file](docs/apple/10-082-REBUILD-PLAN.md): trạng thái thực tế, thay đổi bắt buộc, phần phải giữ.
 2. [Build, test, installer và iOS archive](docs/apple/11-082-BUILD-RUNBOOK.md): lệnh chạy được, signing và cách ghi kết quả.
 3. [Hành vi keyboard/time picker](docs/keyboard-and-time-082.md) và [thiết kế/onboarding](docs/apple/09-FIRST-PLAN-REBUILD.md).
@@ -33,11 +33,14 @@ Các tài liệu 0.5/0.7 và verification cũ là lịch sử. Khi mâu thuẫn 
 ## Bắt đầu trên Mac
 
 ```sh
-git fetch origin
-git status --short
-git log -1 --oneline --decorate
-# Giữ công việc local; so sánh với origin/main trước khi cập nhật branch.
-git diff --stat origin/main...HEAD
+# Với checkout Git, xem HEAD và giữ công việc local.
+# Với source ZIP, đọc provenance, không dùng Git từ thư mục cha.
+if [ -e .git ]; then
+  git status --short
+  git log -1 --oneline --decorate
+else
+  cat CONTEST-SOURCE.json
+fi
 node apple/Tools/rebuild-handoff.cjs check
 bash apple/Tools/rebuild-on-mac.sh doctor
 node apple/Tools/rebuild-handoff.cjs receipt

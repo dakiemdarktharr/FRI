@@ -1,7 +1,12 @@
 {
   "schema": 1,
-  "referenceCommit": "ffff3d2fc3a0d0e3c35f9b9d4ee6e81afb4e0c1a",
-  "designRevision": "2026-12-01",
+  "referenceCommit": "5c9297fc1a0b6aa45807ed42aa07df33a06a708b",
+  "designRevision": "2026-12-02",
+  "nativeTarget": {
+    "version": "0.11.0",
+    "build": 13,
+    "status": "pending-native-rebuild"
+  },
   "windows": "0.11.0",
   "android": "0.5.0 (new development paused by user)",
   "nativeBaseline": "0.10.4 build 12; source automation 0.10.0, sound feedback 0.10.1, opaque workspace 0.10.2, sidebar 0.10.3 and widget composition 0.10.4; Release builds and iOS Simulator PASS, Mac UI suite has recorded failures; Developer ID, notarization and physical-device gates pending",
@@ -10,7 +15,12 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "0aaf9e4485dc3fd8f91f352131759e1de257eeb11e23106dc3cebe2180c70c65"
+      "sha256": "24eb13fbc92e0f2cbc6e9f92bf750452feebbb3c05feb1e7746c77ac07abec0a"
+    },
+    {
+      "path": "apple/FRI.xcodeproj/project.pbxproj",
+      "mode": "utf8-lf",
+      "sha256": "7e9645794445be3f9c756d2006668c9024b6ee044449fcebfb3c903655fc5424"
     },
     {
       "path": "apple/FRI/FRIApp.swift",
@@ -25,7 +35,7 @@
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
       "mode": "utf8-lf",
-      "sha256": "c6dc41c7a88c4556062362aa8b73f30748ac4d3ecba365aa69ab8c7ce6744199"
+      "sha256": "64cfc501774fa39e674802d3c6125bb3e45b4ea6f2017a80d8a5dfe7decbf7b3"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -225,7 +235,7 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "0c3e469ba5f39802c75e1de1ca6af74b446fcb34f76d2e28a4f5c1c6fcd457ca"
+      "sha256": "b99350925b23355c263e7e543dbb477b229d8672c9ee3da95686fba365e42632"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -334,7 +344,7 @@
     {
       "path": "apple/Tools/archive-on-mac.sh",
       "mode": "utf8-lf",
-      "sha256": "a42bf0f55cfaf0c4e226d67d3daeb2db0fd4b77feee04e6bf56c21be13bb2aaa"
+      "sha256": "146b0f6d22d7dad3590c43225fb672297efd00f1e6a9637495262147f7981d3a"
     },
     {
       "path": "apple/Tools/handoff-digest.cjs",
@@ -354,12 +364,12 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "7fad92b78cf0c03ad8083e11cfdaa9eb0978b5b5b1f5c4f305b1f1bf39f6374b"
+      "sha256": "7635121c46acc5105f00b212b463e12c7f9af373a5412135cd676b29a2d750b5"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
       "mode": "utf8-lf",
-      "sha256": "9f7afd338ad347f0f0a15f67df6d1a7b930a9e0d70e84da3bd33819a9d4e657a"
+      "sha256": "90fc198eaf332439f35f6cf9a9ed00d5b4f517a818501071daebf02b4dfcc5f6"
     },
     {
       "path": "apple/Tools/verify-native-sources.cjs",
@@ -374,7 +384,12 @@
     {
       "path": "apple/UITests/FRIWorkflowTests.swift",
       "mode": "utf8-lf",
-      "sha256": "eb274e26aecee6c50132c4c7f55c8b832dba79e910f3d5c96bc429ce791d7152"
+      "sha256": "95a791f90b568af0bab2b5f1b6d0b230491b600ad3b612a4f00d29931973f14a"
+    },
+    {
+      "path": "apple/project.yml",
+      "mode": "utf8-lf",
+      "sha256": "061d9b6089ebaa2066f46ff0d34267998dd494fad27acdd3516a3343ce98b53e"
     },
     {
       "path": "brand/README.md",
@@ -605,6 +620,11 @@
       "path": "docs/apple/18-WIDGET-COMPOSITION-REBUILD.md",
       "mode": "utf8-lf",
       "sha256": "37cd750532080c5081804e79bf0f63dd2bf0727baaff456c04cc4d8556df2ed2"
+    },
+    {
+      "path": "docs/apple/19-0110-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "a5e7379f3fb578070a29ec2be4ca88236ec66dd65a0cb43b19d7b4667b11ea97"
     },
     {
       "path": "docs/apple/reference-010/README.md",
@@ -879,7 +899,7 @@
     {
       "path": "preview/navigation.css",
       "mode": "utf8-lf",
-      "sha256": "6eecd3fe84ed91d2a5443caae3f618eb83af702567f6e54be0354d5e4f21db31"
+      "sha256": "80e87a4ce5def1fff0e32ea835187c5e8f884b34a4146defb89862b9aa3e0755"
     },
     {
       "path": "preview/navigation.test.cjs",
@@ -1280,6 +1300,11 @@
       "path": "website/design.css",
       "mode": "utf8-lf",
       "sha256": "da35db3abf9db34fd0dc584359df5b599f3ad9dd3758c1288e5ff9cdcfbbf544"
+    },
+    {
+      "path": "website/verify-layout.cjs",
+      "mode": "utf8-lf",
+      "sha256": "b2eeaadfccf98b2a1947ea8fcb1cb38498aba563fc4dafbaaf384d8732202f65"
     },
     {
       "path": "website/verify-native-source-review.cjs",

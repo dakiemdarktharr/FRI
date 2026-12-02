@@ -531,6 +531,8 @@ struct FRIWorkspaceView: View {
         }
         .background(palette.sidebar)
         .overlay(alignment: .top) { Rectangle().fill(palette.sidebarLine).frame(height: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("fri.sidebar.footer")
     }
 
     private func sidebarFooterButton(_ title: String, icon: String, identifier: String,

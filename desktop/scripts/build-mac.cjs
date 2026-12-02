@@ -32,6 +32,7 @@ async function main() {
     throw new Error('Install a Developer ID Application certificate with its private key, or configure CSC_LINK in CI');
   }
   require('../prepare.cjs');
+  require('./prepare-build-dependencies.cjs')();
   const {build, Platform, Arch} = require('electron-builder');
   const files = await build({projectDir, publish:'never',
     targets:Platform.MAC.createTarget(['dmg','zip'], ...architectures.map(arch => Arch[arch])),

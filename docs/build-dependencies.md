@@ -1,0 +1,11 @@
+# Desktop build dependencies
+
+Build with Node.js 24 and the complete desktop lockfile. The 02/12/2026 audit reported two affected development packages: minimatch 11.0.1 and tar 7.5.23. The candidate pins minimatch 11.0.10 and tar 8.0.5. These packages belong to electron-builder and node-gyp; they are not app runtime dependencies. An audit result describes that registry snapshot, not a full security review.
+
+The tar override also needs an API adaptation. node-gyp 12.4.0 passes `tar.extract()` to a Node stream pipeline; tar 8 expects the input as an option. `desktop/scripts/prepare-build-dependencies.cjs` adapts that one call to consume the pipeline's async input. It keeps the existing header filter, content checksum and rollback. The script checks the exact upstream SHA-256 and pinned versions before writing, is idempotent, and refuses dependencies linked into another checkout. Updating node-gyp or tar requires reviewing this patch again.
+
+`npm ci --prefix desktop` runs preparation through postinstall. The Windows and macOS packaging entry points also run it. If lifecycle scripts were deliberately disabled, run `npm run prepare:build --prefix desktop` before building. Electron 45's executable is installed explicitly with `node desktop/node_modules/electron/install.js` before local desktop tests or `npm start`.
+
+`node --test desktop/scripts/build-dependency.test.cjs` runs the real node-gyp header-install command against a loopback server containing synthetic headers. It verifies successful extraction, filtering, and rejection/rollback on a wrong checksum. The before-patch failure and passing run are retained in the candidate evidence. This test does not compile C++ or execute an Apple build. Full Windows tests, installer packaging and installed acceptance have separate receipts.
+
+Upstream references: [minimatch wildcard complexity advisory](https://github.com/isaacs/minimatch/security/advisories/GHSA-cf2h-pxjq-68xw), [tar path bookkeeping advisory](https://github.com/isaacs/node-tar/security/advisories/GHSA-7c32-79xj-j3jp), and [tar 8 migration](https://github.com/isaacs/node-tar#migration-from-version-7). The npm audit snapshot classifies the affected packages as high severity; these linked upstream advisories display moderate severity. The raw audit is preserved rather than silently replacing one classification with another.

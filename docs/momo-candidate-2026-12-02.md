@@ -1,6 +1,6 @@
 # FRI 0.11.0 — candidate MoMo, cách chạy và nghiệm thu
 
-Bản này dành cho sinh viên Việt Nam quản lý lịch học, việc nhóm và deadline. Candidate được phát triển riêng tại `codex/momo-trust-20261202`, từ baseline `880660a01173df44c346d6562c68e22ed83d8915`. Các URL công khai và release 0.10.4 có trước nhiệm vụ được bảo vệ; chưa có quyền deploy hoặc nộp bài. [Ledger bằng chứng](../output/momo-implementation-2026-12-02/README.md) là nguồn trạng thái, không suy luận PASS từ nội dung tài liệu này.
+Bản này dành cho sinh viên Việt Nam quản lý lịch học, việc nhóm và deadline. Candidate thay thế được chuẩn bị riêng tại `codex/momo-candidate2-20261202`, kế thừa bản sửa `43d1bfe` từ baseline `880660a01173df44c346d6562c68e22ed83d8915`. Candidate cũ `39c74a3` và sáu artifact của nó được giữ nguyên. Bản mới cho phép thử lại Apply sau một thao tác bị từ chối, đồng thời vẫn chặn thao tác nguồn khi bản sửa lịch chưa lưu được; bổ sung đối chiếu revision từ nguồn Apple. Các URL công khai và release 0.10.4 có trước nhiệm vụ được bảo vệ; chưa có quyền deploy hoặc nộp bài. [Ledger bằng chứng](../output/momo-implementation-2026-12-02/README.md) là nguồn trạng thái, không suy luận PASS từ nội dung tài liệu này.
 
 ## Chạy lại trên máy mới
 
@@ -11,6 +11,7 @@ npm ci --prefix preview
 npm ci --prefix website
 npm ci --prefix tests
 npm ci --prefix desktop
+node desktop/node_modules/electron/install.js
 node preview/build.mjs
 node website/build.mjs
 node scripts/serve-candidate.cjs
@@ -39,10 +40,12 @@ npm test --prefix tests
 node website/verify-product.cjs
 node website/verify-source-lifecycle.cjs
 node website/verify-recovery.cjs
+node website/verify-native-source-review.cjs
 $env:FRI_BROWSER='webkit'
 node website/verify-product.cjs
 node website/verify-source-lifecycle.cjs
 node website/verify-recovery.cjs
+node website/verify-native-source-review.cjs
 Remove-Item Env:FRI_BROWSER
 node website/verify-ai-quality.cjs --split=development
 node --test scripts/check-contest-freeze.test.cjs

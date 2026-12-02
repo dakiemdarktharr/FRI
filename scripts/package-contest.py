@@ -33,16 +33,17 @@ with zipfile.ZipFile(source,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=7
         if name.startswith(('artifacts/','output/')): continue # Historical built binaries are not required source.
         add(z,name,git('cat-file','blob',oid.decode()),int(mode,8))
     # Reproduction tools/receipts are deliberate additions, not hidden working-tree code changes.
-    for p in sorted(OUT.rglob('*')):
-        if not p.is_file(): continue
-        relative=p.relative_to(OUT)
-        if relative.parts[0] in ['contest','ocr-best-probe-models','documents']: continue
-        # The document builder reads the official-rules metadata receipt. Keep
-        # that input, but not copies of the external site's HTML/PDF/assets.
-        if relative.parts[0]=='official' and p.suffix.lower() not in ['.json','.md']: continue
-        if p.suffix.lower() not in ['.json','.md','.cjs','.ps1','.log','.tap','.txt','.csv','.png','.ics']: continue
-        if p.stat().st_size>8_000_000: continue
-        add(z,'output/momo-implementation-2026-12-02/'+relative.as_posix(),p.read_bytes(),origin='evidence')
+    for evidence_root in [OUT,ROOT/'output/apple-source-followup-2026-12-02']:
+        if not evidence_root.is_dir(): continue
+        for p in sorted(evidence_root.rglob('*')):
+            if not p.is_file(): continue
+            relative=p.relative_to(evidence_root)
+            if relative.parts[0] in ['contest','ocr-best-probe-models','documents']: continue
+            # Preserve selected metadata, not copies of the external rules site.
+            if 'official' in relative.parts and p.suffix.lower() not in ['.json','.md']: continue
+            if p.suffix.lower() not in ['.json','.md','.cjs','.ps1','.log','.tap','.txt','.csv','.png','.ics']: continue
+            if p.stat().st_size>8_000_000: continue
+            add(z,p.relative_to(ROOT).as_posix(),p.read_bytes(),origin='evidence')
     add(z,'CONTEST-SOURCE.json',json.dumps({'sourceCommit':commit,'candidateVersion':'0.11.0','exclusions':['historical artifacts/ binaries','node_modules','dist','private/ignored files','downloaded experimental models'],'evidenceNote':'Additional output receipts retain their original timestamps, source hashes and mock/live scope. Public deployment is pending authorization.'},ensure_ascii=False,indent=2).encode(),origin='manifest')
 if violations:
     (PACKAGE/'source-audit-failures.json').write_text(json.dumps(violations,indent=2),encoding='utf-8')

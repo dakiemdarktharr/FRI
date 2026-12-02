@@ -1,1 +1,3 @@
 FRI-liquid-glass.html linguist-generated=true whitespace=-trailing-space,-space-before-tab
+# Frozen benchmark bytes must survive Windows checkouts without changing labels.
+tests/fixtures/momo-ai/corpus.json text eol=lf

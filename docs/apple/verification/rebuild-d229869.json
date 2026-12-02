@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "receiptCommit": "d229869ae6752a86146b89b6d608b3cfc15f157c",
+  "nativeSourceCommit": "880660a01173df44c346d6562c68e22ed83d8915",
+  "receiptPath": "docs/apple/verification/mac-0.10.4-build12.md",
+  "receiptURL": "https://github.com/dakiemdarktharr/FRI/blob/d229869ae6752a86146b89b6d608b3cfc15f157c/docs/apple/verification/mac-0.10.4-build12.md",
+  "nativeVersion": "0.10.4",
+  "nativeBuild": 12,
+  "handoffSourceTarget": "0.11.0 build 13",
+  "matchesHandoffSourceTarget": false,
+  "artifact": {
+    "file": "FRI-0.10.4-build12-mac-development.dmg",
+    "bytes": 6778745,
+    "sha256": "a960cba80dfd32e25932d2cf40d6456da9ae0b3e49eba1a377b76748179734af",
+    "reportedPath": "apple/artifacts/package-082.BcENRZhu/FRI-0.10.4-build12-mac-development.dmg",
+    "inGitCommit": false,
+    "signing": "ad-hoc; not notarized",
+    "architectures": ["arm64", "x86_64"]
+  },
+  "reportedChecks": {
+    "FRICoreAndDesign": {"pass": 64},
+    "nativeSourceImport": {"pass": 4},
+    "iOSSimulator": {"pass": 16, "skipped": 10, "fail": 0},
+    "macSidebar": "Automation initialization timed out in the latest run; the earlier Search assertion failed.",
+    "fullMacUI": "Not completed"
+  },
+  "reviewScope": "Metadata transcribed from the committed Mac receipt. No Mac native execution or DMG verification was performed on Windows. The actual DMG bytes are required before inclusion."
+}

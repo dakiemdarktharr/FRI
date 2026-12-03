@@ -5,9 +5,9 @@
  host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none';
  const style=document.createElement('style');style.textContent=`:host{color-scheme:light dark}.label{position:fixed;display:flex;align-items:center;background:light-dark(#fff,#1e292e);color:light-dark(#1c3d43,#e5f6f4);border:1px solid light-dark(#b6c9ca,#60767a);border-radius:9px;box-shadow:0 2px 8px #193e4220;pointer-events:auto;font:13px/1.5 system-ui,sans-serif}.label button{border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;min-height:36px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:7px}.label button:focus-visible{outline:3px solid #4386af;outline-offset:2px}.orb{width:18px;height:18px;border-radius:50%;background:linear-gradient(165deg,#173c43 0 42%,#9ac9c9 43% 63%,#e4f5f2 64%)}.line{position:fixed;height:2px;background:light-dark(#357e85,#9cdddc);border-radius:2px;pointer-events:none}@media(pointer:coarse){.label button{min-height:44px}}@media(forced-colors:active){.label{border-color:ButtonText}.line{background:LinkText}}`;
  const layer=document.createElement('div');shadow.append(style,layer);document.documentElement.append(host);
- let timer,item,record,composing=false;const dismissed=new Set();
+ let timer,item,record,shownGeometry='',composing=false;const dismissed=new Set();
  const forbidden=el=>!!el?.closest('input[type=password],input[type=email],input[type=tel],[autocomplete*=password],[autocomplete=one-time-code],[autocomplete^=cc-],[data-fri-private],[aria-label*=password i],[aria-label*="mật khẩu" i],[aria-label*=otp i],[aria-label*="verification code" i]');
- function clear(){layer.replaceChildren();item=null}
+ function clear(){layer.replaceChildren();item=null;shownGeometry=''}
  function editor(el){
   if(!(el instanceof Element)||forbidden(el))return null;
   if(el.matches('textarea,input:not([type]),input[type=text],input[type=search]'))return el.readOnly||el.disabled?null:el;
@@ -83,7 +83,9 @@
  }
  function show(proposal,rects){
   const key=Core.key(proposal);if(dismissed.has(key)){clear();return}
-  clear();item=proposal;const label=document.createElement('div');label.className='label';label.setAttribute('role','group');label.setAttribute('aria-label','Day');
+  const geometry=JSON.stringify([innerWidth,innerHeight,...rects.map(r=>[r.x,r.y,r.width,r.height])]);
+  if(item&&Core.key(item)===key&&shownGeometry===geometry)return;
+  clear();item=proposal;shownGeometry=geometry;const label=document.createElement('div');label.className='label';label.setAttribute('role','group');label.setAttribute('aria-label','Day');
   const add=document.createElement('button'),orb=document.createElement('span');orb.className='orb';orb.setAttribute('aria-hidden','true');add.append(orb,document.createTextNode(proposal.language==='en'?'Add to Fri':'Thêm vào Fri'));
   const dismiss=()=>{dismissed.add(key);if(dismissed.size>128)dismissed.delete(dismissed.values().next().value);clear()};
   label.onmousedown=event=>event.preventDefault();
@@ -113,7 +115,10 @@
  for(const [name,fn]of events)document.addEventListener(name,fn,true);
  window.addEventListener('resize',move);window.addEventListener('blur',blur);
  const stopMessage=message=>{if(message?.type==='fri-stop')window.__friInlineExtension?.()};chrome.runtime.onMessage.addListener(stopMessage);
- window.__friInlineExtension=()=>{clearTimeout(timer);host.remove();record=null;for(const [name,fn]of events)document.removeEventListener(name,fn,true);window.removeEventListener('resize',move);window.removeEventListener('blur',blur);chrome.runtime.onMessage.removeListener(stopMessage);delete window.__friInlineExtension;chrome.runtime.sendMessage({type:'fri-status',enabled:false})};
+ // Layout shifts (for example an image loading above a chat editor) may not emit
+ // scroll/resize/input. Recheck only while a suggestion exists, and expire it.
+ const follow=setInterval(()=>{if(item)inspect()},400);
+ window.__friInlineExtension=()=>{clearTimeout(timer);clearInterval(follow);host.remove();record=null;for(const [name,fn]of events)document.removeEventListener(name,fn,true);window.removeEventListener('resize',move);window.removeEventListener('blur',blur);chrome.runtime.onMessage.removeListener(stopMessage);delete window.__friInlineExtension;chrome.runtime.sendMessage({type:'fri-status',enabled:false})};
  const active=editor(document.activeElement);if(active)baseline(active);
  chrome.runtime.sendMessage({type:'fri-status',enabled:true});
 })();

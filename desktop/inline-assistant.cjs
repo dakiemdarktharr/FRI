@@ -45,7 +45,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   start();
   const win=make('settings',{width:520,height:620,minWidth:380,minHeight:460});if(win.webContents.getURL()){win.show();win.focus();notify()}
  }
- function start(){if(!tray){tray=new Tray(path.join(__dirname,'resources/icon.png'));tray.on('click',()=>open());menu()}if(!timer)timer=setInterval(()=>void tick(),900)}
+ function start(){app.setAccessibilitySupportEnabled(true);if(!tray){tray=new Tray(path.join(__dirname,'resources/icon.png'));tray.on('click',()=>open());menu()}if(!timer)timer=setInterval(()=>void tick(),900)}
  function toDips(rect){return screen.screenToDipRect(null,{x:Math.round(rect[0]),y:Math.round(rect[1]),width:Math.round(rect[2]),height:Math.round(rect[3])})}
  async function show(item,physicalRects){
   if(!selected||paused||locked||!isCurrent()||alive(windows.get('editor'))||suppressed.has(Core.key(item)))return;
@@ -55,7 +55,9 @@ function createInlineAssistant({store,changed,showCalendar}){
   if(anchor.x+anchor.width<area.x||anchor.x>area.x+area.width||anchor.y+anchor.height<area.y||anchor.y>area.y+area.height)return;
   closeHint();proposal={...item,rects,sourceId:selected.id};menu();
   const bounds=Core.placement(anchor,{width:item.language==='en'?174:194,height:52},area);
-  delete bounds.side;make('chip',{...bounds,frame:false,transparent:true,hasShadow:false,resizable:false,skipTaskbar:true,alwaysOnTop:true,focusable:false});
+  // showInactive keeps typing focus on appearance. Allow activation only when
+  // the user chooses the label, so assistive technology can reach its buttons.
+  delete bounds.side;make('chip',{...bounds,frame:false,transparent:true,hasShadow:false,resizable:false,skipTaskbar:true,alwaysOnTop:true,focusable:true});
   const left=Math.min(...rects.map(r=>r.x)),top=Math.min(...rects.map(r=>r.y)),right=Math.max(...rects.map(r=>r.x+r.width)),bottom=Math.max(...rects.map(r=>r.y+r.height));
   overlay=new BrowserWindow({x:left,y:top,width:Math.max(1,right-left),height:Math.max(1,bottom-top+2),show:false,frame:false,transparent:true,focusable:false,skipTaskbar:true,alwaysOnTop:true,hasShadow:false,resizable:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
   overlay.setIgnoreMouseEvents(true);overlay.webContents.setWindowOpenHandler(()=>({action:'deny'}));
@@ -84,12 +86,16 @@ function createInlineAssistant({store,changed,showCalendar}){
   if(quitting||busy)return;
   if(!enabled||paused||locked){if(!alive(windows.get('editor')))closeHint();return}
   if(alive(windows.get('editor')))return;
+  // Explicitly focusing the suggestion (mouse or assistive technology) starts
+  // a review interaction. Do not discard its source while its button is used.
+  if(alive(windows.get('chip'))&&windows.get('chip').isFocused())return;
   busy=true;
   try{
    reader ||= require('./inline-reader.cjs').createReader();
    let generation=pollGeneration;
    const observation=await query();
    if(generation!==pollGeneration)return;
+   if(lastError){lastError='';notify()}
    if(!observation.active||observation.sensitive||blocked(observation.title||'')){selected=null;reset();support(observation.blocked||observation.sensitive?'excluded':'waiting');notify();return}
    if(selected?.hwnd!==observation.hwnd||mode==='visible'&&selected?.name!==observation.title){reset();generation=pollGeneration;selected={id:'window:'+observation.hwnd,hwnd:observation.hwnd,name:observation.title,process:observation.process};notify()}
    else if(selected.name!==observation.title){selected.name=observation.title;notify()}

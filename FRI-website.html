@@ -416,7 +416,7 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
       <h1 id="hero-title" tabindex="-1" aria-label="Fri."><span id="hero-word" aria-hidden="true">Fri.</span><span id="hero-mark" class="pole" aria-hidden="true" hidden><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>
 </span></h1>
       <div class="download-panel" id="downloads" role="group" aria-label="Download Fri" tabindex="-1">
-        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.12.0-day-preview/FRI-0.12.0-win-x64.exe">Download for Windows</a>
+        <a class="pill light" id="primary-download" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.0-day-preview/FRI-0.13.0-win-x64.exe">Download for Windows</a>
         <button class="platform-picker" id="platform-picker" aria-label="Other platforms" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
       </div>
       <a class="try-browser" href="/app/">Dùng FRI trên trình duyệt</a>
@@ -467,10 +467,10 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
     </figure>
   </section>
   <section class="product-story campaign-story" id="day-inline" aria-labelledby="day-inline-title">
-    <div class="story-copy"><h2 id="day-inline-title">A plan appears.<br>You decide.</h2><p class="day-inline-description">Day notices Vietnamese and English plans in the Windows app you are using. Enable it once, review the details, then add to Fri.</p><a class="pill dark" href="/app/#fri-capture=Meet%20design%20team%20on%2009%2F12%2F2026%20at%203%20pm">Try a sentence</a></div>
-    <figure class="scene day-inline-scene" aria-label="Design preview of the Day small label. Native desktop reads the active window; the browser extension needs permission for each website.">
-      <div class="day-inline-example"><span class="day-inline-preview">Day · Small label</span><span class="day-inline-chip"><i aria-hidden="true"></i>Add to Fri <span aria-hidden="true">×</span></span><p>Meet design team<br><u>on 09/12/2026 at 3 pm</u></p></div>
-      <figcaption>On-device recognition · Confirm before saving<br>Web: paste text or enable the browser extension</figcaption>
+    <div class="story-copy"><h2 id="day-inline-title">A plan appears.<br>You decide.</h2><p class="day-inline-description">Day notices Vietnamese and English plans as you type in supported text fields. Enable it once; it stays in the tray when you close your calendar. You confirm what gets added.</p><a class="pill dark" href="/app/#fri-capture=Meet%20design%20team%20on%2009%2F12%2F2026%20at%203%20pm">Try a sentence</a></div>
+    <figure class="scene day-inline-scene" aria-label="Design preview of the Day small label. Desktop needs supported editable fields; the browser extension needs permission for each website. Docs and Sheets canvas support is still in progress.">
+      <div class="day-inline-example"><span class="day-inline-preview">Day · Small label</span><span class="day-inline-chip"><i aria-hidden="true"></i>Add to Fri <span aria-hidden="true">×</span></span><p><u>Meet design team<br>on 09/12/2026 at 3 pm</u></p></div>
+      <figcaption>On-device recognition · Confirm before saving<br>Docs and Sheets canvas support is still in progress</figcaption>
     </figure>
   </section>
   <section class="product-story campaign-story" id="prepare" aria-labelledby="prepare-title">
@@ -533,15 +533,15 @@ body:not(.pricing-view) .topbar{background:#ffffffed;backdrop-filter:blur(16px)}
 <dialog id="info-dialog" aria-labelledby="dialog-title"><button class="dialog-close icon-button" aria-label="Close dialog">×</button><span class="pole"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>
 </span><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog>
 <template id="all-download-options">
-  <p class="download-detail">Windows 0.12.0 · Day preview. Automatic recognition is available after one-time opt-in. Real Docs/Sheets/chat verification is still pending.</p>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.12.0-day-preview/FRI-0.12.0-win-x64.exe">Windows x64 · Day preview · unsigned</a>
+  <p class="download-detail">Windows 0.13.0 · Day typing preview. Enable once for supported text fields. Docs/Sheets canvas support is still in progress.</p>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.0-day-preview/FRI-0.13.0-win-x64.exe">Windows x64 · Day preview · unsigned</a>
   <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.5.0-android-arm64.apk">Android ARM64 · previous alpha</a>
   <button class="pill dark" id="mac-download">macOS preview</button>
   <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.4/FRI-liquid-glass.html">Linux · browser preview</a>
 </template>
 <template id="mac-download-options">
-  <p class="download-detail">Native Mac preview hiện hữu là 0.10.4, chưa có Day nhãn nhỏ. Bản Day 0.12.0 và các giới hạn kiểm thử được ghi trong release preview; Mac ad-hoc chưa notarized.</p>
-  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/raw/refs/heads/main/artifacts/macos/latest/FRI-mac-arm64.dmg">Native Mac · Apple silicon and Intel</a>
+  <p class="download-detail">macOS 0.13.0 preview · Apple silicon and Intel. Day uses Accessibility for supported text fields. Ad-hoc signed, not notarized; real-device checks are listed in the release notes.</p>
+  <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.0-day-preview/FRI-0.13.0-mac-universal-local.zip">Native Mac · Apple silicon and Intel</a>
   <a class="pill dark" href="https://github.com/dakiemdarktharr/FRI/releases/download/v0.7.0/FRI-0.7.0-mac-x64.dmg">Earlier Intel desktop · 0.7.0</a>
 </template>
 <noscript><style>#intro{display:none}#site{display:block}.intro-active{overflow:auto}</style><div class="noscript-message">Enable JavaScript to watch the intro and demo. <a href="https://github.com/dakiemdarktharr/FRI/releases/tag/v0.7.0">Download Fri</a></div></noscript>

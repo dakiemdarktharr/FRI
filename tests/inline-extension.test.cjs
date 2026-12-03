@@ -35,6 +35,19 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  await new Promise(r=>setTimeout(r,800));assert.equal(await find('label'),null,'negative intent does not prompt');
  await page.locator('#sentence').fill('Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30');await waitLabel();
  await page.locator('#secret').focus();await new Promise(r=>setTimeout(r,800));assert.equal(await find('label'),null,'password focus hides label');
+ // Rich text spans several nodes and wraps. A layout shift with no input must
+ // move the underline too; a clipped editor must withdraw it.
+ await page.locator('#sentence').evaluate(el=>{el.style.width='350px';el.innerHTML='<p>Câu trước không liên quan.</p><p><b>Hẹn họp</b> kỹ thuật ngày 18/12/2026 lúc 09h30</p>';el.focus();const r=document.createRange();r.selectNodeContents(el.lastChild);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)});
+ await page.locator('#sentence').pressSequentially(' nhé',{delay:15});await waitLabel();
+ const wrapped=await page.locator('#sentence p:last-child').evaluate(el=>{const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);const r=document.createRange();r.setStart(nodes[0],0);r.setEnd(nodes.at(-1),nodes.at(-1).length);return [...r.getClientRects()].map(r=>({x:r.x,y:r.bottom-1,width:r.width}))});
+ assert.ok(new Set(wrapped.map(r=>r.y)).size>1,'fixture genuinely wraps');
+ let firstLine=await find('line'),firstBox=(await cdp.send('DOM.getBoxModel',{nodeId:firstLine.nodeId})).model.border;
+ assert.ok(Math.abs(firstBox[0]-wrapped[0].x)<2);assert.ok(Math.abs(firstBox[1]-wrapped[0].y)<2);
+ await page.locator('#history').evaluate(el=>el.style.marginBottom='60px');await new Promise(r=>setTimeout(r,700));
+ firstLine=await find('line');firstBox=(await cdp.send('DOM.getBoxModel',{nodeId:firstLine.nodeId})).model.border;
+ const moved=await page.locator('#sentence p:last-child b').boundingBox();assert.ok(firstBox[1]>wrapped[0].y+10);assert.ok(Math.abs(firstBox[0]-moved.x)<2,'layout shift follows the source');
+ await page.locator('#sentence').evaluate(el=>{el.style.height='35px';el.style.overflow='hidden'});await new Promise(r=>setTimeout(r,700));assert.equal(await find('label'),null,'clipped rich text has no stray highlight');
+ await page.locator('#sentence').evaluate(el=>{el.style.cssText='';el.textContent=''});await page.locator('#history').evaluate(el=>el.style.cssText='');
  await page.locator('#textarea').click();await page.locator('#textarea').pressSequentially('Hẹn học nhóm ngày 10/12/2026 lúc 16h',{delay:8});await waitLabel();
  assert.equal(await page.locator('#textarea').evaluate(el=>el.selectionStart===el.selectionEnd),true,'no selection is made');
  await page.screenshot({path:path.join(out,'extension-textarea.png')});
@@ -52,5 +65,5 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  // Page scripts are not trusted keyboard input and cannot seed a suggestion.
  await page.locator('#sentence').evaluate(el=>{el.textContent='Hẹn phỏng vấn ngày mai 10h';el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:el.textContent}))});
  await page.locator('#sentence').focus();await new Promise(r=>setTimeout(r,850));assert.equal(await find('label'),null);
- fs.writeFileSync(path.join(out,'extension-receipt.json'),JSON.stringify({date:new Date().toISOString(),scope:'Installed MV3 extension; localhost contenteditable/input/textarea fixtures; real Chrome IME events; site permission dialog not automated',checks:['typed-only-no-history','trusted-input','exact-range-start-and-end','Vi-En','explicit-click-handoff','negative-intent','password-focus','input','textarea','IME-wait-and-finalize','no-programmatic-input']},null,2));
+ fs.writeFileSync(path.join(out,'extension-receipt.json'),JSON.stringify({date:new Date().toISOString(),scope:'Installed MV3 extension; localhost contenteditable/input/textarea fixtures; real Chrome IME events; site permission dialog not automated',checks:['typed-only-no-history','trusted-input','exact-range-start-and-end','Vi-En','explicit-click-handoff','negative-intent','password-focus','input','textarea','rich-text-nodes-and-wrapping','layout-shift-without-input','clipped-source-withdrawal','IME-wait-and-finalize','no-programmatic-input']},null,2));
 });

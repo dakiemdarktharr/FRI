@@ -1975,7 +1975,7 @@ window.FriDomain=FriDomain;
   const result=[];let start=0;
   // A decimal/date separator is not a sentence boundary. Retain punctuation
   // outside the range so the highlight cannot spill into the following sentence.
-  const separators=/\r?\n|[;!?]+(?=\s|$)|\.(?=\s|$)/g;
+  const separators=/\r\n?|\n|[\u2028\u2029]|[;!?]+(?=\s|$)|\.(?=\s|$)/g;
   for(const match of text.matchAll(separators)){
    result.push({start,end:match.index});start=match.index+match[0].length;
   }

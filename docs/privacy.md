@@ -39,6 +39,10 @@ Meeting assistant chỉ bắt đầu sau khi người dùng chọn cửa sổ tr
 
 ## Nhắc việc, chẩn đoán và xóa dữ liệu
 
+**Day · Nhãn nhỏ 0.13** là tùy chọn riêng: bật một lần để đọc ô soạn thảo đang có con trỏ qua accessibility, không hook bàn phím hoặc đọc clipboard. Baseline và câu đang sửa chỉ giữ tạm trong bộ nhớ, không ghi nhật ký hội thoại. Ngày tương đối thiếu mốc tác giả cần xác nhận ngày cụ thể. Chế độ “Văn bản hiển thị” có thể dùng OCR local và gồm tin cũ; không tự bật để thay cho ô nhập không được hỗ trợ. Bỏ qua mật khẩu/cửa sổ riêng tư khi nền tảng nhận biết; bộ lọc không chứng minh mọi website đều được phân loại đúng. Có Pause, danh sách bỏ qua, dừng hoàn toàn và tùy chọn login item. Chỉ ghi lịch khi xác nhận.
+
+Extension cấp quyền theo website, chỉ theo dõi sự kiện nhập tại tab đang dùng. Câu được gửi sang FRI web trong URL fragment sau click; form xóa fragment khi nhận. Đây không phải URL query gửi tới máy chủ, nhưng fragment có thể hiện trong lịch sử trình duyệt. Website FRI không đọc app khác; lịch web và desktop chưa tự đồng bộ. iOS giữ Share, không có quyền đọc nền xuyên ứng dụng.
+
 Web không hứa nhắc khi tab đóng. Xuất ICS có VALARM rồi nhập vào ứng dụng lịch của người dùng là đường chuyển giao; mỗi lần xuất là snapshot, không đồng bộ hai chiều. Quyền, thời điểm và việc phát thông báo cuối cùng do ứng dụng lịch/hệ điều hành nhận quyết định, cần tự kiểm tra trên thiết bị.
 
 Windows chỉ thử nhắc khi FRI đang chạy và quyền cho phép. Ledger mã hóa tránh lặp sau relaunch/restore; ưu tiên không lặp có thể làm mất một lần nhắc nếu crash ngay sau khi ghi nhận trước lúc hệ điều hành nhận. Không có SLA cho sleep, khóa máy hoặc app đã đóng.

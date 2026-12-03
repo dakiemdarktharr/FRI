@@ -310,7 +310,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "2cee5d409980ab5d2fd9a07667b9896eba99205adc2b85bf068339db6e4a0d7a"
+      "sha256": "8ca78f18d1583e3318bb4fc14ec18e1799e692eaf1fc90c2d628649b9af1a568"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js",
@@ -530,7 +530,7 @@
     {
       "path": "desktop/inline-assistant.cjs",
       "mode": "utf8-lf",
-      "sha256": "44fc7c39a7deeb8b9b4ff4aade9ff38e0f12c3aacb69fe54a07d5a74cbb413d3"
+      "sha256": "2bcecd450c5cca04046e998d434bccc53bdc0d6e67953947fc9fa0294c1121b1"
     },
     {
       "path": "desktop/inline.css",
@@ -850,7 +850,7 @@
     {
       "path": "docs/day-typing-research.md",
       "mode": "utf8-lf",
-      "sha256": "7f7d5156c28f46baa7f3a0c32f649aaff98cc25f81b7aaa527b721502297ceeb"
+      "sha256": "49d7217110eb6eeea3844d6049d960cccce6c8598f165f10d92b9ff0e3e0e0ee"
     },
     {
       "path": "docs/inline-capture-design.md",
@@ -970,7 +970,7 @@
     {
       "path": "preview/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "2cee5d409980ab5d2fd9a07667b9896eba99205adc2b85bf068339db6e4a0d7a"
+      "sha256": "8ca78f18d1583e3318bb4fc14ec18e1799e692eaf1fc90c2d628649b9af1a568"
     },
     {
       "path": "preview/inline-web.css",

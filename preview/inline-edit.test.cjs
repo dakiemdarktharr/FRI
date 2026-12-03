@@ -17,6 +17,14 @@ test('edited sentence never borrows a date from history or unrelated suffix',()=
  assert.equal(parse(text),null);
  const p=Core.analyzeEdit(text,{caret:first.length,change:{start:5,end:8}});assert.equal(p.text,first);assert.equal(p.sourceSpan.end,first.length);
 });
+
+test('native lone CR and Unicode paragraph breaks isolate the newly edited appointment',()=>{
+ const old='Hẹn họp nhóm ngày 15/12/2026 lúc 14h30',clause='Hẹn học nhóm ngày 16/12/2026 lúc 10h30';
+ for(const newline of ['\r','\n','\r\n','\u2028','\u2029']){
+  const prefix=old+newline,text=prefix+clause,p=parse(text);assert.ok(p,JSON.stringify(newline));
+  assert.equal(p.text,clause);assert.equal(p.date,'2026-12-16');assert.equal(p.time,'10:30');assert.deepEqual(p.sourceSpan,{start:prefix.length,end:text.length});
+ }
+});
 test('negative, conditional, quoted, historical, uncertain and multiple events are withheld',()=>{
  for(const text of ['Không có lịch hẹn ngày mai 10h','Hủy hẹn họp ngày mai lúc 10h','Nếu họp ngày mai lúc 10h thì tôi sẽ đi','Ví dụ hẹn họp ngày mai 10h','"Hẹn họp ngày mai 10h"','Hôm qua đã họp lúc 10h','Có thể họp ngày mai 10h','Thời gian là gì ngày mai','Hẹn họp ngày mai 10h và call team lúc 11h'])assert.equal(parse(text),null,text);
 });

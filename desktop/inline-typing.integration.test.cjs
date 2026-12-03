@@ -22,9 +22,10 @@ test('Windows UIA: typed clause survives calendar close, exact span, confirmatio
  });
  const source=ea.windows().find(p=>p.url().startsWith('data:text/html'));await source.locator('textarea').click();await new Promise(r=>setTimeout(r,2600));
  const reader=require('./inline-reader.cjs').createReader();t.after(()=>reader.stop());
- const probe=()=>reader.query(0,'',{typedOnly:true,ownProcess:ea.process().pid,testFixture:true});
+ const appPid=await ea.evaluate(()=>process.pid);
+ const probe=()=>reader.query(0,'',{typedOnly:true,ownProcess:appPid,testFixture:true});
  console.log('Waiting for foreground: Day test typing');let observation;
- for(let i=0;i<60;i++){observation=await probe();if(observation.title==='Day test typing')break;await new Promise(r=>setTimeout(r,1000))}
+ for(let i=0;i<60;i++){observation=await probe();if(i===0)console.log('Foreground gate',{appPid,launcherPid:ea.process().pid,active:observation.active,blocked:observation.blocked,kind:observation.kind,fixture:observation.title==='Day test typing'});if(observation.title==='Day test typing')break;await new Promise(r=>setTimeout(r,1000))}
  assert.equal(observation.title==='Day test typing',true,'bring the isolated typing fixture to the foreground before this interactive test');
  await new Promise(r=>setTimeout(r,2000));
  let recorder,recorded;
@@ -51,6 +52,8 @@ test('Windows UIA: typed clause survives calendar close, exact span, confirmatio
  await chip.screenshot({path:path.join(out,'label.png')});
  assert.equal(await source.locator('textarea').evaluate(el=>el.selectionStart===el.selectionEnd),true);
  if(recorder)await pause(3500);
+ await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-chip.html')).focus());
+ await pause(1800);assert.equal(chip.isClosed(),false,'explicit focus on label survives reader polling for assistive access');
  await chip.locator('#add').click();const editor=await wait('inline-editor.html');await editor.locator('#time').waitFor();
  assert.equal(await editor.locator('#source').textContent(),clause);assert.equal(await editor.locator('#event-title').inputValue(),'họp thiết kế');assert.equal(await editor.locator('#date').inputValue(),'2026-12-09');assert.equal(await editor.locator('#time').inputValue(),'15:30');
  await editor.screenshot({path:path.join(out,'confirm.png')});if(recorder)await pause(4500);await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});

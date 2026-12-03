@@ -1,6 +1,6 @@
 # Day 0.13.2 — nhận diện lại và phản hồi nhanh
 
-Runtime Windows: `50cb9c7078b22e34abcdd8863e3ac3745877774d`, nhánh `codex/day-typing-20261203`. Commit sau ghi hồ sơ/test, liên kết tải và đổi runner Apple; không đổi runtime Windows. SHA đầy đủ của source bàn giao nằm trong `CONTEST-SOURCE.json`. [Bản 0.13.1](day-0131-verification.md) và các gói đóng băng được giữ nguyên.
+Runtime Windows: `50cb9c7078b22e34abcdd8863e3ac3745877774d`, đã tích hợp vào `main`. Các commit sau cập nhật hồ sơ/test, đóng gói, website, CI và dependency Android; không đổi runtime Windows. SHA đầy đủ của source bàn giao nằm trong `CONTEST-SOURCE.json`. [Bản 0.13.1](day-0131-verification.md) và các gói đóng băng được giữ nguyên.
 
 Các lỗi đã sửa trong mã nguồn:
 
@@ -32,6 +32,7 @@ Zalo **26.11.20**, Windows 11; chạy executable giải nén trực tiếp từ 
 | Installer: tiến trình nguồn riêng | PASS: node thay mỗi ký tự, node cũ không cấp geometry, highlight đúng câu, không giành focus, nhãn giữ >30 giây, lặp sau lưu/hủy, đổi parent không đọc bản nháp cũ, mở lại giữ lịch. |
 | Installer: lifecycle, UI, OCR | 3 suite PASS: 0 renderer lịch khi đóng; storage flush và login nền; light/dark, 100%/200%, reduced motion, disclosure, footer/validation; OCR dự phòng trên canvas tổng hợp. |
 | Đóng gói source | 6 test PASS; receipt kiểm tra ZIP và tái dựng app từ source sạch nằm cạnh ZIP cuối. |
+| Android source | 5 test PASS, typecheck/lint PASS; audit 0 lỗ hổng sau cập nhật dependency gián tiếp `cross-spawn` và `minimatch`, giữ Expo SDK 58. Không thay cho build APK hoặc kiểm thử thiết bị. [Biên bản](verification/day-0132-2026-12-03/android-dependencies.json). |
 | Apple CI đã chạy | 5 XCTest + 83 Swift Testing PASS; Mac universal và iOS Simulator/Share build PASS ở `b42df3c63a76159cbbe14746c0e33c6aa475efcd`. Không phải nghiệm thu AX/TCC/Share trên thiết bị thật. |
 
 Các receipt chi tiết nằm trong [thư mục bằng chứng](verification/day-0132-2026-12-03/tests.json). Một lượt phát triển đã lộ lỗi mất ngày khi nhập lại cùng câu sau thời gian dài; đã sửa và kiểm tra lại. Một ca khác bị mất baseline khi quay lại cửa sổ; cả 23 ca trên installer cuối đều đạt. Test harness được sửa để không đợi một đoạn nguồn đang thu gọn trở thành visible, không đua với việc web xóa URL fragment, và dùng extension vừa build. Không bỏ cổng kiểm tra foreground/geometry của sản phẩm để làm test qua.

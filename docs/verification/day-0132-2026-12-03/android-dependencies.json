@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-12-03T14:56:37.740347+00:00",
+  "scope": "Android source dependency maintenance, no SDK upgrade or native artifact claim",
+  "expo": "~58.0.26",
+  "cross-spawn": "7.1.0",
+  "@expo/fingerprint/minimatch": "11.0.10",
+  "lockSHA256": "8475c51525c2d66e63953e1e4d2b878a401eee4180cd1c6208a4834829a3f811",
+  "checks": {
+    "npm ci": "PASS",
+    "prepare:meeting": "PASS",
+    "meetingTests": {
+      "pass": 5,
+      "fail": 0
+    },
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "advisories": [
+    "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+    "https://github.com/advisories/GHSA-cf2h-pxjq-68xw",
+    "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+  ],
+  "limits": [
+    "No new Android APK built or device test in this maintenance pass.",
+    "Windows installer, extension and native Apple runtime unchanged."
+  ]
+}

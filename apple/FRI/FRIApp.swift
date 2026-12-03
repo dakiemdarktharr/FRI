@@ -126,12 +126,13 @@ struct FRIApp: App {
             .buttonStyle(FRISoundButtonStyle(base: DefaultButtonStyle()))
             .toggleStyle(FRISoundToggleStyle(base: DefaultToggleStyle()))
         }
-        MenuBarExtra("FRI · Thư ký lịch", systemImage: meetingAgent.enabled ? "calendar.badge.clock" : "calendar") {
+        MenuBarExtra("FRI · Day", systemImage: meetingAgent.enabled || inlineAgent.enabled ? "calendar.badge.clock" : "calendar") {
             Text(meetingAgent.status)
             Button("Day · Nhãn nhỏ…") { NSApp.activate(ignoringOtherApps: true); openWindow(id: guideCompleted ? "inline-agent" : "calendar") }
-            if inlineAgent.selected != nil {
-                Button(inlineAgent.enabled ? "Tạm dừng nhãn Day" : "Tiếp tục nhãn Day") { if inlineAgent.enabled { inlineAgent.pause() } else { inlineAgent.resume() } }
-                Button("Quên cửa sổ của Day") { inlineAgent.stop() }
+            if inlineAgent.enabled {
+                Text(inlineAgent.status)
+                Button(inlineAgent.paused ? "Tiếp tục nhãn Day" : "Tạm dừng nhãn Day") { if inlineAgent.paused { inlineAgent.resume() } else { inlineAgent.pause() } }
+                Button("Tắt nhận diện tự động") { inlineAgent.stop() }
             }
             Button("Thư ký lịch…") { NSApp.activate(ignoringOtherApps: true); openWindow(id: guideCompleted ? "meeting-agent" : "calendar") }
             Button("Mở lịch FRI") { NSApp.activate(ignoringOtherApps: true); openWindow(id: "calendar") }

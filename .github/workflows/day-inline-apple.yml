@@ -15,7 +15,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
-    runs-on: macos-15
+    # The ARM pool failed to acquire a runner; use the standard Intel pool.
+    # Both distributable app bundles still compile for arm64 and x86_64.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -43,7 +45,7 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          xcodebuild build -project apple/FRI.xcodeproj -scheme FRIiOS -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath output/day-apple/ios CODE_SIGNING_ALLOWED=NO 2>&1 | tee output/day-apple/ios-build.log
+          xcodebuild build -project apple/FRI.xcodeproj -scheme FRIiOS -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath output/day-apple/ios ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee output/day-apple/ios-build.log
           test -d output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app/PlugIns/FRIiOSShare.appex
           ditto -c -k --sequesterRsrc --keepParent output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app output/day-apple/FRI-0.13.2-ios-simulator.zip
       - name: Upload builds and honest logs

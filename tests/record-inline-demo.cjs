@@ -16,7 +16,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await settings.locator('#enable').click();
   await ea.evaluate(async({BrowserWindow})=>{
    const source=new BrowserWindow({x:60,y:30,width:1100,height:960,title:'Day test · Cửa sổ thử nghiệm',resizable:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});source.removeMenu();
-   await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<meta charset="utf-8"><title>Day test · Cửa sổ thử nghiệm</title><body style="margin:0;background:#f5f7f7"><canvas id="example" width="1100" height="960"></canvas><script>const c=document.querySelector("canvas").getContext("2d");c.fillStyle="#f5f7f7";c.fillRect(0,0,1100,960);c.fillStyle="#41585d";c.font="20px Arial";c.fillText("Day · Nhận diện tự động trên cửa sổ đang dùng",50,80);c.font="15px Arial";c.fillText("Cửa sổ thử nghiệm canvas — OCR thật, lưu vào Fri thật",50,115);</script>'));
+   await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<meta charset="utf-8"><title>Day test · Cửa sổ thử nghiệm</title><body style="margin:0;background:#f5f7f7;overflow:hidden"><canvas id="example" width="1100" height="960"></canvas><script>const c=document.querySelector("canvas").getContext("2d");c.fillStyle="#f5f7f7";c.fillRect(0,0,1100,960);c.fillStyle="#41585d";c.font="20px Arial";c.fillText("Day · Nhận diện tự động trên cửa sổ đang dùng",50,80);c.font="15px Arial";c.fillText("Cửa sổ thử nghiệm canvas — OCR thật, lưu vào Fri thật",50,115);</script>'));
    for(const w of BrowserWindow.getAllWindows())if(w!==source)w.hide();source.show();source.focus();
   });
   const file=path.join(out,'FRI-Day-automatic-in-action.mp4');

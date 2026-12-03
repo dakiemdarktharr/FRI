@@ -149,9 +149,17 @@ import Vision
     }
     func review() {
         guard let proposal, let calendar, calendar.ready, let chip else { return }
-        let origin = chip.frame.origin; hideHint()
-        let panel=InlineEditorPanel(contentRect:NSRect(origin:origin,size:NSSize(width:420,height:560)),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
-        panel.title="Day · Tạo lịch mới"; panel.minSize=NSSize(width:340,height:450)
+        let anchor = chip.frame
+        let area = (chip.screen ?? NSScreen.main)?.visibleFrame ?? anchor.insetBy(dx:-220,dy:-300)
+        hideHint()
+        let panel=InlineEditorPanel(contentRect:NSRect(origin:anchor.origin,size:NSSize(width:420,height:560)),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
+        panel.title="Day · Tạo lịch mới"
+        // Clamp the outer frame, including the title bar, when the label is near
+        // a screen edge. The grouped form scrolls inside a shorter display.
+        let width = min(panel.frame.width,area.width-16), height = min(panel.frame.height,area.height-16)
+        panel.setFrame(NSRect(x:max(area.minX+8,min(anchor.minX,area.maxX-width-8)),
+                              y:max(area.minY+8,min(anchor.minY,area.maxY-height-8)),width:width,height:height),display:false)
+        panel.minSize=NSSize(width:min(340,width),height:min(450,height))
         panel.onClose = { [weak self] in self?.dismissed.insert(proposal.text); self?.editor = nil }
         panel.contentView=NSHostingView(rootView:FRIInlineEditor(proposal:proposal,save:{ item,confirm,overlap in
             var failure: Error?

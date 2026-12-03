@@ -1,0 +1,41 @@
+{
+  "at": "2026-12-03T10:19:02.375Z",
+  "scope": "Actual Windows UIA reader against isolated editable Electron fixture; not third-party messaging app",
+  "checks": [
+    "one-time-enable",
+    "real-login-registry-entry-isolated-name",
+    "no-history-read",
+    "typed-clause-no-selection",
+    "source-title-changes-during-typing",
+    "close-calendar-retains-Day",
+    "nonactivating-label",
+    "exact-highlight-start-and-end",
+    "clause-only-confirmation",
+    "durable-save",
+    "hidden-relaunch"
+  ],
+  "geometry": {
+    "bounds": {
+      "x": 58,
+      "y": 61,
+      "width": 1184,
+      "height": 921
+    },
+    "pos": {
+      "x": 352.43359375,
+      "y": 227.890625,
+      "w": 216.6015625,
+      "h": 150
+    },
+    "overlay": {
+      "x": 410,
+      "y": 307,
+      "width": 217,
+      "height": 39
+    },
+    "focused": true
+  },
+  "occlusionChecked": true,
+  "relativeDraft": true,
+  "recorded": false
+}

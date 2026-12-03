@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "runtimeCommit": "87e6e8c",
+  "file": "FRI-0.13.0-win-x64.exe",
+  "bytes": 139303458,
+  "sha256": "8f0c357852a4954140354f4007dbf9a99ee2306c6178d407a2ddb605c9821467",
+  "asarSHA256": "a101fd8a944ae31ca73ca34a5c44e575270e6e10d60db0ec9cd004ab82fe55e8",
+  "checkedPayloadFiles": [
+    "main.cjs",
+    "inline-assistant.cjs",
+    "inline-reader.ps1",
+    "inline.css",
+    "inline-view.js",
+    "inline-editor.html",
+    "inline-chip.html",
+    "ui/inline-capture.cjs",
+    "ui/source-intent.cjs"
+  ],
+  "upgrade": {
+    "date": "2026-12-03T17:20:10.7696890+07:00",
+    "from": "0.12.0",
+    "to": "0.13.0",
+    "oldFilesRemoved": true,
+    "registryEntries": 1,
+    "calendarPreserved": true,
+    "settingsPreserved": true,
+    "installerExitCodes": [
+      0,
+      0
+    ],
+    "installedAsarSha256": "A101FD8A944AE31CA73CA34A5C44E575270E6E10D60DB0EC9CD004AB82FE55E8",
+    "nativeChecks": null
+  },
+  "signing": "unsigned"
+}

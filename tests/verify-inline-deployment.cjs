@@ -11,12 +11,12 @@ if(origin.protocol!=='https:'||!origin.hostname.endsWith('.vercel.app')||!/^[a-f
   const context=await browser.newContext({viewport:{width:390,height:900},locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',reducedMotion:'reduce'});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const response=await page.request.get(new URL('/build.json',origin).href);assert.equal(response.status(),200);
-  const provenance=await response.json();assert.equal(provenance.revision,expected);assert.equal(provenance.windows,'0.12.0');
+  const provenance=await response.json();assert.equal(provenance.revision,expected);assert.equal(provenance.windows,require('../desktop/package.json').version);
   await page.goto(new URL('/#downloads',origin).href,{waitUntil:'domcontentloaded'});await page.locator('#intro').waitFor({state:'hidden'});
   const section=page.locator('#day-inline');await section.scrollIntoViewIfNeeded();
   assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await section.screenshot({path:path.join(out,'landing.png')});
-  await section.getByRole('link',{name:'Try a sentence'}).click();await page.locator('.inline-small-label').click();
+  await section.getByRole('link',{name:'Try a sentence'}).click();await page.locator('#inline-title').waitFor();
   assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-09');assert.equal(await page.locator('#inline-time').inputValue(),'15:00');
   await page.screenshot({path:path.join(out,'editor.png')});await page.locator('#inline-submit').click();
   await page.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1);await page.reload();await page.waitForFunction(()=>window.FRI_PREVIEW?.getState().tasks.length===1);

@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "sourceCommit": "310cd2c36b6eb3337fbabbe341adce2acb1aed0f",
+  "workflow": "https://github.com/dakiemdarktharr/FRI/actions/runs/47083520828",
+  "nativeUIVerified": false,
+  "version": "0.13.0",
+  "build": "16",
+  "artifacts": [
+    {
+      "file": "FRI-0.13.0-mac-universal-local.zip",
+      "bytes": 5759938,
+      "sha256": "aa8534bf02b48a39759d558c2d7ada216b63935ed1453b5ecb49667cc3640da2",
+      "parserMatchesSource": true,
+      "zipCRC": "PASS",
+      "architectures": [
+        "x86_64",
+        "arm64"
+      ],
+      "signing": "ad-hoc verified by CI; not notarized"
+    },
+    {
+      "file": "FRI-0.13.0-ios-simulator.zip",
+      "bytes": 6849208,
+      "sha256": "524ec38b0c883b8aaff37ac17a8df61f069fd91918c4fed6ac60dfce0a5fb462",
+      "parserMatchesSource": true,
+      "zipCRC": "PASS",
+      "shareExtension": true,
+      "deviceIPA": false
+    }
+  ],
+  "generatedProjectMatches": true,
+  "tests": {
+    "XCTest": 4,
+    "SwiftTesting": 83,
+    "failures": 0
+  }
+}

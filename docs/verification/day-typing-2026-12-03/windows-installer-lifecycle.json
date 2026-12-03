@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-03T10:18:46.747Z",
+  "checks": [
+    "pending-encrypted-write-before-close",
+    "zero-calendar-renderers-after-close",
+    "Day-process-survives",
+    "reopen-keeps-event",
+    "hidden-login-without-renderer",
+    "background-second-instance-stays-hidden",
+    "explicit-quit-terminates"
+  ],
+  "scope": "Isolated Windows profile; monitoring paused, no foreground interaction"
+}

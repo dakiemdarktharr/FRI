@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-03T10:07:06.007Z",
+  "scope": "Isolated FRI local calendar; inspect source-app UI evidence separately",
+  "tasks": [
+    {
+      "title": "Họp",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30,
+      "id": "d0041d78-352e-4a99-8a12-3ab8cc478f73",
+      "kind": "schedule",
+      "category": "Personal",
+      "location": "",
+      "notes": "",
+      "done": false,
+      "sourceType": "inline",
+      "sourceLabel": "Day"
+    }
+  ]
+}

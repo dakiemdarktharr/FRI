@@ -12,6 +12,7 @@ public struct InlineCaptureProposal: Codable, Sendable {
     public let relativeDateUnresolved: Bool
     public let language: String
     public let span: Span
+    public let sourceSpan: Span?
     public var appointment: Appointment {
         var item = Appointment()
         item.title = title; item.date = date; item.time = time
@@ -39,6 +40,15 @@ public struct InlineCaptureProposal: Codable, Sendable {
               value.isObject, let fields = value.toDictionary(),
               let data = try? JSONSerialization.data(withJSONObject: fields) else { return nil }
         return try? JSONDecoder().decode(InlineCaptureProposal.self, from: data)
+    }
+    public func resetEditing() { context.evaluateScript("globalThis.friEditTracker = FriInlineCapture.createEditTracker();") }
+    public func observeEdit(_ text: String, controlID: String, caret: Int, now: Date = Date()) -> InlineCaptureProposal? {
+        guard text.utf16.count <= 12000 else { resetEditing(); return nil }
+        if context.objectForKeyedSubscript("friEditTracker")?.isUndefined != false { resetEditing() }
+        let sample: [String:Any] = ["text":text,"controlId":controlID,"caret":caret,"editable":true]
+        guard let value=context.objectForKeyedSubscript("friEditTracker")?.invokeMethod("observe",withArguments:[sample,now.timeIntervalSince1970*1000]),
+              value.isObject, let fields=value.toDictionary(), let data=try? JSONSerialization.data(withJSONObject:fields) else { return nil }
+        return try? JSONDecoder().decode(InlineCaptureProposal.self,from:data)
     }
 }
 

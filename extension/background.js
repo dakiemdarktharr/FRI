@@ -1,7 +1,7 @@
 'use strict';
 const target='https://getfri.vercel.app/app/';
 chrome.runtime.onInstalled.addListener(()=>chrome.contextMenus.create({id:'fri-review',title:'Thêm lịch vào Fri…',contexts:['selection']}));
-function review(text){if(typeof text!=='string'||text.length>1200||text.trim().length<5)return;return chrome.windows.create({url:target+'#fri-capture='+encodeURIComponent(text),type:'popup',width:480,height:720});}
+function review(text,sourceTimestamp){if(typeof text!=='string'||text.length>1200||text.trim().length<5)return;const age=Date.now()-Date.parse(sourceTimestamp);const stamp=Number.isFinite(age)&&age>=0&&age<=60000?'&fri-authored='+encodeURIComponent(sourceTimestamp):'';return chrome.windows.create({url:target+'#fri-capture='+encodeURIComponent(text)+stamp,type:'popup',width:480,height:720});}
 chrome.action.onClicked.addListener(async tab=>{
  if(!tab.id||!/^https?:\/\//.test(tab.url||''))return;
  const origin=new URL(tab.url).origin+'/*',id='day-'+new URL(tab.url).hostname.replace(/[^a-z0-9]/gi,'-');
@@ -19,6 +19,6 @@ chrome.permissions.onRemoved.addListener(async()=>{
 chrome.contextMenus.onClicked.addListener(info=>{if(info.menuItemId==='fri-review')void review(info.selectionText)});
 chrome.runtime.onMessage.addListener((message,sender)=>{
  if(sender.id!==chrome.runtime.id||!sender.tab||sender.frameId!==0)return;
- if(message?.type==='fri-review')void review(message.text);
+ if(message?.type==='fri-review')void review(message.text,message.sourceTimestamp);
  if(message?.type==='fri-status')chrome.action.setBadgeText({tabId:sender.tab.id,text:message.enabled?'ON':''});
 });

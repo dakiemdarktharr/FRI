@@ -7,16 +7,18 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  const env={...process.env,FRI_TEST_MODE:'1',FRI_TEST_USER_DATA:profile};delete env.ELECTRON_RUN_AS_NODE;
  const waitWindow=async(ea,name)=>{for(let i=0;i<160;i++){const p=ea.windows().find(p=>p.url().endsWith(name));if(p)return p;await new Promise(r=>setTimeout(r,250))}throw Error('Window did not open: '+name)};
  const ea=await _electron.launch({executablePath:process.env.FRI_TEST_EXE||require('electron'),args:process.env.FRI_TEST_EXE?[]:[__dirname],env});t.after(async()=>{try{await ea.evaluate(({app})=>app.exit(0))}catch{}try{await ea.close()}catch{}});
- console.log('Native test: launched');const main=await ea.firstWindow();await main.waitForFunction(()=>!!window.FRI_PREVIEW);
+ console.log('Native test: launched');let main=await ea.firstWindow();await main.waitForFunction(()=>!!window.FRI_PREVIEW);
  await ea.evaluate(async({BrowserWindow})=>{
   const source=new BrowserWindow({width:1000,height:600,x:80,y:80,title:'Day test canvas',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<title>Day test canvas</title><body style="margin:0;background:white"><canvas id="source" width="1000" height="560"></canvas><script>const c=document.getElementById("source").getContext("2d");c.fillStyle="white";c.fillRect(0,0,1000,560);c.fillStyle="#172f35";c.font="28px Arial";c.fillText("Meet design team on 12/12/2026 at 3 pm",55,230);</script>'));
  });
  console.log('Native test: fixture opened');await main.getByRole('button',{name:'Sửa',exact:true}).click();await main.getByRole('menuitem',{name:'Công cụ lập kế hoạch',exact:true}).click();await main.getByRole('menuitem',{name:'Day bên ngoài Fri…',exact:true}).click();
  const settings=await waitWindow(ea,'inline-settings.html');
+ await settings.locator('#mode').selectOption('visible');
+ await settings.locator('#login').uncheck();
  await settings.locator('#enable').click();await settings.locator('#status').filter({hasText:'Đang tự nhận diện'}).waitFor();
  console.log('Native test: source enabled');await ea.evaluate(({BrowserWindow})=>{BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html').close()});console.log('Native test: main closed');
- assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html').isVisible()),false);
+ assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html')?.isVisible()??false),false);
  await ea.evaluate(({BrowserWindow})=>{const source=BrowserWindow.getAllWindows().find(w=>w.title==='Day test canvas');source.show();source.focus()});
  const chip=await waitWindow(ea,'inline-chip.html');
  console.log('Native test: chip opened');await chip.locator('#label').filter({hasText:'Add to Fri'}).waitFor();
@@ -33,7 +35,7 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  const editor=await waitWindow(ea,'inline-editor.html');
  await editor.locator('#time').waitFor();assert.equal(await editor.locator('#date').inputValue(),'2026-12-12');assert.equal(await editor.locator('#time').inputValue(),'15:00');
  await assert.rejects(editor.evaluate(()=>window.friInline.call('enable',{id:'window:0:0'})),/Action unavailable/);
- await editor.screenshot({path:path.join(out,'editor.png')});await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});await main.waitForFunction(()=>window.FRI_PREVIEW.getState().tasks.length===1);
+ await editor.screenshot({path:path.join(out,'editor.png')});await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});await ea.evaluate(({app})=>app.emit('second-instance',{},[]));main=await waitWindow(ea,'index.html');await main.waitForFunction(()=>window.FRI_PREVIEW.getState().tasks.length===1);
  const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks[0].time,'15:00');
  await editor.waitForEvent('close');
  await ea.evaluate(async({BrowserWindow})=>{

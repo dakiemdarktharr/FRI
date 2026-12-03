@@ -7,35 +7,35 @@ const filenames={settings:'inline-settings.html',chip:'inline-chip.html',editor:
 const blocked=name=>/^(?:FRI(?:$|\s*·)|Day\s*·|Codex\b|ChatGPT\b)|overlay|password|mật khẩu|sign[ -]?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|incognito|inprivate|private browsing/i.test(name);
 function createInlineAssistant({store,changed,showCalendar}){
  const windows=new Map(),suppressed=new Set();let selected=null,enabled=false,paused=false,locked=false,quitting=false,busy=false,timer,reader,engine,overlay,tray,proposal,previous='',stable=0,ocrAllowed=true,pollGeneration=0;
- let ocrResult=null,reviewDraft=null,excluded=[],lastError='';
+ let ocrResult=null,reviewDraft=null,excluded=[],lastError='',capability='waiting',mode='typing',loginWanted=true;const edits=Core.createEditTracker();
+ const loginOptions={name:process.env.FRI_TEST_MODE==='1'?'FRI-test-'+path.basename(app.getPath('userData')):'com.fri.calendar',args:app.isPackaged?['--day-background']:[app.getAppPath(),'--day-background']};
+ const setLogin=value=>app.setLoginItemSettings({...loginOptions,openAtLogin:value});
  const settingsFile=path.join(app.getPath('userData'),'inline-preferences.json');
- try{const settings=JSON.parse(fs.readFileSync(settingsFile,'utf8'));ocrAllowed=settings.ocr!==false;enabled=settings.automatic===true;paused=settings.paused===true;excluded=Array.isArray(settings.excluded)?settings.excluded.filter(s=>typeof s==='string'&&s.length<100).slice(0,64):[]}catch{}
- function persist(){fs.writeFileSync(settingsFile,JSON.stringify({automatic:enabled,paused,ocr:ocrAllowed,excluded}),{mode:0o600})}
+ try{const settings=JSON.parse(fs.readFileSync(settingsFile,'utf8'));loginWanted=settings.login!==false;mode=settings.mode==='visible'?'visible':'typing';ocrAllowed=settings.ocr!==false;enabled=settings.automatic===true;paused=settings.paused===true;excluded=Array.isArray(settings.excluded)?settings.excluded.filter(s=>typeof s==='string'&&s.length<100).slice(0,64):[]}catch{}
+ function persist(){fs.writeFileSync(settingsFile,JSON.stringify({automatic:enabled,paused,ocr:ocrAllowed,excluded,mode,login:loginWanted}),{mode:0o600})}
  let foreground;
  function isCurrent(){try{foreground ||= require('koffi').load('user32.dll').func('uintptr_t __stdcall GetForegroundWindow()');return selected&&BigInt(foreground())===BigInt(selected.hwnd)}catch{return false}}
- function notify(){const data={enabled,paused,locked,ocr:ocrAllowed,label:selected?.name||'',excluded,error:lastError,login:app.getLoginItemSettings().openAtLogin};windows.get('settings')?.webContents.send('fri:inline-data',data);return data}
+ function notify(){const data={enabled,paused,locked,ocr:ocrAllowed,mode,capability,label:selected?.name||'',excluded,error:lastError,login:enabled?app.getLoginItemSettings(loginOptions).launchItems.some(item=>item.name===loginOptions.name&&item.scope==='user'&&item.enabled):loginWanted};windows.get('settings')?.webContents.send('fri:inline-data',data);return data}
+ function support(value){if(capability!==value){capability=value;notify()}}
  const alive=win=>win&&!win.isDestroyed();
  function closeHint(){const chip=windows.get('chip');if(alive(chip))chip.close();if(alive(overlay))overlay.close();overlay=null;proposal=null;}
  function destroyReader(){reader?.stop();reader=null;const old=engine;engine=null;if(old)void old.then(worker=>worker.stop()).catch(()=>{})}
- function reset(){pollGeneration++;previous='';stable=0;ocrResult=null;closeHint()}
+ function reset(){pollGeneration++;previous='';stable=0;ocrResult=null;capability='waiting';edits.reset();closeHint()}
  function active(){return enabled}
  function menu(){if(!tray)return;tray.setToolTip(paused?'Fri · Day đã tạm dừng':'Fri · Day nhãn nhỏ');tray.setContextMenu(Menu.buildFromTemplate([
   {label:'Day bên ngoài Fri…',click:()=>open()}, {label:'Mở lịch Fri',click:showCalendar},
   {label:'Xem gợi ý đang có',enabled:!!proposal,click:()=>review()},
   {label:paused?'Tiếp tục nhận diện':'Tạm dừng nhận diện',enabled,click:()=>pause()},
-  {label:'Tắt nhận diện tự động',enabled,click:()=>forget()}, {type:'separator'}, {label:'Thoát Fri',click:()=>app.quit()}
+  {label:'Tắt nhận diện tự động',enabled,click:()=>forget()}, {type:'separator'}, {label:'Dừng Day và thoát hoàn toàn',click:()=>app.quit()}
  ]))}
  function pause(){paused=!paused;selected=null;reset();if(paused)destroyReader();persist();notify();menu()}
- function forget(){enabled=false;selected=null;paused=false;reset();destroyReader();suppressed.clear();persist();notify();menu()}
+ function forget(){enabled=false;selected=null;paused=false;reset();destroyReader();suppressed.clear();setLogin(false);persist();notify();menu()}
  function make(kind,options={}){
   if(alive(windows.get(kind)))return windows.get(kind);
   const draft=kind==='editor'?reviewDraft:proposal;
   const win=new BrowserWindow({...options,show:false,title:kind==='editor'?'Day · Tạo lịch mới':'FRI · Day',backgroundColor:kind==='chip'?'#00000000':nativeTheme.shouldUseDarkColors?'#1e292e':'#ffffff',webPreferences:{preload:path.join(__dirname,'inline-preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,spellcheck:false}});
   windows.set(kind,win);win.removeMenu();win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',event=>event.preventDefault());
   win.on('closed',()=>{if(windows.get(kind)===win)windows.delete(kind)});
-  if(kind==='settings'){
-   win.on('close',e=>{if(!quitting&&active()){e.preventDefault();win.hide()}});
-  }
   if(kind==='editor')win.on('closed',()=>{if(draft)suppressed.add(Core.key(draft));reviewDraft=null;closeHint()});
   win.loadURL(fileURL(filenames[kind])).then(()=>{if(!alive(win))return;if(kind==='chip'&&(proposal!==draft||!isCurrent())){win.close();return}win.webContents.send('fri:inline-data',kind==='settings'?notify():{proposal:draft});if(kind==='chip'){win.setAlwaysOnTop(true,'pop-up-menu');win.showInactive();win.moveTop()}else win.show()}).catch(()=>{if(alive(win))win.destroy()});
   return win;
@@ -62,7 +62,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   const html='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><body style="margin:0;background:transparent">'+rects.map(r=>'<div style="position:absolute;pointer-events:none;background:#468e94;border-radius:2px;height:2px;left:'+(r.x-left)+'px;top:'+(r.y-top+r.height-1)+'px;width:'+r.width+'px"></div>').join('');
   const target=overlay;await target.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));if(alive(target)&&isCurrent()){target.setAlwaysOnTop(true,'pop-up-menu');target.showInactive();target.moveTop()}
  }
- const query=(hwnd=0,needle='',capture=false)=>reader.query(hwnd,needle,{capture,excluded,ownProcess:process.pid,testFixture:process.env.FRI_TEST_MODE==='1'});
+ const query=(hwnd=0,needle='',capture=false,range={})=>reader.query(hwnd,needle,{capture,excluded,typedOnly:mode==='typing',...range,ownProcess:process.pid,testFixture:process.env.FRI_TEST_MODE==='1'});
  async function ocr(){
   if(!ocrAllowed||!selected||!isCurrent())return null;
   const generation=pollGeneration,source=await query(selected.hwnd,'',true);
@@ -90,9 +90,21 @@ function createInlineAssistant({store,changed,showCalendar}){
    let generation=pollGeneration;
    const observation=await query();
    if(generation!==pollGeneration)return;
-   if(!observation.active||observation.sensitive||blocked(observation.title||'')){selected=null;reset();notify();return}
-   if(selected?.hwnd!==observation.hwnd||selected?.name!==observation.title){reset();generation=pollGeneration;selected={id:'window:'+observation.hwnd,hwnd:observation.hwnd,name:observation.title,process:observation.process};notify()}
+   if(!observation.active||observation.sensitive||blocked(observation.title||'')){selected=null;reset();support(observation.blocked||observation.sensitive?'excluded':'waiting');notify();return}
+   if(selected?.hwnd!==observation.hwnd||mode==='visible'&&selected?.name!==observation.title){reset();generation=pollGeneration;selected={id:'window:'+observation.hwnd,hwnd:observation.hwnd,name:observation.title,process:observation.process};notify()}
+   else if(selected.name!==observation.title){selected.name=observation.title;notify()}
    if(!isCurrent()){closeHint();return}
+   if(mode==='typing'){
+    support(observation.kind==='too-large'?'too-large':!observation.editable||!observation.controlId||observation.caret<0?'unsupported':'ready');
+    const item=edits.observe(observation);
+    if(!item||suppressed.has(Core.key(item))){closeHint();return}
+    const located=await query(selected.hwnd,item.text,false,{expectedControl:observation.controlId,rangeStart:item.sourceSpan.start});
+    if(generation!==pollGeneration||!isCurrent()||!located.active||located.controlId!==observation.controlId||located.text!==observation.text||located.caret!==observation.caret){closeHint();return}
+    if(!located.rects?.length){support('no-geometry');closeHint();return}
+    lastError='';
+    if(!proposal||Core.key(proposal)!==Core.key(item)||JSON.stringify(proposal.rects)!==JSON.stringify(located.rects.map(toDips)))await show(item,located.rects);
+    return;
+   }
    if(previous===observation.text)stable++;else{previous=observation.text;stable=0;closeHint()}
    let item=Core.scan(observation.text).find(p=>!suppressed.has(Core.key(p))),rects;
    if(item&&stable>=1){
@@ -109,17 +121,18 @@ function createInlineAssistant({store,changed,showCalendar}){
  ipcMain.handle('fri:inline',async(event,action,value)=>{
   const kind=[...windows].find(([,w])=>alive(w)&&w.webContents===event.sender)?.[0];
   if(!kind||event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==fileURL(filenames[kind]))throw Error('Untrusted Day window');
- const permitted={settings:['state','enable','pause','forget','ocr','login','exclude'],chip:['review','dismiss'],editor:['save','cancel']};
+ const permitted={settings:['state','enable','pause','forget','ocr','login','exclude','mode'],chip:['review','dismiss'],editor:['save','cancel']};
   if(!permitted[kind].includes(action))throw Error('Action unavailable');
   if(action==='state')return notify();
   if(action==='enable'){
    if(value?.consent!==true)throw Error('Bật nhận diện tự động để tiếp tục.');
-   enabled=true;paused=false;ocrAllowed=value.ocr!==false;reset();persist();start();notify();menu();return true;
+   loginWanted=value.login!==false;setLogin(loginWanted);enabled=true;paused=false;ocrAllowed=value.ocr!==false;reset();persist();start();notify();menu();return true;
   }
   if(action==='exclude'){if(!Array.isArray(value)||value.length>64||value.some(s=>typeof s!=='string'||!/^[\p{L}\d ._-]{1,100}$/u.test(s)))throw Error('Nhập tên ứng dụng hợp lệ.');excluded=[...new Set(value)];reset();persist();notify();return true}
   if(action==='pause'){pause();return true}if(action==='forget'){forget();return true}
   if(action==='ocr'){if(typeof value!=='boolean')throw Error('Invalid preference');ocrAllowed=value;persist();reset();if(!value)destroyReader();return notify()}
-  if(action==='login'){if(typeof value!=='boolean')throw Error('Invalid preference');app.setLoginItemSettings({openAtLogin:value});return notify()}
+  if(action==='mode'){if(!['typing','visible'].includes(value))throw Error('Invalid mode');mode=value;reset();destroyReader();persist();return notify()}
+  if(action==='login'){if(typeof value!=='boolean')throw Error('Invalid preference');loginWanted=value;if(enabled)setLogin(value);persist();return notify()}
   if(action==='dismiss'){if(proposal){suppressed.add(Core.key(proposal));if(suppressed.size>128)suppressed.delete(suppressed.values().next().value)}closeHint();return true}
   if(action==='review')return review();
   if(action==='cancel'){windows.get('editor')?.close();if(proposal)suppressed.add(Core.key(proposal));closeHint();return true}

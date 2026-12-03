@@ -83,6 +83,77 @@
   if(Array.isArray(state.finished))state.finished=state.finished.filter(day=>day!==clean.date);
   return {state,id,duplicate:false};
  }
- const api={analyze,scan,key,placement,validateDraft,addToState};
+ // All edit offsets are UTF-16 offsets in the ORIGINAL editor value. Never
+ // apply NFC/folding offsets to a DOM/UIA range (Vietnamese NFD and emoji differ).
+ function foldedOffsets(text){
+  let value='',starts=[];let index=0;
+  for(const char of text){const part=fold(char);for(let i=0;i<part.length;i++)starts.push(index);value+=part;index+=char.length}
+  return {value,starts};
+ }
+ const action=/\b(?:lich|hen|hop|hoc|lam|gap|nop|deadline|bai|di|an|goi|mua|meeting|meet|call|review|finish|submit|appointment|schedule|project|work|study|class|lunch|dinner|coffee|exam|interview|dentist|buy)\b/;
+ function editSegments(text){
+  const result=[];let start=0;
+  // A decimal/date separator is not a sentence boundary. Retain punctuation
+  // outside the range so the highlight cannot spill into the following sentence.
+  const separators=/\r?\n|[;!?]+(?=\s|$)|\.(?=\s|$)/g;
+  for(const match of text.matchAll(separators)){
+   result.push({start,end:match.index});start=match.index+match[0].length;
+  }
+  result.push({start,end:text.length});
+  return result.map(range=>{
+   const raw=text.slice(range.start,range.end),left=raw.length-raw.trimStart().length;
+   return {start:range.start+left,end:range.end-(raw.length-raw.trimEnd().length)};
+  }).filter(range=>range.end>range.start);
+ }
+ function analyzeEdit(value,options={}){
+  if(typeof value!=='string'||value.length>12000||options.composing)return null;
+  const caret=options.caret;
+  if(!Number.isInteger(caret)||caret<0||caret>value.length)return null;
+  const change=options.change||{start:caret,end:caret};
+  if(!Number.isInteger(change.start)||!Number.isInteger(change.end)||change.start<0||change.end<change.start||change.end>value.length)return null;
+  const ranges=editSegments(value);
+  const candidates=[];
+  for(const range of ranges){
+   if(range.end-range.start>1200||caret<range.start||caret>range.end+1||change.end<range.start||change.start>range.end+1)continue;
+   let start=range.start,end=range.end,raw=value.slice(start,end);
+   const mapped=foldedOffsets(raw),plain=mapped.value;
+   // Never carve a positive-looking fragment out of a cancellation, quotation,
+   // conditional, or retrospective sentence.
+   if(!action.test(plain)||/\b(?:neu|if|gia su|vi du|for example|yesterday|hom qua|da hop|da gap|already met|used to|chua chot)\b/.test(plain)||Intent.classify(raw).operation==='cancel')continue;
+   let item=analyze(raw,{sourceTimestamp:options.sourceTimestamp,typed:options.typed===true,now:options.now});
+   if(!item||item.ambiguous)continue;
+   // Discard a greeting before an explicit scheduling command, but retain the
+   // complete event clause (including a title that precedes its date).
+   const greeting=plain.match(/^(?:(?:hi|hello|hey|chao|cam on|thanks|ok|okay|vang|uhm)\b[\s,!:]*)+/);
+   if(greeting){start+=mapped.starts[greeting[0].length]??raw.length;raw=value.slice(start,end);item=analyze(raw,{sourceTimestamp:options.sourceTimestamp,typed:options.typed===true,now:options.now});if(!item)continue}
+   // Multiple appointments joined without a hard boundary need disambiguation;
+   // do not combine the first date with the second event's title.
+   if(/\b(?:va|and)\s+(?:hen|hop|gap|meeting|meet|call|review)\b/.test(fold(raw)))continue;
+   candidates.push({...item,text:raw,span:{start:0,end:raw.length},sourceSpan:{start,end},source:'edited-control'});
+  }
+  return candidates.at(-1)||null;
+ }
+ function difference(before,after){
+  let start=0,endBefore=before.length,end=after.length;
+  while(start<endBefore&&start<end&&before[start]===after[start])start++;
+  while(endBefore>start&&end>start&&before[endBefore-1]===after[end-1]){endBefore--;end--}
+  return {start,end,endBefore};
+ }
+ function createEditTracker({delay=650,expiry=30000}={}){
+  let state=null;
+  return {reset(){state=null},observe(sample,now=Date.now()){
+   if(!sample||!sample.editable||sample.sensitive||typeof sample.text!=='string'||sample.text.length>12000||!sample.controlId){state=null;return null}
+   if(!state||state.id!==sample.controlId){state={id:sample.controlId,text:sample.text,change:null,at:now};return null}
+   if(sample.text!==state.text){
+    const change=difference(state.text,sample.text);state={...state,text:sample.text,change,at:now};return null;
+   }
+   if(sample.composing||!state.change||now-state.at<delay||now-state.at>expiry)return null;
+   // A changed native accessibility value is NOT proof of its authored date:
+   // pasting, autocorrect, and scripts also cause changes. Only the browser input
+   // adapter may supply a known fresh-authored timestamp for a complete clause.
+   return analyzeEdit(state.text,{caret:sample.caret,change:state.change,sourceTimestamp:sample.sourceTimestamp});
+  }};
+ }
+ const api={analyze,scan,key,placement,validateDraft,addToState,analyzeEdit,editSegments,difference,createEditTracker};
  if(typeof module==='object')module.exports=api;else root.FriInlineCapture=api;
 })(typeof window==='undefined'?globalThis:window);

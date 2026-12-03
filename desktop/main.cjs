@@ -70,7 +70,7 @@ function nativeMenu(){
   if(process.platform==='win32')template.find(menu=>menu.label==='Edit').submenu.push({label:'Day bên ngoài Fri…',click:()=>inlineAssistant?.open()});
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
-function createWindow(){
+function createWindow({background=false}={}){
   const workArea=screen.getPrimaryDisplay().workAreaSize;
   const appearance=store.read().state?.settings;
   const glassEnabled=appearance?.workspaceAppearance===1&&appearance.glass===true;
@@ -88,14 +88,26 @@ function createWindow(){
   win.webContents.on('will-navigate',(event,url)=>{if(url!==startURL)event.preventDefault();});
   win.webContents.on('will-attach-webview',event=>event.preventDefault());
   for(const event of ['maximize','unmaximize','focus','blur'])win.on(event,emitState);
-  win.once('ready-to-show',()=>{if(!(process.env.FRI_TEST_MODE==='1'&&process.env.FRI_TEST_HIDDEN==='1'))win.show();emitState()});
-  win.on('close',e=>{if(!quitting&&(widgets?.count()||meetingAgent?.active()||inlineAssistant?.active())){e.preventDefault();win.hide()}});
+  win.once('ready-to-show',()=>{if(!background&&!(process.env.FRI_TEST_MODE==='1'&&process.env.FRI_TEST_HIDDEN==='1'))win.show();emitState()});
+  let closingToBackground=false;
+  win.on('close',e=>{
+    if(quitting)return;
+    if(widgets?.count()||meetingAgent?.active()){e.preventDefault();win.hide();return}
+    if(!inlineAssistant?.active())return;
+    e.preventDefault();const closing=win;closing.hide();if(closingToBackground)return;closingToBackground=true;
+    // Release the calendar renderer only after every pending edit is durable.
+    // Day continues in this process against the same atomic encrypted store.
+    Promise.resolve(closing.webContents.getURL()===startURL?closing.webContents.executeJavaScript('window.FRI_PREVIEW.flush()'):undefined)
+      .then(()=>store.settled()).then(()=>{if(win===closing&&!closing.isDestroyed()&&!closing.isVisible()&&!quitting)closing.destroy()})
+      .catch(error=>{if(!closing.isDestroyed()){closing.show();dialog.showErrorBox('FRI — Chưa đóng lịch',error.message)}})
+      .finally(()=>{closingToBackground=false});
+  });
   win.on('closed',()=>{win=null});
   win.loadURL(guideCompleted ? startURL : guideURL);
 }
 
 if(!app.requestSingleInstanceLock()){app.quit();}else{
-  app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.show();win.focus()}});
+  app.on('second-instance',(_event,argv=[])=>{if(argv.includes('--day-background'))return;if(!win){if(store)createWindow();return}if(win.isMinimized())win.restore();win.show();win.focus()});
   app.whenReady().then(async()=>{
     nativeTheme.themeSource='dark';
     store=createStore(app.getPath('userData'),safeStorage);
@@ -169,10 +181,10 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
       reviewWindow.once('closed', () => { reviewWindow = undefined; });
       return reviewWindow.loadFile(guideFile, {hash: 'review'});
     });
-    nativeMenu();createWindow();updates.start();
+    nativeMenu();if(!(process.argv.includes('--day-background')&&guideCompleted&&inlineAssistant?.active()&&store.read().state))createWindow();updates.start();
     if (guideCompleted) { widgets.restore(); meetingAgent?.resume(); }
     app.on('activate',()=>{if(!win)createWindow()});
   });
-  app.on('window-all-closed',()=>{if(!isMac)app.quit()});
+  app.on('window-all-closed',()=>{if(!isMac&&!inlineAssistant?.active()&&!meetingAgent?.active()&&!widgets?.count())app.quit()});
   app.on('before-quit',e=>{if(quitting)return;e.preventDefault();quitting=true;meetingAgent?.shutdown();inlineAssistant?.shutdown();widgets?.cleanup();services?.stop();updates?.stop();glassController?.destroy();nativeGlass?.shutdown();Promise.resolve(store?.settled()).finally(()=>app.quit())});
 }

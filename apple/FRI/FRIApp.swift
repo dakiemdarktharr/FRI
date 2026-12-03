@@ -67,6 +67,11 @@ struct FRIApp: App {
         #if os(macOS)
         .defaultSize(width: 1050, height: 740)
         .commands {
+            CommandGroup(replacing: .appTermination) {
+                Button(inlineAgent.enabled ? "Đóng lịch, giữ Day chạy nền" : "Thoát Fri") {
+                    if inlineAgent.enabled { NSApp.hide(nil) } else { NSApp.terminate(nil) }
+                }.keyboardShortcut("q")
+            }
             CommandGroup(replacing: .newItem) {
                 Group {
                     Menu("New plan") {
@@ -142,7 +147,7 @@ struct FRIApp: App {
                 }
             }
             Divider()
-            Button("Thoát FRI") { NSApp.terminate(nil) }
+            Button("Dừng Day và thoát hoàn toàn") { lifecycle.quitCompletely() }
         }
         #endif
     }
@@ -171,12 +176,18 @@ final class FRIMacLifecycle: NSObject, NSApplicationDelegate {
     let calendar = FRICalendarSession()
     let meetingAgent = FRIMeetingAgent()
     let inlineAgent = FRIInlineAgent()
+    private var explicitTermination = false
+    private var systemTermination = false
+    private var logoutObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         calendar.appInForeground = NSApp.isActive
         meetingAgent.attach(calendar)
         inlineAgent.calendar = calendar
-        if meetingAgent.enabled && !calendar.ready { calendar.open() }
+        logoutObserver=NSWorkspace.shared.notificationCenter.addObserver(forName:NSWorkspace.willPowerOffNotification,object:nil,queue:.main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.systemTermination=true }
+        }
+        if (meetingAgent.enabled || UserDefaults.standard.bool(forKey:"FRI.Day.automatic")) && !calendar.ready { calendar.open() }
         if Self.launchedAtLogin { NSApp.hide(nil) }
     }
 
@@ -190,8 +201,15 @@ final class FRIMacLifecycle: NSObject, NSApplicationDelegate {
     func applicationDidResignActive(_ notification: Notification) { calendar.appInForeground = false }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { !Self.launchedAtLogin }
+    func quitCompletely() { explicitTermination=true;NSApp.terminate(nil) }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if inlineAgent.enabled && !explicitTermination && !systemTermination { NSApp.hide(nil);return .terminateCancel }
+        return .terminateNow
+    }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let logoutObserver { NSWorkspace.shared.notificationCenter.removeObserver(logoutObserver) }
         meetingAgent.shutdown()
         inlineAgent.shutdown()
         calendar.setPeriodicUpdatesEnabled(false)

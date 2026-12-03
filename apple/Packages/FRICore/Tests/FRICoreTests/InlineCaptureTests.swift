@@ -27,4 +27,14 @@ import XCTest
         _ = try InlineCaptureSave.append(item,to:&state,proposal:proposal,confirmNew:false,allowOverlap:true)
         XCTAssertEqual(state.tasks.count,2)
     }
+    func testFreshEditorOnlyAndRawUnicodeRange() async throws {
+        let reader=try InlineCaptureRecognition(),epoch=Date(timeIntervalSince1970:1000)
+        XCTAssertNil(reader.observeEdit("",controlID:"editor",caret:0,now:epoch))
+        let prefix="👋 Chào bạn!\n",clause="Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30".decomposedStringWithCanonicalMapping,text=prefix+clause
+        XCTAssertNil(reader.observeEdit(text,controlID:"editor",caret:text.utf16.count,now:epoch.addingTimeInterval(0.1)))
+        let item=try XCTUnwrap(reader.observeEdit(text,controlID:"editor",caret:text.utf16.count,now:epoch.addingTimeInterval(1)))
+        XCTAssertEqual(item.text,clause);XCTAssertEqual(item.sourceSpan?.start,prefix.utf16.count);XCTAssertEqual(item.sourceSpan?.end,text.utf16.count)
+        XCTAssertEqual(item.date,"2026-12-09");XCTAssertEqual(item.time,"15:30")
+        XCTAssertNil(reader.observeEdit(text,controlID:"different-editor",caret:text.utf16.count,now:epoch.addingTimeInterval(2)))
+    }
 }

@@ -26,6 +26,7 @@ kit.push('apple/Tools/handoff-digest.cjs','apple/Tools/handoff-digest.test.cjs',
 kit.push('docs/apple/19-0110-REBUILD.md','apple/project.yml','apple/FRI.xcodeproj/project.pbxproj','website/verify-layout.cjs');
 canonical.push('preview/inline-capture.cjs','preview/inline-web.js','preview/inline-web.css','desktop/inline-assistant.cjs','desktop/inline.css');
 kit.push('docs/inline-capture-design.md','docs/apple/20-DAY-INLINE-REBUILD.md','apple/FRI/FRIInlineAgent.swift','apple/Shared/FRIInlineEditor.swift','apple/Share/ShareViewController.swift','apple/Config/Share-Info.plist','apple/Packages/FRICore/Sources/FRICore/InlineCapture.swift','apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs','apple/Packages/FRICore/Tests/FRICoreTests/InlineCaptureTests.swift');
+kit.push('docs/apple/21-DAY-TYPING-REBUILD.md','docs/day-typing-research.md','apple/FRI/FRIEditAccessibility.swift');
 kit.push('docs/inline-capture-verification.md','apple/Tools/run-core-tests.py','apple/Packages/FRICore/Sources/FRIDesign/FRIWindowBackdrop.swift','apple/Packages/FRICore/Tests/FRIDesignTests/WindowBackdropTests.swift');
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)])}
 canonical.push(...walk(path.join(root,'tests/fixtures/schedules')).map(f=>path.relative(root,f).replaceAll('\\','/')));

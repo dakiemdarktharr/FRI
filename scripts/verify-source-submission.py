@@ -103,7 +103,7 @@ def reproduce(delivery, extraction):
             server.wait(timeout=10)
             server = None
         run(['node', '--test', '--test-concurrency=1', 'preview/source-safety.test.cjs', 'preview/source-lifecycle.test.cjs', 'preview/source-actions.test.cjs', 'preview/backup.test.cjs', 'preview/browser-store.test.cjs'])
-        run(['node', '--test', 'preview/inline-capture.test.cjs'])
+        run(['node', '--test', 'preview/inline-capture.test.cjs', 'preview/inline-edit.test.cjs'])
         run(['node', 'extension/build.mjs'])
         run(['node', '--test', 'tests/inline-capture.test.cjs'])
         run(['node', '--test', 'tests/inline-extension.test.cjs'])

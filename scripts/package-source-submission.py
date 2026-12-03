@@ -39,6 +39,8 @@ REQUIRED = {
     'preview/inline-capture.cjs', 'desktop/inline-reader.ps1',
     'extension/manifest.json', 'extension/README.md',
     'apple/Share/ShareViewController.swift', 'apple/Shared/FRIInlineEditor.swift',
+    'apple/FRI/FRIEditAccessibility.swift', 'preview/inline-edit.test.cjs',
+    'docs/day-typing-research.md', 'docs/apple/21-DAY-TYPING-REBUILD.md',
 } | WEBSITE_MEDIA
 
 

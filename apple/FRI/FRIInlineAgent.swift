@@ -1,10 +1,12 @@
 #if os(macOS)
 import AppKit
 import Carbon
+import ApplicationServices
 import FRICore
 @preconcurrency import ScreenCaptureKit
 import SwiftUI
 import Vision
+import ServiceManagement
 
 @MainActor @Observable final class FRIInlineAgent {
     private(set) var selected: SCWindow?
@@ -12,10 +14,17 @@ import Vision
     private(set) var paused = false
     private(set) var excluded = UserDefaults.standard.stringArray(forKey: "FRI.Day.excluded") ?? []
     private(set) var status = "Đang tắt"
+    private(set) var mode = UserDefaults.standard.string(forKey:"FRI.Day.mode") ?? "typing"
+    private(set) var selectedAppName: String?
+    private var selectedBundle: String?
+    var loginEnabled: Bool { SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval }
+    @ObservationIgnored private var editElement: AXUIElement?
+    private var editIdentity = 0
     private var loop: Task<Void, Never>?
     private var recognizer: InlineCaptureRecognition?
     private var chip: NSPanel?
-    private var underline: NSPanel?
+    private var underlines: [NSPanel] = []
+    private var lastRects: [NSRect] = []
     private var editor: NSPanel?
     private var proposal: InlineCaptureProposal?
     private var lastText = ""
@@ -38,24 +47,32 @@ import Vision
             lockObservers.append(DistributedNotificationCenter.default().addObserver(forName:Notification.Name(name),object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(value) } })
         }
         if UserDefaults.standard.bool(forKey: "FRI.Day.automatic") {
+            let wasPaused=UserDefaults.standard.bool(forKey:"FRI.Day.paused")
             Task { [weak self] in
                 await self?.start(askPermission:false)
-                if UserDefaults.standard.bool(forKey:"FRI.Day.paused") { self?.pause() }
+                if wasPaused { self?.pause() }
             }
         }
     }
-    private func setSuspended(_ value: Bool) { suspended=value; generation += 1; hideHint() }
+    private func setSuspended(_ value: Bool) { suspended=value; generation += 1; clearEditing() }
     func shutdown() {
         stop(persist:false)
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }; workspaceObservers.removeAll()
         lockObservers.forEach { DistributedNotificationCenter.default().removeObserver($0) }; lockObservers.removeAll()
     }
 
-    func start(askPermission: Bool = true) async {
-        guard CGPreflightScreenCaptureAccess() || (askPermission && CGRequestScreenCaptureAccess()) else { status = "Cho phép Ghi màn hình để Day tự nhận diện trong cửa sổ bạn dùng."; return }
+    func start(askPermission: Bool = true, registerLogin: Bool = true) async {
+        if mode == "typing" {
+            let options=[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:askPermission] as CFDictionary
+            guard AXIsProcessTrustedWithOptions(options) else { status="Cho phép Fri trong Cài đặt hệ thống → Quyền riêng tư → Trợ năng, rồi bật lại Day."; return }
+        } else {
+            guard CGPreflightScreenCaptureAccess() || (askPermission && CGRequestScreenCaptureAccess()) else { status = "Cho phép Ghi màn hình để đọc văn bản đang hiển thị."; return }
+        }
         loop?.cancel(); generation += 1; enabled = true; paused = false
         UserDefaults.standard.set(true,forKey:"FRI.Day.automatic")
+        UserDefaults.standard.set(false,forKey:"FRI.Day.paused")
         status = "Đang tự nhận diện trong cửa sổ bạn sử dụng"
+        if askPermission && registerLogin { await setLogin(true) }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
@@ -64,16 +81,44 @@ import Vision
             }
         }
     }
-    func pause() { paused = true; generation += 1; hideHint(); UserDefaults.standard.set(true,forKey:"FRI.Day.paused"); status = "Đã tạm dừng" }
-    func resume() { paused = false; generation += 1; UserDefaults.standard.set(false,forKey:"FRI.Day.paused"); status = "Đang tự nhận diện trong cửa sổ bạn sử dụng" }
-    func stop(persist: Bool = true) { loop?.cancel(); loop = nil; enabled = false; paused = false; selected = nil; generation += 1; hideHint(); dismissed.removeAll(); status = "Đang tắt"; if persist { UserDefaults.standard.set(false,forKey:"FRI.Day.automatic"); UserDefaults.standard.set(false,forKey:"FRI.Day.paused") } }
+    func setMode(_ value: String) async {
+        guard ["typing","visible"].contains(value) else { return }
+        let restart=enabled;stop(persist:false);mode=value;UserDefaults.standard.set(value,forKey:"FRI.Day.mode")
+        if restart { await start(registerLogin:false) }
+    }
+    func setLogin(_ value: Bool) async {
+        do {
+            if value { try SMAppService.mainApp.register() } else { try await SMAppService.mainApp.unregister() }
+            if SMAppService.mainApp.status == .requiresApproval { status="Cho phép Fri trong Cài đặt hệ thống → Mục đăng nhập." }
+        } catch { status="Day đang chạy; chưa đăng ký được mở khi đăng nhập. \(error.localizedDescription)" }
+    }
+    func pause() { paused = true; generation += 1; clearEditing(); UserDefaults.standard.set(true,forKey:"FRI.Day.paused"); status = "Đã tạm dừng" }
+    func resume() { paused = false; generation += 1; clearEditing(); UserDefaults.standard.set(false,forKey:"FRI.Day.paused"); status = "Đang tự nhận diện trong cửa sổ bạn sử dụng" }
+    func stop(persist: Bool = true) { loop?.cancel(); loop = nil; enabled = false; paused = false; selected = nil; generation += 1; clearEditing(); dismissed.removeAll(); status = "Đang tắt"; if persist { UserDefaults.standard.set(false,forKey:"FRI.Day.automatic"); UserDefaults.standard.set(false,forKey:"FRI.Day.paused"); Task { await setLogin(false) } } }
     func excludeCurrentApp() {
-        guard let id = selected?.owningApplication?.bundleIdentifier, !id.isEmpty else { return }
+        guard let id = selectedBundle ?? selected?.owningApplication?.bundleIdentifier, !id.isEmpty else { return }
         if !excluded.contains(id) { excluded.append(id) }
         UserDefaults.standard.set(excluded,forKey:"FRI.Day.excluded"); generation += 1; hideHint()
     }
     func clearExclusions() { excluded=[]; UserDefaults.standard.removeObject(forKey:"FRI.Day.excluded") }
-    private func hideHint() { chip?.orderOut(nil); chip = nil; underline?.orderOut(nil); underline = nil; proposal = nil; lastText = "" }
+    private func hideHint() { chip?.orderOut(nil); chip = nil; underlines.forEach { $0.orderOut(nil) }; underlines=[]; proposal = nil; lastText = "";lastRects=[] }
+    private func clearEditing() { editElement=nil;recognizer?.resetEditing();hideHint() }
+    private func sampleEditing() {
+        guard enabled,!paused,!suspended,!IsSecureEventInputEnabled(),AXIsProcessTrusted(),
+              let app=NSWorkspace.shared.frontmostApplication,app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              !excluded.contains(app.bundleIdentifier ?? ""),
+              (app.localizedName ?? "").range(of:#"codex|chatgpt|password|bitwarden|keepass|lastpass"#,options:[.regularExpression,.caseInsensitive]) == nil,
+              let sample=FRIEditAccessibility.read(pid:app.processIdentifier) else { clearEditing(); return }
+        if recognizer == nil { recognizer=try? InlineCaptureRecognition() }
+        if editElement == nil || !CFEqual(editElement,sample.element) { recognizer?.resetEditing();editElement=sample.element;editIdentity += 1;hideHint() }
+        selectedBundle=app.bundleIdentifier;selectedAppName=app.localizedName
+        guard let item=recognizer?.observeEdit(sample.text,controlID:"\(app.processIdentifier):\(editIdentity)",caret:sample.caret),
+              !dismissed.contains(item.text),let span=item.sourceSpan else { hideHint();return }
+        let rects=FRIEditAccessibility.rectangles(sample,start:span.start,end:span.end)
+        guard !rects.isEmpty,NSWorkspace.shared.frontmostApplication?.processIdentifier==app.processIdentifier,
+              let current=FRIEditAccessibility.read(pid:app.processIdentifier),CFEqual(sample.element,current.element),current.text==sample.text,current.caret==sample.caret else { hideHint();return }
+        show(item,rects:rects)
+    }
     private func current(_ source: SCWindow) -> Bool {
         guard enabled, !paused, !suspended, !IsSecureEventInputEnabled(), CGPreflightScreenCaptureAccess(),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == source.owningApplication?.processID else { return false }
@@ -83,6 +128,7 @@ import Vision
     }
     private func sample() async {
         guard editor == nil else { return }
+        if mode == "typing" { sampleEditing();return }
         guard enabled, !paused, !suspended, !IsSecureEventInputEnabled(), CGPreflightScreenCaptureAccess(),
               let frontApp = NSWorkspace.shared.frontmostApplication,
               frontApp.processIdentifier != ProcessInfo.processInfo.processIdentifier,
@@ -129,9 +175,14 @@ import Vision
         } catch { hideHint(); status = "Nguồn tạm dừng. Kiểm tra cửa sổ và quyền." }
     }
     private func show(_ item: InlineCaptureProposal, at rect: NSRect) {
+        show(item,rects:[rect])
+    }
+    private func show(_ item: InlineCaptureProposal, rects: [NSRect]) {
+        guard let rect=rects.first else { hideHint();return }
         guard let display = NSScreen.screens.first(where: { $0.visibleFrame.intersects(rect) }) else { hideHint(); return }
-        if lastText == item.text, let chip { position(chip, above: rect, area: display.visibleFrame); underline?.setFrame(NSRect(x: rect.minX, y: rect.minY-2, width: rect.width, height: 2), display: true); return }
-        hideHint(); proposal = item; lastText = item.text
+        guard rects.allSatisfy({ display.visibleFrame.contains($0) }) else { hideHint();return }
+        if lastText == item.text,lastRects==rects,chip != nil { return }
+        hideHint(); proposal = item; lastText = item.text;lastRects=rects
         let panel = NSPanel(contentRect: NSRect(x:0,y:0,width:190,height:38), styleMask:[.nonactivatingPanel,.borderless], backing:.buffered, defer:false)
         panel.level = .floating; panel.hidesOnDeactivate = false; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
         panel.contentView = NSHostingView(rootView: HStack(spacing: 2) {
@@ -139,9 +190,11 @@ import Vision
             Button { self.dismissed.insert(item.text); self.hideHint() } label: { Image(systemName:"xmark").frame(width:28,height:32) }.buttonStyle(.plain).accessibilityLabel("Bỏ qua gợi ý")
         }.font(.system(size:13)).padding(3).background(.background,in:RoundedRectangle(cornerRadius:9)).overlay(RoundedRectangle(cornerRadius:9).stroke(.secondary.opacity(0.3),lineWidth:1)))
         position(panel,above:rect,area:display.visibleFrame); chip=panel; panel.orderFrontRegardless()
-        let line = NSPanel(contentRect:NSRect(x:rect.minX,y:rect.minY-2,width:rect.width,height:2),styleMask:[.nonactivatingPanel,.borderless],backing:.buffered,defer:false)
-        line.backgroundColor = .systemTeal; line.level = .floating; line.ignoresMouseEvents = true; line.hidesOnDeactivate = false; line.hasShadow = false
-        underline=line; line.orderFrontRegardless()
+        for rect in rects {
+            let line = NSPanel(contentRect:NSRect(x:rect.minX,y:rect.minY-2,width:rect.width,height:2),styleMask:[.nonactivatingPanel,.borderless],backing:.buffered,defer:false)
+            line.backgroundColor = .systemTeal; line.level = .floating; line.ignoresMouseEvents = true; line.hidesOnDeactivate = false; line.hasShadow = false
+            underlines.append(line); line.orderFrontRegardless()
+        }
     }
     private func position(_ panel: NSPanel, above rect: NSRect, area: NSRect) {
         let y = rect.maxY + panel.frame.height + 8 <= area.maxY ? rect.maxY + 8 : rect.minY - panel.frame.height - 8
@@ -180,17 +233,22 @@ struct FRIInlineAgentSettings: View {
     var body: some View {
         Form {
             Text("Day · Nhãn nhỏ").font(.title2.bold())
-            Text("Bật một lần để Day tự nhận diện lời hẹn Việt / English trong cửa sổ bạn dùng. Không cần bôi đen hay chọn cửa sổ. Lịch chỉ được tạo khi bạn xác nhận. Ảnh xử lý trên máy, không lưu và không gửi đi.")
+            Text("Bật một lần để Day nhận diện lời hẹn Việt / English bạn đang gõ trong ô soạn thảo được hỗ trợ. Không cần bôi đen. Nội dung xử lý trên máy; lịch chỉ được tạo khi bạn xác nhận. Day tiếp tục ở thanh menu và mở khi đăng nhập.")
+            Picker("Nhận diện từ",selection:Binding(get:{agent.mode},set:{ value in Task { await agent.setMode(value) } })) {
+                Text("Lời hẹn đang gõ").tag("typing")
+                Text("Văn bản hiển thị, có thể gồm tin cũ").tag("visible")
+            }
             Text(agent.status).foregroundStyle(.secondary)
             if agent.enabled {
                 Button(agent.paused ? "Tiếp tục" : "Tạm dừng") { if agent.paused { agent.resume() } else { agent.pause() } }
                 Button("Tắt nhận diện tự động") { agent.stop() }
-                if let name=agent.selected?.owningApplication?.applicationName { Button("Bỏ qua ứng dụng \(name)") { agent.excludeCurrentApp() } }
+                if let name=agent.selectedAppName ?? agent.selected?.owningApplication?.applicationName { Button("Bỏ qua ứng dụng \(name)") { agent.excludeCurrentApp() } }
             } else {
                 Button("Bật nhận diện tự động…") { Task { await agent.start() } }
             }
             if !agent.excluded.isEmpty { Button("Đặt lại ứng dụng đã bỏ qua") { agent.clearExclusions() } }
-            Text("Đóng lịch vẫn giữ Day ở thanh menu. Tạm dừng bất cứ lúc nào; thoát Fri để tắt hoàn toàn. Day dừng khi máy khóa hoặc bật nhập mật khẩu an toàn.").font(.callout)
+            Toggle("Chạy Day khi đăng nhập máy",isOn:Binding(get:{agent.loginEnabled},set:{ value in Task { await agent.setLogin(value) } }))
+            Text("Đóng lịch vẫn giữ Day ở thanh menu. Dùng “Dừng Day và thoát hoàn toàn” để kết thúc. Day dừng khi máy khóa hoặc bật nhập mật khẩu an toàn. Ứng dụng không cung cấp vị trí văn bản sẽ chưa có highlight.").font(.callout)
         }.formStyle(.grouped).frame(minWidth:380,minHeight:400)
     }
 }

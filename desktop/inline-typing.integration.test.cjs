@@ -1,0 +1,56 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {_electron}=require('../tests/node_modules/playwright');
+test('Windows UIA: typed clause survives calendar close, exact span, confirmation and hidden relaunch',{skip:process.platform!=='win32',timeout:150000},async t=>{
+ const out=path.resolve(__dirname,'test-results/inline-typing');fs.mkdirSync(out,{recursive:true});const profile=fs.mkdtempSync(path.join(out,'profile-'));fs.writeFileSync(path.join(profile,'usage-guide-read'),'isolated verification');
+ const env={...process.env,FRI_TEST_MODE:'1',FRI_TEST_USER_DATA:profile};delete env.ELECTRON_RUN_AS_NODE;
+ const launch=extra=>_electron.launch({executablePath:process.env.FRI_TEST_EXE||require('electron'),args:[...(process.env.FRI_TEST_EXE?[]:[__dirname]),'--force-renderer-accessibility',...extra],env});
+ const loginName='FRI-test-'+path.basename(profile);
+ let ea=await launch([]);t.after(async()=>{try{await ea.evaluate(({app},name)=>app.setLoginItemSettings({openAtLogin:false,name}),loginName)}catch{}try{await ea.evaluate(({app})=>app.exit(0))}catch{}try{await ea.close()}catch{}});
+ const wait=async name=>{for(let i=0;i<100;i++){const page=ea.windows().find(p=>p.url().endsWith(name));if(page)return page;await new Promise(r=>setTimeout(r,200))}throw Error('Missing window '+name)};
+ let main=await wait('index.html');await main.waitForFunction(()=>!!window.FRI_PREVIEW);
+ await main.evaluate(()=>window.friDesktop.openInlineAssistant());
+ const settings=await wait('inline-settings.html');await settings.locator('#enable').click();
+ await settings.locator('#status').filter({hasText:'Đang tự nhận diện'}).waitFor();
+ const login=await ea.evaluate(({app})=>app.getLoginItemSettings({args:app.isPackaged?['--day-background']:[app.getAppPath(),'--day-background']}));
+ assert.equal(login.launchItems.some(item=>item.name===loginName&&item.enabled),true,'one-time enable registers hidden login startup');
+ await ea.evaluate(async({BrowserWindow})=>{
+  const source=new BrowserWindow({x:50,y:70,width:1100,height:650,title:'Day test typing',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+  await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<meta charset="utf-8"><title>Day test typing</title><style>body{font:24px Arial;padding:55px;background:#fff;color:#173c43}textarea{font:24px/1.5 Arial;width:880px;height:150px;padding:14px}p{margin-bottom:70px}</style><h2>Day typing verification</h2><p>Meet old team on 12/12/2026 at 3 pm</p><textarea aria-label="Message"></textarea>'));
+  BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html').close();source.focus();
+ });
+ const source=ea.windows().find(p=>p.url().startsWith('data:text/html'));await source.locator('textarea').click();await new Promise(r=>setTimeout(r,2600));
+ const reader=require('./inline-reader.cjs').createReader();t.after(()=>reader.stop());
+ const probe=()=>reader.query(0,'',{typedOnly:true,ownProcess:ea.process().pid,testFixture:true});
+ console.log('Waiting for foreground: Day test typing');let observation;
+ for(let i=0;i<30;i++){observation=await probe();if(observation.title==='Day test typing')break;await new Promise(r=>setTimeout(r,1000))}
+ assert.equal(observation.title,'Day test typing','bring the isolated typing fixture to the foreground before this interactive test');
+ await new Promise(r=>setTimeout(r,2000));console.log('Native editor baseline',await probe());
+ assert.equal(ea.windows().some(p=>p.url().endsWith('inline-chip.html')),false,'history is not a proposal');
+ const prefix='Nội dung trước không phải lịch. ',clause='Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30';
+ await source.locator('textarea').pressSequentially(prefix+clause,{delay:35});
+ console.log('Native editor typed',await probe());
+ const chip=await wait('inline-chip.html');await chip.locator('#label').filter({hasText:'Thêm vào Fri'}).waitFor();
+ const geometry=await ea.evaluate(async({BrowserWindow})=>{
+  const source=BrowserWindow.getAllWindows().find(w=>w.title==='Day test typing');const bounds=source.getContentBounds();
+  const pos=await source.webContents.executeJavaScript(`(()=>{const el=document.querySelector('textarea'),r=el.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(el).font;return {x:r.x+15+ c.measureText('Nội dung trước không phải lịch. ').width,y:r.y,w:r.width,h:r.height}})()`);
+  const overlay=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('468e94'));
+  return {bounds,pos,overlay:overlay?.getBounds(),focused:source.isFocused()};
+ });
+ assert.equal(geometry.focused,true);assert.ok(geometry.overlay);assert.ok(geometry.overlay.y>=geometry.bounds.y+geometry.pos.y);
+ await chip.screenshot({path:path.join(out,'label.png')});
+ assert.equal(await source.locator('textarea').evaluate(el=>el.selectionStart===el.selectionEnd),true);
+ await chip.locator('#add').click();const editor=await wait('inline-editor.html');await editor.locator('#time').waitFor();
+ assert.equal(await editor.locator('#source').textContent(),clause);assert.equal(await editor.locator('#event-title').inputValue(),'họp thiết kế');assert.equal(await editor.locator('#date').inputValue(),'2026-12-09');assert.equal(await editor.locator('#time').inputValue(),'15:30');
+ await editor.screenshot({path:path.join(out,'confirm.png')});await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});
+ assert.equal(main.isClosed(),true,'calendar renderer is released after durable flush');
+ await ea.evaluate(({app})=>app.emit('second-instance',{},[]));main=await wait('index.html');await main.waitForFunction(()=>!!window.FRI_PREVIEW);
+ const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks.length,1);assert.equal(saved.state.tasks[0].title,'họp thiết kế');
+ await ea.evaluate(({app})=>app.quit());await ea.close();ea=await launch(['--day-background']);
+ await new Promise(r=>setTimeout(r,1500));
+ assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL()==='app://fri/index.html')),false,'login launch does not create a calendar renderer');
+ await ea.evaluate(({app})=>app.emit('second-instance',{},[]));main=await wait('index.html');await main.waitForFunction(()=>!!window.FRI_PREVIEW);
+ const reloaded=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(reloaded.state.tasks[0].id,saved.state.tasks[0].id);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(profile,'inline-preferences.json'))).automatic,true);
+ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({at:new Date().toISOString(),scope:'Actual Windows UIA reader against isolated editable Electron fixture; not third-party messaging app',checks:['one-time-enable','real-login-registry-entry-isolated-name','no-history-read','typed-clause-no-selection','close-calendar-retains-Day','nonactivating-label','clause-only-confirmation','durable-save','hidden-relaunch'],geometry},null,2));
+});

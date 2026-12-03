@@ -1,6 +1,17 @@
 # Day Inline Capture — lựa chọn thiết kế và phạm vi triển khai
 
-Trạng thái 03/12/2026: người dùng đã chọn **mẫu 2 — Nhãn nhỏ**, yêu cầu áp dụng skill Apple Design. Runtime đang được kiểm thử trên branch `codex/inline-capture-20261203`. Prototype là mô phỏng; biên bản chạy thật được ghi riêng, không dùng prototype làm bằng chứng nhận diện.
+Trạng thái 03/12/2026: người dùng đã chọn **mẫu 2 — Nhãn nhỏ**, yêu cầu áp dụng skill Apple Design. Bản 0.13 trên branch `codex/day-typing-20261203` bổ sung nhận diện ô đang gõ. Prototype là mô phỏng; biên bản chạy thật được ghi riêng, không dùng prototype làm bằng chứng nhận diện.
+
+## Hợp đồng 0.13: lời hẹn đang gõ
+
+- Bật một lần; đóng lịch vẫn giữ Day ở tray/menu bar. Tự chạy khi đăng nhập theo tùy chọn đã bật; “Dừng Day và thoát hoàn toàn” kết thúc phiên. Pause và khóa màn hình xóa baseline nhận diện; tiếp tục cần thay đổi mới.
+- Mặc định đọc ô editable có con trỏ, theo dõi thay đổi và đợi ổn định. Không quét tin cũ hoặc tự tạo lịch. Câu cần có ý định hẹn và thời gian; giữ đúng ranh giới UTF-16 của chuỗi gốc.
+- Gạch dưới toàn câu hẹn đang sửa, bỏ phần chào và câu không liên quan. Nhãn vẫn nhỏ, không giành focus, cạnh đúng đoạn; chỉ click mới mở form. Nếu không xác định được geometry thì không vẽ.
+- Browser extension đọc sự kiện nhập; Windows đọc UIA; macOS đọc AX và yêu cầu Trợ năng. Chế độ cũ “Văn bản hiển thị” được giữ riêng và có thể gồm tin cũ. iOS giữ Share extension, không tuyên bố đọc/overlay app khác.
+- Ngày tương đối từ accessibility hoặc đoạn dán thiếu mốc tác giả: form yêu cầu chọn ngày. Chỉ câu browser được gõ mới hoàn toàn mới dùng thời điểm nhập làm mốc.
+- Windows hiển thị khả năng của ô đang dùng trong cài đặt. Docs/Sheets canvas hiện chưa đạt; không mô tả là hỗ trợ mọi ứng dụng. Xem [nghiên cứu, nguồn và trạng thái kiểm chứng](day-typing-research.md).
+
+Các mục lịch sử 0.12 bên dưới mô tả chế độ đọc văn bản hiển thị; hợp đồng 0.13 phía trên thay thế hành vi mặc định và Quit.
 
 ## Thiết kế đã chọn và hướng dẫn triển khai
 

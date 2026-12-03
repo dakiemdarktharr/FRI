@@ -11,9 +11,10 @@ if($('save')){
  document.addEventListener('keydown',event=>{if(event.key==='Escape')call('cancel').catch(()=>{});if(event.key==='Enter'&&!event.shiftKey&&event.target.tagName!=='SELECT'){event.preventDefault();$('save').click()}});
 }
 if($('enable')){
- $('enable').onclick=()=>call('enable',{consent:true,ocr:$('ocr').checked}).catch(()=>{});
+ $('enable').onclick=()=>call('enable',{consent:true,ocr:$('ocr').checked,login:$('login').checked}).catch(()=>{});
  $('pause').onclick=()=>call('pause').catch(()=>{});$('forget').onclick=()=>call('forget').catch(()=>{});
  $('ocr').onchange=()=>call('ocr',$('ocr').checked).catch(()=>{});$('login').onchange=()=>call('login',$('login').checked).catch(()=>{});
+ $('mode').onchange=()=>call('mode',$('mode').value).then(render).catch(()=>{});
  $('exclusions').onchange=()=>call('exclude',$('exclusions').value.split(',').map(s=>s.trim()).filter(Boolean)).catch(()=>{});
  call('state').then(render).catch(()=>{});
 }
@@ -26,6 +27,8 @@ function render(data){
   $('status').textContent=data.enabled?(data.paused?'Đã tạm dừng':data.locked?'Đã dừng khi máy khóa':'Đang tự nhận diện trong cửa sổ bạn sử dụng'):'Đang tắt';
   $('enable').hidden=data.enabled;$('pause').hidden=$('forget').hidden=!data.enabled;$('pause').textContent=data.paused?'Tiếp tục':'Tạm dừng';
   $('ocr').checked=!!data.ocr;$('login').checked=!!data.login;
+  $('mode').value=data.mode||'typing';$('ocr-option').hidden=data.mode!=='visible';
+  if($('capability')){const messages={waiting:'Day đợi bạn gõ trong ô soạn thảo.',ready:'Ô soạn thảo đang dùng có hỗ trợ nhận diện.',excluded:'Đã bỏ qua cửa sổ này theo thiết lập riêng tư.',unsupported:'Ô đang dùng chưa cung cấp văn bản và con trỏ cần thiết. Day chưa nhận diện được tại đây.','too-large':'Ô soạn thảo quá dài để nhận diện lời hẹn đang gõ.','no-geometry':'Đã thấy lời hẹn nhưng chưa có vị trí chữ đáng tin để highlight.'};$('capability').textContent=data.enabled&&!data.paused&&!data.locked&&data.mode==='typing'?(messages[data.capability]||messages.waiting):'';}
   if(document.activeElement!==$('exclusions'))$('exclusions').value=(data.excluded||[]).join(', ');
   error(data.error||'');
  }

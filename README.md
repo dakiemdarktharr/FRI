@@ -1,6 +1,6 @@
 # FRI — trợ lý AI quản lý thời gian
 
-Mã nguồn FRI cho MoMo Tech Contest 2026, phiên bản **0.12.0 — Day Nhãn nhỏ**, ngày 03/12/2026. FRI giúp người học chuyển lịch học, lời hẹn và deadline thành kế hoạch có thể kiểm tra, sửa và hoàn tác. Lịch được lưu trên thiết bị; OCR tiếng Việt/Anh chạy cục bộ bằng Tesseract. Người dùng xác nhận tên sự kiện đọc từ ảnh trước khi lưu. Bản ZIP 0.11.0 đã đóng băng được giữ nguyên; bản này là nhánh tính năng mới.
+Mã nguồn FRI cho MoMo Tech Contest 2026, phiên bản **0.13.0 — Day nhận diện lời hẹn đang gõ**, ngày 03/12/2026. FRI giúp người học chuyển lịch học, lời hẹn và deadline thành kế hoạch có thể kiểm tra, sửa và hoàn tác. Lịch được lưu trên thiết bị; nhận diện Việt/English chạy cục bộ. Day gợi ý câu đang sửa trong ô được hỗ trợ, người dùng xác nhận trước khi lưu. Các ZIP 0.11/0.12 đã đóng băng được giữ nguyên; bản này phát triển trên nhánh riêng.
 
 **Chạy bản web theo mục 1 để nghiệm thu nhanh. Không cần tài khoản hoặc API key.** ZIP này là gói mã nguồn; commit chính xác nằm trong `CONTEST-SOURCE.json` ở cùng cấp README. Thư viện được cài lại từ các lockfile. Video demo dự thi, slide thuyết trình, bộ cài và dữ liệu cá nhân không nằm trong gói. Video tại `website/assets/` là tài nguyên website và được giữ để build đầy đủ.
 
@@ -32,9 +32,9 @@ Web PDF/Word cần xuất thành ảnh trang hoặc dán văn bản. Desktop có
 
 ### Day · Nhãn nhỏ
 
-- Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản**. Dán câu Việt/English, bấm nhãn nhỏ rồi kiểm tra và lưu. Ngày tương đối trong tin cũ để trống cho xác nhận. [Tiện ích Chrome/Edge](extension/README.md) tự nhận diện chữ đang hiển thị sau khi cấp quyền cho website một lần; riêng website FRI không tự đọc các ứng dụng khác.
-- Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri… → Bật nhận diện tự động**. Day tự theo cửa sổ đang dùng, không cần chọn lại hoặc bôi đen. UI Automation đọc chữ/vị trí; OCR local xử lý khi ứng dụng không xuất văn bản. Close lịch giữ helper ở tray; Pause ngừng đọc; Quit tắt hẳn. Consent và trạng thái tạm dừng được giữ khi mở lại. Chỉ xác nhận mới lưu lịch; có thể bỏ qua ứng dụng trong cài đặt.
-- macOS/iOS: xem [rebuild 0.12.0](docs/apple/20-DAY-INLINE-REBUILD.md). iOS dùng Share extension, không có overlay xuyên ứng dụng. Bằng chứng build và bằng chứng chạy UI được báo riêng.
+- Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản** để dán và kiểm tra câu. [Tiện ích Chrome/Edge](extension/README.md) nhận diện câu đang gõ trong input/textarea/contenteditable sau khi cấp quyền site một lần; riêng website FRI không đọc các ứng dụng khác. Lịch web và desktop chưa tự đồng bộ.
+- Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri… → Bật nhận diện tự động**. UI Automation đọc ô đang gõ, không cần chọn lại hoặc bôi đen. Close lịch giải phóng renderer sau lưu, giữ Day ở tray. Pause ngừng đọc; “Dừng Day và thoát hoàn toàn” kết thúc phiên. Một lần bật có tùy chọn chạy nền khi đăng nhập. Chỉ xác nhận mới lưu; có thể bỏ qua ứng dụng. Thiếu geometry thì không highlight. OCR chỉ dùng trong chế độ riêng “Văn bản hiển thị”.
+- macOS/iOS: xem [rebuild 0.13.0](docs/apple/21-DAY-TYPING-REBUILD.md). Mac dùng Trợ năng cho ô đang gõ; iOS dùng Share extension, không có overlay xuyên ứng dụng. Bằng chứng build và bằng chứng chạy UI được báo riêng.
 - Thiết kế được người dùng chọn: [Nhãn nhỏ theo Apple Design](docs/inline-capture-design.md). Không tự sửa lịch cũ khi câu nói “đổi lịch”; phải xác nhận tạo một lịch mới. Các khung giờ chồng nhau và lịch trùng được kiểm tra khi ghi vào kho.
 
 ## 2. Chạy và build Windows desktop
@@ -58,14 +58,14 @@ Kết quả ở `dist/`; script dùng `--publish never`. Build development chưa
 
 ## 3. Mã nguồn Apple và Android
 
-**Apple:** source Swift hiện nhắm **0.12.0 build 14**, gồm macOS/iOS, WidgetKit và Share extension. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
+**Apple:** source Swift hiện nhắm **0.13.0 build 15**, gồm macOS/iOS, WidgetKit và Share extension. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
 
 ```sh
 node apple/Tools/rebuild-handoff.cjs check
 bash apple/Tools/rebuild-on-mac.sh doctor
 ```
 
-Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.12.0 build 14](docs/apple/20-DAY-INLINE-REBUILD.md). Đã build Mac universal ad-hoc và iOS Simulator có Share extension trên runner Mac; test và các gate UI còn lại được ghi trong [biên bản Day](docs/inline-capture-verification.md). App Group, Keychain, signing/notarization và kiểm thử trên thiết bị thật cần cấu hình của chủ dự án. [Receipt 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md) được giữ làm lịch sử. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
+Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.13.0 build 15](docs/apple/21-DAY-TYPING-REBUILD.md). CI tạo Mac universal ad-hoc và iOS Simulator có Share extension; xem trạng thái kiểm chứng trong [nghiên cứu Day](docs/day-typing-research.md). App Group, Keychain, signing/notarization và kiểm thử trên thiết bị thật cần cấu hình của chủ dự án. [Receipt 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md) được giữ làm lịch sử. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
 
 **Android:** giữ toàn bộ [source và hướng dẫn](mobile/README.md) ở mốc **0.5.0 alpha**, hiện tạm dừng phát triển. Không coi Android là bản có đủ tính năng 0.11.0. Cấu hình SDK và kiểm thử nằm trong `mobile/`.
 
@@ -147,7 +147,9 @@ Test trình duyệt dùng profile/nguồn tổng hợp riêng, ghi kết quả v
 
 Runtime kế thừa commit `6824b006a779ea000b0fe7405218bfa6632396fb`, nơi đã sửa clipping sidebar, viewport thấp, file input và form hẹp. Các receipt bàn giao trước ghi 635 kiểm tra layout, 82 kiểm tra safety/lifecycle/storage và 9 kiểm tra Windows đã cài. ZIP hiện tại được kiểm tra lại sau giải nén; receipt `source-reproduction.json` và SHA-256 nằm cạnh ZIP ở thư mục bàn giao, không cần tải vào ô mã nguồn. Output lịch sử không được sao chép vào source ZIP.
 
-Giới hạn: OCR có thể mất dấu/tên; ngày tương đối thiếu timestamp cần chọn ngày cụ thể. Docs/Sheets/chat thật, TCC macOS, Share trên iPhone/iPad và ký/notarization cần bằng chứng riêng. Theo dõi trạng thái hiện tại trong [biên bản Day](docs/inline-capture-verification.md). Xem [phạm vi candidate](docs/momo-candidate-2026-12-02.md). Link `output/` trong tài liệu lịch sử chỉ kết quả các vòng trước, không phải file bị thiếu để build.
+Kiểm thử Day 0.13: `node --test preview/inline-capture.test.cjs preview/inline-edit.test.cjs tests/inline-capture.test.cjs tests/inline-extension.test.cjs`; Windows: `node --test desktop/inline-lifecycle.integration.test.cjs` và `node --test desktop/inline-typing.integration.test.cjs`. Phép thử typing cần cửa sổ thử ở foreground, dùng kho riêng và đăng ký startup với tên riêng rồi dọn entry đó.
+
+Giới hạn: OCR có thể mất dấu/tên; ngày tương đối thiếu timestamp cần chọn ngày cụ thể. Docs/Sheets thực ở cấu hình đã thử chưa có highlight; không tuyên bố hỗ trợ mọi app. TCC macOS, Share trên iPhone/iPad và ký/notarization cần bằng chứng riêng. Theo dõi [nghiên cứu và phạm vi 0.13](docs/day-typing-research.md), [hướng dẫn Apple 0.13](docs/apple/21-DAY-TYPING-REBUILD.md); [biên bản Day 0.12](docs/inline-capture-verification.md) là lịch sử. Xem [phạm vi candidate](docs/momo-candidate-2026-12-02.md). Link `output/` trong tài liệu lịch sử chỉ kết quả các vòng trước, không phải file bị thiếu để build.
 
 ## 9. Đóng lại đúng một ZIP mã nguồn
 

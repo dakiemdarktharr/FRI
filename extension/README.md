@@ -2,10 +2,12 @@
 
 Chạy `node extension/build.mjs`, mở trang quản lý tiện ích Chrome/Edge, chọn **Load unpacked / Tải tiện ích đã giải nén** và thư mục `extension/dist`.
 
-Bấm biểu tượng Day và cấp quyền cho **website hiện tại** một lần. Từ đó, Day tự tìm lời hẹn trong chữ đang hiển thị trên website này, kể cả lần mở sau; không cần bôi đen hay bấm lại mỗi câu. Bấm biểu tượng lần nữa để tắt và thu hồi quyền của site. Nhãn mở cửa sổ Fri web để xác nhận rồi lưu; bỏ qua bằng nút × hoặc Escape.
+Bấm biểu tượng Day và cấp quyền cho **website hiện tại** một lần. Từ đó, Day nhận diện lời hẹn Việt/English **bạn đang gõ** trên website này, kể cả lần mở sau; không cần bôi đen hay bấm lại mỗi câu. Mở hoặc focus một đoạn có sẵn không tạo gợi ý. Bấm biểu tượng lần nữa để tắt và thu hồi quyền của site. Nhãn mở cửa sổ Fri web để xác nhận rồi lưu; bỏ qua bằng nút × hoặc Escape.
 
 Tiện ích không xin quyền tất cả website ngay khi cài. Không đọc khi tab ẩn, mất focus, focus ở ô mật khẩu/OTP hoặc trang có tiêu đề đăng nhập/thanh toán mà bộ lọc nhận biết được. Nhận diện chạy trên máy. Câu chỉ chuyển sang Fri trong URL fragment sau khi bấm; Fri xóa fragment khi mở form. Lịch web lưu ở trình duyệt, chưa tự đồng bộ với desktop.
 
-Giới hạn: DOM text đơn có hình học đáng tin; chưa đọc canvas Google Docs/Sheets, input/textarea, iframe hoặc shadow DOM đóng. **Day bên ngoài Fri** trên Windows/macOS dùng nhận diện cửa sổ để xử lý các ứng dụng không xuất DOM text. Không vẽ nhãn nếu không định vị được cụm chữ. Chưa phát hành lên cửa hàng tiện ích.
+Hỗ trợ input, textarea và contenteditable cung cấp hình học đáng tin. Chờ kết thúc composition/IME, lấy đúng câu đang sửa và offset UTF-16 gốc; hỗ trợ tiếng Việt dạng dấu tách rời và emoji. Chỉ câu được gõ mới hoàn toàn mới có mốc “hôm nay” cho ngày tương đối; đoạn dán hoặc có sẵn cần chọn ngày cụ thể.
 
-Kiểm thử cài extension thật trong profile Chromium riêng với fixture localhost đã xác minh tự nhận diện, thay đổi nội dung, vị trí underline, tiếng Việt/Anh, click mở Fri, bỏ qua câu phủ định và ô mật khẩu. Fixture không phải bằng chứng Google Docs/Sheets thật; hộp thoại cấp quyền Chrome cần kiểm tra riêng. Xem [biên bản](../docs/inline-capture-verification.md).
+Chưa hỗ trợ canvas Google Docs/Sheets, iframe, shadow DOM đóng, chữ xoay hoặc ô không cung cấp vị trí đáng tin. **Day bên ngoài Fri** trên Windows/macOS có adapter accessibility riêng nhưng cũng phụ thuộc ứng dụng; không tự chuyển sang quét màn hình để đoán lời người dùng vừa gõ. Chưa phát hành lên cửa hàng tiện ích.
+
+Kiểm thử cài extension thật trong profile Chromium riêng với fixture localhost đã xác minh các loại ô nhập, ranh giới underline, tiếng Việt/Anh, IME, click mở Fri, bỏ qua lịch sử, câu phủ định và ô mật khẩu. Fixture không phải bằng chứng Google Docs/Sheets thật; hộp thoại cấp quyền Chrome cần kiểm tra riêng. Xem [nghiên cứu và phạm vi 0.13](../docs/day-typing-research.md).

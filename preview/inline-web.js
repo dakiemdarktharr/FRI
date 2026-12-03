@@ -34,7 +34,7 @@
   // The fragment stays on-device and is consumed only as untrusted draft text.
   // Nothing is saved before the user confirms the normal editor.
   if(location.hash.startsWith('#fri-capture=')&&location.hash.length<=8000){
-   try{const incoming=new URLSearchParams(location.hash.slice(1)).get('fri-capture');history.replaceState(null,'',location.pathname+location.search);if(incoming?.length<=1200)intake(incoming)}catch{}
+   try{const params=new URLSearchParams(location.hash.slice(1)),incoming=params.get('fri-capture'),stamp=params.get('fri-authored'),age=Date.now()-Date.parse(stamp);history.replaceState(null,'',location.pathname+location.search);if(incoming?.length<=1200){const item=Core.analyzeEdit(incoming,{caret:incoming.length,sourceTimestamp:Number.isFinite(age)&&age>=0&&age<=60000?stamp:''});if(item)review(item);else intake(incoming)}}catch{}
   }
  };
 })();

@@ -8,7 +8,7 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+': recogn
  const browser=await engine.launch(),context=await browser.newContext({timezoneId:'Asia/Ho_Chi_Minh',locale:'vi-VN'});try{
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'#fri-capture='+encodeURIComponent('Hẹn họp nhóm ngày 07/12/2026 lúc 14h30'));
-  await page.locator('.inline-small-label').click();assert.equal(await page.locator('#inline-title').inputValue(),'họp nhóm');assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-07');assert.equal(await page.locator('#inline-time').inputValue(),'14:30');
+  await page.locator('#inline-title').waitFor();assert.equal(await page.locator('#inline-title').inputValue(),'họp nhóm');assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-07');assert.equal(await page.locator('#inline-time').inputValue(),'14:30');
   await page.locator('#inline-submit').click();await page.waitForFunction(()=>window.FRI_PREVIEW.getState().tasks.length===1);await page.reload();await page.waitForFunction(()=>window.FRI_PREVIEW?.getState().tasks.length===1);
   for(const title of ['họp nhóm','Họp trùng giờ']){
    await page.getByRole('button',{name:'Sửa',exact:true}).click();await page.getByRole('menuitem',{name:'Công cụ lập kế hoạch',exact:true}).click();await page.getByRole('menuitem',{name:'Day · Nhận lịch từ văn bản',exact:true}).click();
@@ -43,7 +43,7 @@ test('landing page Day section fits mobile and desktop and opens a real draft',a
    const bounds=await section.evaluate(el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:el.scrollWidth,client:el.clientWidth}});
    assert.ok(bounds.left>=0&&bounds.right<=bounds.viewport+1&&bounds.scroll<=bounds.client+1,JSON.stringify(bounds));
    await section.screenshot({path:path.join(__dirname,`test-results/inline/landing-${width}.png`)});
-   await section.getByRole('link',{name:'Try a sentence'}).click();await page.locator('.inline-small-label').click();assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-09');await page.close();
+   await section.getByRole('link',{name:'Try a sentence'}).click();await page.locator('#inline-date').waitFor();assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-09');await page.close();
   }
  }finally{await browser.close()}
 });

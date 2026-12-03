@@ -180,7 +180,7 @@ def create(output):
             'sourceCommit': head, 'sourceTree': pkg.git('rev-parse', head + '^{tree}').decode().strip(),
             'candidateVersion': json.loads(pkg.git('show', head + ':desktop/package.json'))['version'], 'artifactSourceCommit': head,
             'previousFrozenSourceCommit': '215a09199dba25e2a472cbc018c6f6bc65b85491',
-            'verificationDocument': 'docs/day-0131-verification.md',
+            'verificationDocument': 'docs/day-0132-verification.md',
             'kind': 'source-only-form-upload', 'sizeLimitBytes': MAX_BYTES,
             'exclusions': ['artifacts/: built installers', 'output/: generated evidence and contest demo/slides'],
             'websiteBuildMediaIncluded': True, 'mediaEdited': False,

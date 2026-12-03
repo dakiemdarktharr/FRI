@@ -28,6 +28,8 @@ import ServiceManagement
     private var editor: NSPanel?
     private var proposal: InlineCaptureProposal?
     private var lastText = ""
+    private var lastEditedText: String?
+    private var lastEditedCaret = -1
     private var dismissed = Set<String>()
     private var generation = 0
     private var suspended = false
@@ -77,7 +79,7 @@ import ServiceManagement
             while !Task.isCancelled {
                 guard let self else { return }
                 await self.sample()
-                do { try await Task.sleep(for: .milliseconds(1100)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(self.mode == "typing" ? 250 : 1100)) } catch { return }
             }
         }
     }
@@ -102,7 +104,7 @@ import ServiceManagement
     }
     func clearExclusions() { excluded=[]; UserDefaults.standard.removeObject(forKey:"FRI.Day.excluded") }
     private func hideHint() { chip?.orderOut(nil); chip = nil; underlines.forEach { $0.orderOut(nil) }; underlines=[]; proposal = nil; lastText = "";lastRects=[] }
-    private func clearEditing() { editElement=nil;recognizer?.resetEditing();hideHint() }
+    private func clearEditing() { editElement=nil;lastEditedText=nil;lastEditedCaret = -1;dismissed.removeAll();recognizer?.resetEditing();hideHint() }
     private func sampleEditing() {
         guard enabled,!paused,!suspended,!IsSecureEventInputEnabled(),AXIsProcessTrusted(),
               let app=NSWorkspace.shared.frontmostApplication,app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
@@ -110,9 +112,12 @@ import ServiceManagement
               (app.localizedName ?? "").range(of:#"codex|chatgpt|password|bitwarden|keepass|lastpass"#,options:[.regularExpression,.caseInsensitive]) == nil,
               let sample=FRIEditAccessibility.read(pid:app.processIdentifier) else { clearEditing(); return }
         if recognizer == nil { recognizer=try? InlineCaptureRecognition() }
-        if editElement == nil || !CFEqual(editElement,sample.element) { recognizer?.resetEditing();editElement=sample.element;editIdentity += 1;hideHint() }
+        if editElement == nil || !CFEqual(editElement,sample.element) { recognizer?.resetEditing();editElement=sample.element;editIdentity += 1;lastEditedText=nil;dismissed.removeAll();hideHint() }
         selectedBundle=app.bundleIdentifier;selectedAppName=app.localizedName
-        guard let item=recognizer?.observeEdit(sample.text,controlID:"\(app.processIdentifier):\(editIdentity)",caret:sample.caret),
+        let unchanged = lastEditedText == sample.text && lastEditedCaret == sample.caret
+        if lastEditedText != sample.text { dismissed.removeAll() }
+        lastEditedText=sample.text;lastEditedCaret=sample.caret
+        guard let item=recognizer?.observeEdit(sample.text,controlID:"\(app.processIdentifier):\(editIdentity)",caret:sample.caret) ?? (unchanged ? proposal : nil),
               !dismissed.contains(item.text),let span=item.sourceSpan else { hideHint();return }
         let rects=FRIEditAccessibility.rectangles(sample,start:span.start,end:span.end)
         guard !rects.isEmpty,NSWorkspace.shared.frontmostApplication?.processIdentifier==app.processIdentifier,

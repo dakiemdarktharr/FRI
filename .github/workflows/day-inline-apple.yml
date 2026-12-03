@@ -38,14 +38,14 @@ jobs:
           set -o pipefail
           xcodebuild build -project apple/FRI.xcodeproj -scheme FRIMac -configuration Release -destination 'generic/platform=macOS' -derivedDataPath output/day-apple/mac ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= FRI_MAC_STORAGE_MODE=standalone FRI_MAC_ENTITLEMENTS=Config/MacStandalone.entitlements 2>&1 | tee output/day-apple/mac-build.log
           codesign --verify --deep --strict output/day-apple/mac/Build/Products/Release/FRIMac.app
-          ditto -c -k --sequesterRsrc --keepParent output/day-apple/mac/Build/Products/Release/FRIMac.app output/day-apple/FRI-0.13.1-mac-universal-local.zip
+          ditto -c -k --sequesterRsrc --keepParent output/day-apple/mac/Build/Products/Release/FRIMac.app output/day-apple/FRI-0.13.2-mac-universal-local.zip
       - name: Build iOS Simulator app and Share extension
         if: always()
         run: |
           set -o pipefail
           xcodebuild build -project apple/FRI.xcodeproj -scheme FRIiOS -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath output/day-apple/ios CODE_SIGNING_ALLOWED=NO 2>&1 | tee output/day-apple/ios-build.log
           test -d output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app/PlugIns/FRIiOSShare.appex
-          ditto -c -k --sequesterRsrc --keepParent output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app output/day-apple/FRI-0.13.1-ios-simulator.zip
+          ditto -c -k --sequesterRsrc --keepParent output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app output/day-apple/FRI-0.13.2-ios-simulator.zip
       - name: Upload builds and honest logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

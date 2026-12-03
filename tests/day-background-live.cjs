@@ -22,6 +22,9 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
   receipt.initialWindows=await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().length);
   if(receipt.initialWindows!==0)throw Error('Expected no FRI windows before source typing');
   receipt.zeroWindowsAt=new Date().toISOString();write();console.log('Day running; zero FRI windows; isolated profile:',profile);
+  await ea.evaluate(({app})=>{globalThis.dayMetrics=[];app.on('fri:day-metric',m=>{globalThis.dayMetrics.push(m);if(globalThis.dayMetrics.length>2000)globalThis.dayMetrics.shift()})});
+  let armedAt=0;
+  const matrix=process.env.FRI_CASE_MATRIX?JSON.parse(fs.readFileSync(process.env.FRI_CASE_MATRIX,'utf8')):[];let matrixIndex=0,matrixAfter=Date.now();
   const deadline=Date.now()+20*60*1000;let previous='';
   while(Date.now()<deadline){
    await new Promise(r=>setTimeout(r,350));
@@ -33,8 +36,16 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
     if(!receipt.confirmedAt){receipt.confirmedAt=new Date().toISOString();await editor.screenshot({path:path.join(out,'confirmed.png')});write();console.log('Confirmed in isolated calendar');}
    }
    const commandFile=path.join(out,'command.json');
+   if(matrix[matrixIndex]&&!fs.existsSync(commandFile)){
+    const next=matrix[matrixIndex],digest=require('node:crypto').createHash('sha256').update(next.draft).digest('hex');
+    const seen=await ea.evaluate(()=>globalThis.dayMetrics?.findLast(m=>m.phase==='edit-observed'));
+    if(seen?.digest===digest&&!seen.baseline&&seen.process==='Zalo'&&seen.at>matrixAfter&&Date.now()-seen.at>=1200){
+     fs.writeFileSync(commandFile,JSON.stringify({action:'check',...next}));matrixIndex++;
+    }
+   }
    if(fs.existsSync(commandFile)){
     const command=JSON.parse(fs.readFileSync(commandFile,'utf8'));fs.unlinkSync(commandFile);
+    if(command.action==='arm'){armedAt=Date.now();await ea.evaluate(()=>{globalThis.dayMetrics=[]});console.log('Armed timing case',command.id);}
     if(command.action==='check'){
      const result={id:command.id,at:new Date().toISOString(),expected:command.expected,pass:true,windows};
      try{
@@ -43,6 +54,11 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
       const review=ea.windows().find(p=>p.url().endsWith('inline-editor.html'));
       if(command.expected==='none'&&windows.length)throw Error('Unexpected FRI window');
       if(command.expected==='suggestion'&&(!chip||!windows.some(w=>w.kind==='highlight')))throw Error('Missing suggestion or highlight');
+      if(command.expected==='suggestion'){
+       const metrics=await ea.evaluate(()=>globalThis.dayMetrics||[]),visible=metrics.findLast(m=>m.phase==='highlight-visible'),edit=metrics.findLast(m=>m.phase==='edit-observed'&&m.at<=(visible?.at||0));
+       if(visible&&edit&&edit.at>=armedAt)result.timing={observedEditToHighlightMs:visible.at-edit.at,editObservedAt:edit.at,highlightAt:visible.at,pollIntervalMs:200,definition:'Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency'};
+       const reads=metrics.filter(m=>m.phase==='read').map(m=>m.ms).sort((a,b)=>a-b);result.readerMs={samples:reads.length,min:reads[0],p50:reads[Math.floor(reads.length*.5)],p95:reads[Math.floor(reads.length*.95)],max:reads.at(-1)};
+      }
       if(command.expected==='editor'&&!review)throw Error('Missing confirmation editor');
       if(command.draft!==undefined){
        const observed=await reader.query(0,'',{typedOnly:true,ownProcess:receipt.pid});
@@ -63,6 +79,15 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
        if(result.ui.overflow)throw Error('Horizontal UI clipping');
        await page.screenshot({path:path.join(out,command.id+'.png')});
       }
+      if(chip&&command.reviewFields){
+       await chip.locator('#add').click();let form;
+       for(let n=0;n<50&&!form;n++){form=ea.windows().find(p=>p.url().endsWith('inline-editor.html'));if(!form)await new Promise(r=>setTimeout(r,50));}
+       await form.locator('#event-title').waitFor();
+       result.fields={title:await form.locator('#event-title').inputValue(),date:await form.locator('#date').inputValue(),time:await form.locator('#time').inputValue(),source:await form.locator('#source').textContent()};
+       for(const [key,value]of Object.entries(command.reviewFields))if(result.fields[key]!==value)throw Error('Incorrect '+key+': '+result.fields[key]);
+       if(command.save){await form.locator('#save').click();await form.locator('#success').waitFor({state:'visible'});result.saved=true;result.successText=await form.locator('#success').textContent();}else await form.locator('#cancel').click();
+      }
+      if(chip&&command.dismiss){await chip.locator('#dismiss').click();result.dismissed=true;}
       if(review){
        result.fields={title:await review.locator('#event-title').inputValue(),date:await review.locator('#date').inputValue(),time:await review.locator('#time').inputValue(),source:await review.locator('#source').textContent()};
        for(const [key,value] of Object.entries(command.fields||{}))if(result.fields[key]!==value)throw Error('Incorrect '+key);
@@ -70,7 +95,7 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
        if(!result.saveVisible)throw Error('Save action clipped');
       }
      }catch(error){result.pass=false;result.error=error.message}
-     (receipt.cases||=[]).push(result);write();console.log('Check',result.id,result.pass?'PASS':'FAIL',result.error||'');
+     (receipt.cases||=[]).push(result);matrixAfter=Date.now();write();console.log('Check',result.id,result.pass?'PASS':'FAIL',result.error||'');
     }
     if(command.action==='inspect-saved'){
      await ea.evaluate(({app})=>app.emit('second-instance',{},[]));

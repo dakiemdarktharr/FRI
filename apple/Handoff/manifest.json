@@ -3,11 +3,11 @@
   "referenceCommit": "9c54f865eac3a17a269db75aafdfd963ce306d97",
   "designRevision": "2026-12-03",
   "nativeTarget": {
-    "version": "0.13.1",
-    "build": 17,
+    "version": "0.13.2",
+    "build": 18,
     "status": "see-day-typing-research-for-build-and-ui-evidence"
   },
-  "windows": "0.13.1",
+  "windows": "0.13.2",
   "android": "0.5.0 (new development paused by user)",
   "nativeBaseline": "0.10.4 build 12; source automation 0.10.0, sound feedback 0.10.1, opaque workspace 0.10.2, sidebar 0.10.3 and widget composition 0.10.4; Release builds and iOS Simulator PASS, Mac UI suite has recorded failures; Developer ID, notarization and physical-device gates pending",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Resource links hash resolved target content and record their checkout-relative target path. Refresh intentionally after reviewing reference changes.",
@@ -15,7 +15,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "8dee588533ebbcc99a58ccb561ab5fe9afe70750d73673eb9d4e01305c628b50"
+      "sha256": "f28890c69676579815ffe92f5925b348e55028e754f2a6c059f8d6fa03f7b264"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -25,7 +25,7 @@
     {
       "path": "apple/FRI.xcodeproj/project.pbxproj",
       "mode": "utf8-lf",
-      "sha256": "c30db1038c08820fe43ab8330c5f4c710759d067381047a0ee525e1a93415ec9"
+      "sha256": "af38cd876b79ec2ed09cdaa59f74bfd5d1500d4922844b0cd360014357550f1d"
     },
     {
       "path": "apple/FRI/FRIApp.swift",
@@ -45,7 +45,7 @@
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
       "mode": "utf8-lf",
-      "sha256": "01a470806d2a14bfd2f2a259ea1210506e796703ea4357432bddf598ced98937"
+      "sha256": "7547fa5bccdd4f35f1fe16cc359a2261013aebd7326136c53e9f00537b7895ed"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
@@ -290,7 +290,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/InlineCapture.swift",
       "mode": "utf8-lf",
-      "sha256": "d8da37d381f6dfb26ae5f5917bc907603dd9024a3edba82c08061870629f1d44"
+      "sha256": "c7d38f25fd6089e57621b037c19dc64fde6e02e7bd9626968376f275be2137cb"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/backup.cjs",
@@ -310,7 +310,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "a6ff634fa9f110292bd869fbfacc78923051ebe764572562343761a7daf40fdb"
+      "sha256": "bd309b8c2db3b46b35f368a75f6dc0121a5a07d13917e2ba12791f6a972452f2"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js",
@@ -355,7 +355,7 @@
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/InlineCaptureTests.swift",
       "mode": "utf8-lf",
-      "sha256": "9acafab88581cec054f9a3b411443cc5aed0b108e28c907bd1373fea849a5a48"
+      "sha256": "258dbba313fe7a9f184e5c4a4513490d278d84304e10dc366260e0fd87d39e60"
     },
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/NativeSourceTests.swift",
@@ -410,7 +410,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "5b2c2307105e6f03af31674597ed96db95b84b95ab0614aec0fbb4edb7f8e4f7"
+      "sha256": "b0466672611c8ffa2446693fdb322e11fbdc4ee92d4a3f55b96b9397c800c86e"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -440,7 +440,7 @@
     {
       "path": "apple/project.yml",
       "mode": "utf8-lf",
-      "sha256": "6f782568f941a4c09ae30f13a475130b62a74763c523072083d2fa814bf6ae73"
+      "sha256": "ef1f7e24e373ce22660b12c172359441f800fa6db0763307e46cf6ccee28aa5c"
     },
     {
       "path": "brand/README.md",
@@ -530,7 +530,7 @@
     {
       "path": "desktop/inline-assistant.cjs",
       "mode": "utf8-lf",
-      "sha256": "44676f52233a820f2ea9757183427834398bd13eb5c208cecb2ec1b803d5f9b1"
+      "sha256": "da867caceb25e38d481835d867b2825d8a031681c080f94a06a6619bff72101b"
     },
     {
       "path": "desktop/inline.css",
@@ -703,6 +703,11 @@
       "sha256": "8b63b00f7d4246dcff6bd266cba469bbb86930977381bb25fa5ad27d6a26e937"
     },
     {
+      "path": "docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "115be3be45de3fbd78d02eb815484054adedcc608f1c1e4a53443322fd2ad632"
+    },
+    {
       "path": "docs/apple/reference-010/README.md",
       "mode": "utf8-lf",
       "sha256": "ab714affe70c5ca995df60b9044435f1fe8598a6089837504e2b614776099959"
@@ -858,6 +863,11 @@
       "sha256": "25b9f87de9bddb5e95c0a21e942ae716870ec1fc6880695556b5554af1717993"
     },
     {
+      "path": "docs/day-0132-verification.md",
+      "mode": "utf8-lf",
+      "sha256": "3eb722adfe60c8ed4bb04273d97b343edaf4a720e8093e7a2408ae10e59dec98"
+    },
+    {
       "path": "docs/day-typing-research.md",
       "mode": "utf8-lf",
       "sha256": "ded4c7024af2dd4125684bb2836d787e87904dec81611a1ebe0082d270de8f45"
@@ -980,7 +990,12 @@
     {
       "path": "preview/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "a6ff634fa9f110292bd869fbfacc78923051ebe764572562343761a7daf40fdb"
+      "sha256": "bd309b8c2db3b46b35f368a75f6dc0121a5a07d13917e2ba12791f6a972452f2"
+    },
+    {
+      "path": "preview/inline-message-corpus.test.cjs",
+      "mode": "utf8-lf",
+      "sha256": "d1fcfff4b65c1fc222dbaa36ba9b882329d27ec0a49fcf559a557ae4745bb29c"
     },
     {
       "path": "preview/inline-web.css",
@@ -1091,6 +1106,11 @@
       "path": "test-portal/api/portal.js",
       "mode": "utf8-lf",
       "sha256": "90acfe77275b83771afe2b13407483468bbdc53735cbc9bca711f3330acfb8bb"
+    },
+    {
+      "path": "tests/fixtures/day-message-corpus.json",
+      "mode": "utf8-lf",
+      "sha256": "c7759d5cd19e7ba9ecf8c0170a2d4279af8b8ae49eca2bfc0a5d3c6f888843ac"
     },
     {
       "path": "tests/fixtures/schedules/01-table.html",

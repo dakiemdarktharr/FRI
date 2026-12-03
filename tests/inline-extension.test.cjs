@@ -30,8 +30,16 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  await new Promise(r=>setTimeout(r,31000));assert.ok(await find('label'),'unchanged draft stays actionable after 30 seconds');
  // The click uses the real closed-shadow button's geometry, not a page mock.
  const button=(await waitLabel()).children.find(n=>n.nodeName==='BUTTON');assert.ok(button);const box=(await cdp.send('DOM.getBoxModel',{backendNodeId:button.backendNodeId})).model.border;
+ await worker.evaluate(()=>chrome.runtime.onMessage.addListener(message=>{if(message.type==='fri-review')globalThis.lastReview=message}));
  const created=context.waitForEvent('page');await page.mouse.click((box[0]+box[2])/2,(box[1]+box[5])/2);const popup=await created;await popup.waitForURL('https://getfri.vercel.app/app/**');
- assert.match(popup.url(),/#fri-capture=/);assert.match(popup.url(),/fri-authored=/);await popup.close();
+ // The live app consumes and clears its fragment immediately. Verify the
+ // actual handoff payload and resulting form instead of racing history cleanup.
+ const handoff=await worker.evaluate(()=>globalThis.lastReview);assert.equal(handoff.text,'Meet design team on 12/12/2026 at 3 pm');assert.ok(Number.isFinite(Date.parse(handoff.sourceTimestamp)));
+ await popup.locator('#inline-title').waitFor();assert.equal(await popup.locator('#inline-title').inputValue(),'Meet design team');assert.equal(await popup.locator('#inline-time').inputValue(),'15:00');await popup.close();
+ // Adding/dismissing the first message must not blacklist its words forever.
+ await page.bringToFront();await page.locator('#sentence').fill('');await page.locator('#sentence').pressSequentially('Meet design team on 12/12/2026 at 3 pm',{delay:10});await waitLabel();
+ await page.locator('#sentence').press('Escape');await new Promise(r=>setTimeout(r,500));assert.equal(await find('label'),null,'dismissed revision stays hidden');
+ await page.locator('#sentence').press('ControlOrMeta+A');await page.locator('#sentence').pressSequentially('Meet design team on 12/12/2026 at 3 pm',{delay:10});await waitLabel();
  await page.bringToFront();await page.locator('#sentence').fill('Không có lịch hẹn ngày mai 10h');
  await new Promise(r=>setTimeout(r,800));assert.equal(await find('label'),null,'negative intent does not prompt');
  await page.locator('#sentence').fill('ngày mai 10:00 không họp nhé');

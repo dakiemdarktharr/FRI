@@ -16,8 +16,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.13.1"
-    CURRENT_PROJECT_VERSION: "17"
+    MARKETING_VERSION: "0.13.2"
+    CURRENT_PROJECT_VERSION: "18"
 targetTemplates:
   App:
     type: application
@@ -57,8 +57,8 @@ targets:
     platform: macOS
     settings:
       base:
-        MARKETING_VERSION: "0.13.1"
-        CURRENT_PROJECT_VERSION: "17"
+        MARKETING_VERSION: "0.13.2"
+        CURRENT_PROJECT_VERSION: "18"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).mac
         CODE_SIGN_ENTITLEMENTS: $(FRI_MAC_ENTITLEMENTS)
         FRI_STORAGE_MODE: $(FRI_MAC_STORAGE_MODE)
@@ -67,8 +67,8 @@ targets:
     platform: macOS
     settings:
       base:
-        MARKETING_VERSION: "0.13.1"
-        CURRENT_PROJECT_VERSION: "17"
+        MARKETING_VERSION: "0.13.2"
+        CURRENT_PROJECT_VERSION: "18"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).mac
         CODE_SIGN_ENTITLEMENTS: Config/Mac.entitlements
         FRI_STORAGE_MODE: shared
@@ -80,8 +80,8 @@ targets:
     platform: iOS
     settings:
       base:
-        MARKETING_VERSION: "0.13.1"
-        CURRENT_PROJECT_VERSION: "17"
+        MARKETING_VERSION: "0.13.2"
+        CURRENT_PROJECT_VERSION: "18"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).ios
         CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -112,8 +112,8 @@ targets:
     platform: macOS
     settings:
       base:
-        MARKETING_VERSION: "0.13.1"
-        CURRENT_PROJECT_VERSION: "17"
+        MARKETING_VERSION: "0.13.2"
+        CURRENT_PROJECT_VERSION: "18"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).mac.widgets
         CODE_SIGN_ENTITLEMENTS: Config/MacWidget.entitlements
   FRIiOSWidgets:
@@ -121,8 +121,8 @@ targets:
     platform: iOS
     settings:
       base:
-        MARKETING_VERSION: "0.13.1"
-        CURRENT_PROJECT_VERSION: "17"
+        MARKETING_VERSION: "0.13.2"
+        CURRENT_PROJECT_VERSION: "18"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).ios.widgets
         CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"

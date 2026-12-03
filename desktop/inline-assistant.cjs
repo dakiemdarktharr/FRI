@@ -6,8 +6,11 @@ const fileURL=name=>pathToFileURL(path.join(__dirname,name)).href;
 const filenames={settings:'inline-settings.html',chip:'inline-chip.html',editor:'inline-editor.html'};
 const blocked=name=>/^(?:FRI(?:$|\s*·)|Day\s*·|Codex\b|ChatGPT\b)|overlay|password|mật khẩu|sign[ -]?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|incognito|inprivate|private browsing/i.test(name);
 function createInlineAssistant({store,changed,showCalendar}){
- const windows=new Map(),suppressed=new Set();let selected=null,enabled=false,paused=false,locked=false,quitting=false,busy=false,timer,reader,engine,overlay,tray,proposal,previous='',stable=0,ocrAllowed=true,pollGeneration=0;
- let ocrResult=null,reviewDraft=null,activeEdit=null,excluded=[],lastError='',capability='waiting',mode='typing',loginWanted=true;const edits=Core.createEditTracker();
+ const windows=new Map(),suppressed=new Set();let selected=null,enabled=false,paused=false,locked=false,quitting=false,busy=false,timer,reader,engine,overlay,tray,proposal,previous='',stable=0,ocrAllowed=true,pollGeneration=0,lastVisibleRead=0;
+ let ocrResult=null,reviewDraft=null,activeEdit=null,lastDraft=null,excluded=[],lastError='',capability='waiting',mode='typing',loginWanted=true;const edits=Core.createEditTracker({delay:300});
+ // Test-only, text-free timing receipts. Production never records typed text.
+ let measuredText='',measuredId='',measuredRevision='';
+ const metric=(phase,data={})=>{if(process.env.FRI_TEST_MODE==='1')app.emit('fri:day-metric',{phase,at:Date.now(),...data})};
  const loginOptions={name:process.env.FRI_TEST_MODE==='1'?'FRI-test-'+path.basename(app.getPath('userData')):'com.fri.calendar',args:app.isPackaged?['--day-background']:[app.getAppPath(),'--day-background']};
  const setLogin=value=>app.setLoginItemSettings({...loginOptions,openAtLogin:value});
  const settingsFile=path.join(app.getPath('userData'),'inline-preferences.json');
@@ -20,7 +23,7 @@ function createInlineAssistant({store,changed,showCalendar}){
  const alive=win=>win&&!win.isDestroyed();
  function closeHint(){const chip=windows.get('chip');if(alive(chip))chip.close();if(alive(overlay))overlay.close();overlay=null;proposal=null;}
  function destroyReader(){reader?.stop();reader=null;const old=engine;engine=null;if(old)void old.then(worker=>worker.stop()).catch(()=>{})}
- function reset(){pollGeneration++;previous='';stable=0;ocrResult=null;activeEdit=null;capability='waiting';edits.reset();closeHint()}
+ function reset(keepEditing=false){pollGeneration++;previous='';stable=0;ocrResult=null;activeEdit=null;capability='waiting';if(!keepEditing){lastDraft=null;suppressed.clear();edits.reset()}closeHint()}
  function active(){return enabled}
  function menu(){if(!tray)return;tray.setToolTip(paused?'Fri · Day đã tạm dừng':'Fri · Day nhãn nhỏ');tray.setContextMenu(Menu.buildFromTemplate([
   {label:'Day bên ngoài Fri…',click:()=>open()}, {label:'Mở lịch Fri',click:showCalendar},
@@ -37,7 +40,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   windows.set(kind,win);win.removeMenu();win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',event=>event.preventDefault());
   win.on('closed',()=>{if(windows.get(kind)===win)windows.delete(kind)});
   if(kind==='editor')win.on('closed',()=>{if(draft)suppressed.add(Core.key(draft));reviewDraft=null;closeHint()});
-  win.loadURL(fileURL(filenames[kind])).then(()=>{if(!alive(win))return;if(kind==='chip'&&(proposal!==draft||!isCurrent())){win.close();return}win.webContents.send('fri:inline-data',kind==='settings'?notify():{proposal:draft});if(kind==='chip'){win.setAlwaysOnTop(true,'pop-up-menu');win.showInactive();win.moveTop()}else{if(kind==='editor')win.setAlwaysOnTop(true,'pop-up-menu');win.show();win.moveTop();win.focus()}}).catch(()=>{if(alive(win))win.destroy()});
+  win.loadURL(fileURL(filenames[kind])).then(()=>{if(!alive(win))return;if(kind==='chip'&&(proposal!==draft||!isCurrent())){win.close();return}win.webContents.send('fri:inline-data',kind==='settings'?notify():{proposal:draft});if(kind==='chip'){win.setAlwaysOnTop(true,'pop-up-menu');win.showInactive();win.moveTop();metric('chip-visible')}else{if(kind==='editor')win.setAlwaysOnTop(true,'pop-up-menu');win.show();win.moveTop();win.focus()}}).catch(()=>{if(alive(win))win.destroy()});
   return win;
  }
  function open(){
@@ -45,7 +48,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   start();
   const win=make('settings',{width:520,height:620,minWidth:380,minHeight:460});if(win.webContents.getURL()){win.show();win.focus();notify()}
  }
- function start(){app.setAccessibilitySupportEnabled(true);if(!tray){tray=new Tray(path.join(__dirname,'resources/icon.png'));tray.on('click',()=>open());menu()}if(!timer)timer=setInterval(()=>void tick(),900)}
+ function start(){app.setAccessibilitySupportEnabled(true);if(!tray){tray=new Tray(path.join(__dirname,'resources/icon.png'));tray.on('click',()=>open());menu()}if(!timer)timer=setInterval(()=>void tick(),200)}
  function toDips(rect){return screen.screenToDipRect(null,{x:Math.round(rect[0]),y:Math.round(rect[1]),width:Math.round(rect[2]),height:Math.round(rect[3])})}
  async function show(item,physicalRects){
   if(!selected||paused||locked||!isCurrent()||alive(windows.get('editor'))||suppressed.has(Core.key(item)))return;
@@ -62,7 +65,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   overlay=new BrowserWindow({x:left,y:top,width:Math.max(1,right-left),height:Math.max(1,bottom-top+2),show:false,frame:false,transparent:true,focusable:false,skipTaskbar:true,alwaysOnTop:true,hasShadow:false,resizable:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
   overlay.setIgnoreMouseEvents(true);overlay.setEnabled(false);overlay.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   const html='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><body style="margin:0;background:transparent">'+rects.map(r=>'<div style="position:absolute;pointer-events:none;box-sizing:border-box;background:#468e9426;border-bottom:2px solid #468e94;border-radius:3px;height:'+(r.height+1)+'px;left:'+(r.x-left)+'px;top:'+(r.y-top)+'px;width:'+r.width+'px"></div>').join('');
-  const target=overlay;await target.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));if(alive(target)&&isCurrent()){target.setAlwaysOnTop(true,'pop-up-menu');target.showInactive();target.moveTop()}
+  const target=overlay;await target.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));if(alive(target)&&isCurrent()){target.setAlwaysOnTop(true,'pop-up-menu');target.showInactive();target.moveTop();metric('highlight-visible')}
  }
  const query=(hwnd=0,needle='',capture=false,range={})=>reader.query(hwnd,needle,{capture,excluded,typedOnly:mode==='typing',...range,ownProcess:process.pid,testFixture:process.env.FRI_TEST_MODE==='1'});
  async function ocr(){
@@ -84,6 +87,8 @@ function createInlineAssistant({store,changed,showCalendar}){
  }
  async function tick(){
   if(quitting||busy)return;
+  if(mode==='visible'&&Date.now()-lastVisibleRead<900)return;
+  if(mode==='visible')lastVisibleRead=Date.now();
   if(!enabled||paused||locked){if(!alive(windows.get('editor')))closeHint();return}
   if(alive(windows.get('editor')))return;
   // Explicitly focusing the suggestion (mouse or assistive technology) starts
@@ -93,11 +98,14 @@ function createInlineAssistant({store,changed,showCalendar}){
   try{
    reader ||= require('./inline-reader.cjs').createReader();
    let generation=pollGeneration;
-   const observation=await query();
+   const readingAt=Date.now(),observation=await query();metric('read',{ms:Date.now()-readingAt});
    if(generation!==pollGeneration)return;
    if(lastError){lastError='';notify()}
-   if(!observation.active||observation.sensitive||blocked(observation.title||'')){selected=null;reset();support(observation.blocked||observation.sensitive?'excluded':'waiting');notify();return}
-   if(selected?.hwnd!==observation.hwnd||mode==='visible'&&selected?.name!==observation.title){reset();generation=pollGeneration;selected={id:'window:'+observation.hwnd,hwnd:observation.hwnd,name:observation.title,process:observation.process};notify()}
+   if(!observation.active||observation.sensitive||blocked(observation.title||'')){selected=null;reset(!observation.sensitive||observation.kind==='unavailable');support(observation.blocked||observation.sensitive?'excluded':'waiting');notify();return}
+   // Focus can leave the app between messages. Keep the last control baseline
+   // in memory so the next edit can be distinguished from its unchanged draft.
+   // The tracker still resets for a different control/parent; lock/off clears it.
+   if(selected?.hwnd!==observation.hwnd||mode==='visible'&&selected?.name!==observation.title){reset(mode==='typing');generation=pollGeneration;selected={id:'window:'+observation.hwnd,hwnd:observation.hwnd,name:observation.title,process:observation.process};notify()}
    else if(selected.name!==observation.title){selected.name=observation.title;notify()}
    if(!isCurrent()){closeHint();return}
    if(mode==='typing'){
@@ -106,10 +114,15 @@ function createInlineAssistant({store,changed,showCalendar}){
     // use this logical identity to locate text: the second probe below must
     // still match the exact current physical node, text and caret.
     const editorId=observation.editSessionId||observation.controlId;
+    // Dismiss only this revision of this draft. Sending/clearing/retyping or
+    // replacing a rich editor must re-arm the same words on the next message.
+    if(!lastDraft||lastDraft.id!==editorId||lastDraft.text!==observation.text||lastDraft.revision!==observation.controlId)suppressed.clear();
+    lastDraft={id:editorId,text:observation.text,revision:observation.controlId};
+    if(process.env.FRI_TEST_MODE==='1'&&(measuredId!==editorId||measuredText!==observation.text||measuredRevision!==observation.controlId)){const baseline=measuredId!==editorId;measuredId=editorId;measuredText=observation.text;measuredRevision=observation.controlId;metric('edit-observed',{baseline,length:observation.text.length,caret:observation.caret,process:observation.process,digest:createHash('sha256').update(observation.text.trimEnd()).digest('hex')})}
     const unchanged=activeEdit&&observation.editable&&observation.caret>=0&&activeEdit.id===editorId&&activeEdit.text===observation.text&&activeEdit.caret===observation.caret;
     // The freshness deadline prevents reinterpreting an old edit. It must not
     // time out a suggestion that is already visible beside an unchanged draft.
-    const item=edits.observe({...observation,controlId:editorId})||(unchanged?activeEdit.item:null);
+    const item=edits.observe({...observation,controlId:editorId,revision:observation.controlId})||(unchanged?activeEdit.item:null);
     if(!item||suppressed.has(Core.key(item))){activeEdit=null;closeHint();return}
     activeEdit={id:editorId,text:observation.text,caret:observation.caret,item};
     const located=await query(selected.hwnd,item.text,false,{expectedControl:observation.controlId,rangeStart:item.sourceSpan.start});
@@ -119,7 +132,7 @@ function createInlineAssistant({store,changed,showCalendar}){
     if(!proposal||Core.key(proposal)!==Core.key(item)||JSON.stringify(proposal.rects)!==JSON.stringify(located.rects.map(toDips)))await show(item,located.rects);
     return;
    }
-   if(previous===observation.text)stable++;else{previous=observation.text;stable=0;closeHint()}
+   if(previous===observation.text)stable++;else{previous=observation.text;stable=0;suppressed.clear();closeHint()}
    let item=Core.scan(observation.text).find(p=>!suppressed.has(Core.key(p))),rects;
    if(item&&stable>=1){
     const located=await query(selected.hwnd,item.text.slice(item.span.start,item.span.end));rects=located.rects;

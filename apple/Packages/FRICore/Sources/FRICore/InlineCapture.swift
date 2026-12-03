@@ -43,7 +43,7 @@ public struct InlineCaptureProposal: Codable, Sendable {
               let data = try? JSONSerialization.data(withJSONObject: fields) else { return nil }
         return try? JSONDecoder().decode(InlineCaptureProposal.self, from: data)
     }
-    public func resetEditing() { context.evaluateScript("globalThis.friEditTracker = FriInlineCapture.createEditTracker();") }
+    public func resetEditing() { context.evaluateScript("globalThis.friEditTracker = FriInlineCapture.createEditTracker({delay:300});") }
     public func observeEdit(_ text: String, controlID: String, caret: Int, now: Date = Date()) -> InlineCaptureProposal? {
         guard text.utf16.count <= 12000 else { resetEditing(); return nil }
         if context.objectForKeyedSubscript("friEditTracker")?.isUndefined != false { resetEditing() }

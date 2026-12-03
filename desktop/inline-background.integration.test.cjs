@@ -49,6 +49,17 @@ test('Day detects a remounted external composer with zero FRI windows',{skip:pro
  await chip.locator('#add').click();const editor=await wait('inline-editor.html');await editor.locator('#time').waitFor();
  assert.equal(await editor.locator('#source').textContent(),clause);assert.equal(await editor.locator('#time').inputValue(),'10:00');
  await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});await pause(1400);
+ const repeatedTimings=[];
+ for(const sentence of [prefix+clause,'Meet new project tomorrow at 3 pm',prefix+clause]){
+  await sourceApp.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].focus());
+  await source.locator('#compose').fill('');await pause(400);
+  await source.locator('#compose').pressSequentially(sentence,{delay:20});const lastInputAt=Date.now();
+  chip=await wait('inline-chip.html');await chip.locator('#label').waitFor();repeatedTimings.push(Date.now()-lastInputAt);
+  await chip.locator('#add').click();const next=await wait('inline-editor.html');await next.locator('#event-title').waitFor();
+  assert.equal(await next.locator('#source').textContent(),sentence===prefix+clause?clause:sentence);
+  await next.locator('#cancel').click();await pause(700);
+  assert.equal(ea.windows().some(p=>p.url().endsWith('inline-chip.html')),false,'unchanged cancelled draft stays dismissed');
+ }
  await sourceApp.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].focus());
  // A conversation switch replaces the parent. Its pre-existing draft must not
  // be interpreted as newly authored text just because its input has the same ID.
@@ -58,5 +69,5 @@ test('Day detects a remounted external composer with zero FRI windows',{skip:pro
  await ea.evaluate(({app})=>app.emit('second-instance',{},[]));const reopened=await wait('index.html');await reopened.waitForFunction(()=>!!window.FRI_PREVIEW);
  const saved=(await reopened.evaluate(()=>window.friDesktop.loadState())).state.tasks;
  assert.equal(saved.length,1);assert.equal(saved[0].title,'Họp');assert.equal(saved[0].time,'10:00');
- fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({at:new Date().toISOString(),friPid,sourcePid,initialFriWindows:0,externalForcedAccessibility:false,physicalNodeChanged:true,stableEditorSession:true,geometry,overlay,checks:['enable-once','close-all-FRI-windows','separate-source-process','editor-remount-per-input','exact-current-node-only-geometry','no-focus-steal','confirm-save-without-calendar','different-parent-resets-baseline','old-draft-not-a-suggestion','reopen-keeps-event']},null,2));
+ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({at:new Date().toISOString(),friPid,sourcePid,initialFriWindows:0,externalForcedAccessibility:false,physicalNodeChanged:true,stableEditorSession:true,geometry,overlay,repeatedTimings,checks:['enable-once','close-all-FRI-windows','separate-source-process','editor-remount-per-input','exact-current-node-only-geometry','no-focus-steal','confirm-save-without-calendar','repeat-identical-after-save','different-message-after-cancel','repeat-identical-after-cancel','different-parent-resets-baseline','old-draft-not-a-suggestion','reopen-keeps-event']},null,2));
 });

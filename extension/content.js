@@ -37,11 +37,13 @@
   return {text:overflow?' '.repeat(12001):text,caret,units};
  }
  function baseline(el){const snap=snapshot(el);record=snap.text.length>12000?null:{el,text:snap.text,caret:snap.caret,fresh:Array(snap.text.length).fill(false),change:null,at:0};}
- function schedule(){clearTimeout(timer);timer=setTimeout(inspect,650)}
+ function schedule(){clearTimeout(timer);timer=setTimeout(inspect,300)}
  function before(event){const el=editor(event.target);if(el&&record?.el!==el)baseline(el)}
  function input(event){
   const el=editor(event.target);clear();if(!el){record=null;return}
   if(!event.isTrusted){baseline(el);return}
+  // A dismissal belongs to one draft, never to these words for the session.
+  dismissed.clear();
   if(record?.el!==el){baseline(el);return}
   const snap=snapshot(el),change=Core.difference(record.text,snap.text);
   if(snap.text.length>12000){record=null;return}

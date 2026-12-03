@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "referenceCommit": "5c9297fc1a0b6aa45807ed42aa07df33a06a708b",
+  "referenceCommit": "9c54f865eac3a17a269db75aafdfd963ce306d97",
   "designRevision": "2026-12-03",
   "nativeTarget": {
-    "version": "0.12.0",
-    "build": 14,
-    "status": "build-verified-native-ui-pending"
+    "version": "0.13.0",
+    "build": 15,
+    "status": "see-day-typing-research-for-build-and-ui-evidence"
   },
   "windows": "0.13.0",
   "android": "0.5.0 (new development paused by user)",
@@ -15,7 +15,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "c924651dfb7b265357010cd05037d04aa59fe3561c6ce21867a281671849a588"
+      "sha256": "717dae16f635dda2966b579435abbc660de49f8e286aa200f7e8e3e38f443339"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -25,7 +25,7 @@
     {
       "path": "apple/FRI.xcodeproj/project.pbxproj",
       "mode": "utf8-lf",
-      "sha256": "f0b01ada5c4ea0deae98bf3dcb2a3016e6b183f99cc30d0fa8bc71dd24047856"
+      "sha256": "e089ac3ec0193f7a531789ca889a6d9501c1561c9dfc74ef86b940e9a8366a60"
     },
     {
       "path": "apple/FRI/FRIApp.swift",
@@ -45,7 +45,7 @@
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
       "mode": "utf8-lf",
-      "sha256": "4be3f46e6fcb2ccd230af2cc5c2f392f5ae4998ab3ff4612d548d3f97ae2e5dc"
+      "sha256": "34450c067e4d493d80827a1d994225b48e5a4aff067c169865f6dc72c2c3581a"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
@@ -410,7 +410,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "a73df83d15d0f5746c3daad7ebf4724e88c85dc069d94f11e809db47f5071f29"
+      "sha256": "7e4c15c99db8c816d922cc24726157945122c854b6d8a3dc85daaa42bafecb03"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",

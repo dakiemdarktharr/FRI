@@ -38,6 +38,7 @@
 		34B7D6CC9C1B639FEFF3F7BC /* fri-success.wav in Resources */ = {isa = PBXBuildFile; fileRef = 97C1C8B7B4CB1D6658869EB9 /* fri-success.wav */; };
 		358E25E473CAFD544EB05B1F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DBE9960CECCB9F0CD8E45698 /* Assets.xcassets */; };
 		369F59051619FFFB21ED80B0 /* FRIBackdropArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D136FF0073B214ECE0A2A66 /* FRIBackdropArtwork.swift */; };
+		36C37C695C221ABF05D64690 /* FRIEditAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0DEC540106189592AADE666 /* FRIEditAccessibility.swift */; };
 		37654AE14B2E11139F8A8358 /* fri-notification.wav in Resources */ = {isa = PBXBuildFile; fileRef = A976378654B9942C19E5F7B9 /* fri-notification.wav */; };
 		388508629A274956FCC13C4D /* FRIInlineAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAC2DB2B68B635DB4341145 /* FRIInlineAgent.swift */; };
 		38E2C030C39B9D3175A9C13D /* FRIMacPlanEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AFE1D0D1E0D228336ADB5D /* FRIMacPlanEditor.swift */; };
@@ -131,12 +132,14 @@
 		CFB707A3CFE773C0C5F0E3F5 /* FRIDayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E833F87841BBDB3A9FA0693 /* FRIDayWidget.swift */; };
 		D0359AE91BF2B072F91119CB /* FRIInlineAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAC2DB2B68B635DB4341145 /* FRIInlineAgent.swift */; };
 		D287BE5722729D324DED98B3 /* Gradient-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = C5F38879EF6E888D42A8EE18 /* Gradient-LICENSE.txt */; };
+		D34B54B89FDCC7ABDD317285 /* FRIEditAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0DEC540106189592AADE666 /* FRIEditAccessibility.swift */; };
 		D42358BA104E5400558BCB13 /* fri-click.wav in Resources */ = {isa = PBXBuildFile; fileRef = 76C4FE53050A9E6AFE0D3750 /* fri-click.wav */; };
 		D7129F8A51B0C2D4D6BC5187 /* FRIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F187CB02BB0E038B703CE008 /* FRIApp.swift */; };
 		D75D10EFD82D422A7EF1C602 /* fri-success.wav in Resources */ = {isa = PBXBuildFile; fileRef = 97C1C8B7B4CB1D6658869EB9 /* fri-success.wav */; };
 		D9B7D22344266727969A4C92 /* FRICompleteTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82CE1C7FFD8F3E9124F52232 /* FRICompleteTaskIntent.swift */; };
 		DA18686C66B1E093008B0C99 /* import-review.ics in Resources */ = {isa = PBXBuildFile; fileRef = 1514B3D4EA4B12179710CD60 /* import-review.ics */; };
 		DA2E78B0CCDE03ED8E94D870 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C6E98D4AD848E4800B338F6 /* PrivacyInfo.xcprivacy */; };
+		DAFA3B95E81BBCD2A3814B17 /* FRIEditAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0DEC540106189592AADE666 /* FRIEditAccessibility.swift */; };
 		DB501413C6EBB4D2BDC0C1AA /* fri-hover.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6863EECE019277430D914254 /* fri-hover.wav */; };
 		DC6707E52AB598E9936A0774 /* FRICore in Frameworks */ = {isa = PBXBuildFile; productRef = 9DF6143390D2C6E4D91189BE /* FRICore */; };
 		DD2507D6931E4F0510F6151E /* FRISpotifyAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5940BC60722E893D3C5EC10 /* FRISpotifyAPI.swift */; };
@@ -286,6 +289,7 @@
 		C7E574E9709C2EE8F9361E50 /* FRIMeetingAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FRIMeetingAgent.swift; sourceTree = "<group>"; };
 		DBE9960CECCB9F0CD8E45698 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DF46D6EF50C114A7BE66729E /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		E0DEC540106189592AADE666 /* FRIEditAccessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FRIEditAccessibility.swift; sourceTree = "<group>"; };
 		E3E7D1075A3D7DD8890D646B /* import-image.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "import-image.png"; sourceTree = "<group>"; };
 		E5940BC60722E893D3C5EC10 /* FRISpotifyAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FRISpotifyAPI.swift; sourceTree = "<group>"; };
 		EB8E634732DB607BCD1F8628 /* FRISpotifyConnect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FRISpotifyConnect.swift; sourceTree = "<group>"; };
@@ -432,6 +436,7 @@
 				1C43C4A035AAA8EB1A0277E6 /* FRICalendarGridView.swift */,
 				F387F2A0D3DF5A33BC469CD7 /* FRIDayAssistantView.swift */,
 				A0C32B74F333674EFA2D3253 /* FRIDesktopWidgets.swift */,
+				E0DEC540106189592AADE666 /* FRIEditAccessibility.swift */,
 				C64FD6F47362F424583CFCB8 /* FRIGradient.metal */,
 				F65554F67F867449A09A9947 /* FRIGradientView.swift */,
 				4A65C1DBBDD305821ED10600 /* FRIImportView.swift */,
@@ -888,6 +893,7 @@
 				21B1F12698E9E7F739A218F9 /* FRICompleteTaskIntent.swift in Sources */,
 				50D2FAD1D0AA086BD76CFCF6 /* FRIDayAssistantView.swift in Sources */,
 				1C78D491DB964EE6B1673EC9 /* FRIDesktopWidgets.swift in Sources */,
+				D34B54B89FDCC7ABDD317285 /* FRIEditAccessibility.swift in Sources */,
 				5B96E0236C348B2C446708EE /* FRIGradient.metal in Sources */,
 				8CD156D0178C59AD5AF462DC /* FRIGradientView.swift in Sources */,
 				C7DDB7CB2DCE5C4800C6A132 /* FRIImportView.swift in Sources */,
@@ -943,6 +949,7 @@
 				D9B7D22344266727969A4C92 /* FRICompleteTaskIntent.swift in Sources */,
 				1FA3D662CFD418569A8334FE /* FRIDayAssistantView.swift in Sources */,
 				16F7DC8F426A2E4B35A9686F /* FRIDesktopWidgets.swift in Sources */,
+				DAFA3B95E81BBCD2A3814B17 /* FRIEditAccessibility.swift in Sources */,
 				14A672B421266BA1B21CD6DE /* FRIGradient.metal in Sources */,
 				69120A7FF4B2294E3308FDA8 /* FRIGradientView.swift in Sources */,
 				42EE9DACE386D20320D933D3 /* FRIImportView.swift in Sources */,
@@ -977,6 +984,7 @@
 				0FCE006A222A3BD37ADCE40C /* FRICompleteTaskIntent.swift in Sources */,
 				59D35E9F3AB1AB49D18E5484 /* FRIDayAssistantView.swift in Sources */,
 				8C382D764D54E289186EE902 /* FRIDesktopWidgets.swift in Sources */,
+				36C37C695C221ABF05D64690 /* FRIEditAccessibility.swift in Sources */,
 				F484AB0C8CB1C50EC1341BBB /* FRIGradient.metal in Sources */,
 				9792B50B04950A913CBA201C /* FRIGradientView.swift in Sources */,
 				25AAC40B826FF036C15206BE /* FRIImportView.swift in Sources */,
@@ -1106,7 +1114,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1120,7 +1128,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1136,14 +1144,14 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/MacWidget.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).mac.widgets";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -1190,14 +1198,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).ios";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1210,7 +1218,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "$(FRI_MAC_ENTITLEMENTS)";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRI_STORAGE_MODE = "$(FRI_MAC_STORAGE_MODE)";
 				INFOPLIST_FILE = "Config/App-Info.plist";
@@ -1218,7 +1226,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).mac";
 				SDKROOT = macosx;
 			};
@@ -1230,7 +1238,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "$(FRI_MAC_ENTITLEMENTS)";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRI_STORAGE_MODE = "$(FRI_MAC_STORAGE_MODE)";
 				INFOPLIST_FILE = "Config/App-Info.plist";
@@ -1238,7 +1246,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).mac";
 				SDKROOT = macosx;
 			};
@@ -1250,14 +1258,14 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/MacWidget.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).mac.widgets";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -1299,7 +1307,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1319,7 +1327,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1336,7 +1344,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRI_STORAGE_MODE = shared;
 				INFOPLIST_FILE = "Config/App-Info.plist";
@@ -1344,7 +1352,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).mac";
 				SDKROOT = macosx;
 			};
@@ -1373,14 +1381,14 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).ios.widgets";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1394,7 +1402,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRI_STORAGE_MODE = shared;
 				INFOPLIST_FILE = "Config/App-Info.plist";
@@ -1402,7 +1410,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).mac";
 				SDKROOT = macosx;
 			};
@@ -1430,14 +1438,14 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).ios.widgets";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1468,14 +1476,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Shared.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.12.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FRI_BUNDLE_PREFIX).ios";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";

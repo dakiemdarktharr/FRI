@@ -1,7 +1,7 @@
 #if os(macOS)
 import AppKit
-import Carbon
-import ApplicationServices
+@preconcurrency import Carbon
+@preconcurrency import ApplicationServices
 import FRICore
 @preconcurrency import ScreenCaptureKit
 import SwiftUI

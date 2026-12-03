@@ -3,7 +3,7 @@
  if(window.__friInlineExtension)return;
  const Core=window.FriInlineCapture,host=document.createElement('fri-day-label'),shadow=host.attachShadow({mode:'closed'});
  host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none';
- const style=document.createElement('style');style.textContent=`:host{color-scheme:light dark}.label{position:fixed;display:flex;align-items:center;background:light-dark(#fff,#1e292e);color:light-dark(#1c3d43,#e5f6f4);border:1px solid light-dark(#b6c9ca,#60767a);border-radius:9px;box-shadow:0 2px 8px #193e4220;pointer-events:auto;font:13px/1.5 system-ui,sans-serif}.label button{border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;min-height:36px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:7px}.label button:focus-visible{outline:3px solid #4386af;outline-offset:2px}.orb{width:18px;height:18px;border-radius:50%;background:linear-gradient(165deg,#173c43 0 42%,#9ac9c9 43% 63%,#e4f5f2 64%)}.highlight{position:fixed;background:light-dark(#468e9426,#9cdddc26);border-radius:3px;pointer-events:none}.line{position:fixed;height:2px;background:light-dark(#357e85,#9cdddc);border-radius:2px;pointer-events:none}@media(pointer:coarse){.label button{min-height:44px}}@media(forced-colors:active){.label{border-color:ButtonText}.line{background:LinkText}.highlight{background:transparent}}`;
+ const style=document.createElement('style');style.textContent=`:host{color-scheme:light dark}.label{position:fixed;display:flex;align-items:center;background:light-dark(#fff,#1e292e);color:light-dark(#1c3d43,#e5f6f4);border:1px solid light-dark(#b6c9ca,#60767a);border-radius:9px;box-shadow:0 2px 8px #193e4220;pointer-events:auto;font:13px/1.5 system-ui,sans-serif}.label button{border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;min-height:36px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:7px}.label button:focus-visible{outline:3px solid #4386af;outline-offset:2px}.orb{width:18px;height:18px;border-radius:50%;background:linear-gradient(165deg,#173c43 0 42%,#9ac9c9 43% 63%,#e4f5f2 64%)}.highlight{position:fixed;background:light-dark(#468e9426,#9cdddc26);border-radius:3px;pointer-events:none}.line{position:fixed;height:2px;background:light-dark(#357e85,#9cdddc);border-radius:2px;pointer-events:none}.label{animation:day-in 140ms ease-out both}.label button:hover{background:light-dark(#f3f6f6,#26363d)}@keyframes day-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.label{animation:none}}@media(pointer:coarse){.label button{min-height:44px}}@media(forced-colors:active){.label{border-color:ButtonText}.line{background:LinkText}.highlight{background:transparent}}`;
  const layer=document.createElement('div');shadow.append(style,layer);document.documentElement.append(host);
  let timer,item,record,shownGeometry='',composing=false;const dismissed=new Set();
  const forbidden=el=>!!el?.closest('input[type=password],input[type=email],input[type=tel],[autocomplete*=password],[autocomplete=one-time-code],[autocomplete^=cc-],[data-fri-private],[aria-label*=password i],[aria-label*="mật khẩu" i],[aria-label*=otp i],[aria-label*="verification code" i]');
@@ -95,11 +95,11 @@
   for(const r of rects){const highlight=document.createElement('div');highlight.className='highlight';highlight.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;layer.append(highlight);const line=document.createElement('div');line.className='line';line.style.cssText=`left:${r.left}px;top:${r.bottom-1}px;width:${r.width}px`;layer.append(line)}
  }
  function inspect(){
-  if(!record||composing||document.hidden||!document.hasFocus()||Date.now()-record.at>30000||/password|mật khẩu|sign.?in|đăng nhập|payment|thanh toán/i.test(document.title)){clear();return}
+  if(!record||composing||document.hidden||!document.hasFocus()||(!item&&Date.now()-record.at>30000)||/password|mật khẩu|sign.?in|đăng nhập|payment|thanh toán/i.test(document.title)){clear();return}
   if(document.activeElement===host)return;
   const el=editor(document.activeElement);if(el!==record.el||!el?.isConnected){clear();return}
   const snap=snapshot(el);if(snap.text!==record.text){baseline(el);clear();return}
-  let proposal=Core.analyzeEdit(snap.text,{caret:snap.caret,change:record.change});
+  let proposal=item&&snap.caret===record.caret?item:Core.analyzeEdit(snap.text,{caret:snap.caret,change:record.change});
   if(!proposal){clear();return}
   const span=proposal.sourceSpan;
   if(record.fresh.slice(span.start,span.end).every(Boolean))proposal=Core.analyzeEdit(snap.text,{caret:snap.caret,change:record.change,sourceTimestamp:new Date(record.at).toISOString()});
@@ -116,7 +116,7 @@
  window.addEventListener('resize',move);window.addEventListener('blur',blur);
  const stopMessage=message=>{if(message?.type==='fri-stop')window.__friInlineExtension?.()};chrome.runtime.onMessage.addListener(stopMessage);
  // Layout shifts (for example an image loading above a chat editor) may not emit
- // scroll/resize/input. Recheck only while a suggestion exists, and expire it.
+ // scroll/resize/input. Recheck while visible; an unchanged draft stays actionable.
  const follow=setInterval(()=>{if(item)inspect()},400);
  window.__friInlineExtension=()=>{clearTimeout(timer);clearInterval(follow);host.remove();record=null;for(const [name,fn]of events)document.removeEventListener(name,fn,true);window.removeEventListener('resize',move);window.removeEventListener('blur',blur);chrome.runtime.onMessage.removeListener(stopMessage);delete window.__friInlineExtension;chrome.runtime.sendMessage({type:'fri-status',enabled:false})};
  const active=editor(document.activeElement);if(active)baseline(active);

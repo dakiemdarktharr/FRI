@@ -8,3 +8,14 @@
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .inline-editor-body{height:100vh;overflow:hidden}.panel.inline-editor-panel{padding:0;height:100vh;display:flex;flex-direction:column;gap:0}.editor-scroll{min-height:0;flex:1;overflow:auto;padding:22px;display:grid;gap:14px;align-content:start}.inline-editor-panel>.actions{flex:none;padding:12px 22px;border-top:1px solid var(--inline-line);background:var(--inline-surface)}.inline-editor-panel #success{flex-basis:100%;margin:0}
+.inline-chip .add:hover,.inline-chip .dismiss:hover{background:var(--inline-soft)}
+.editor-scroll>p{margin:0}
+summary{cursor:pointer;min-height:28px;display:list-item;padding:4px 0}
+summary:focus-visible{outline:3px solid var(--inline-focus);outline-offset:2px}
+.source-details .source{margin:10px 0 0;max-height:none}
+.source-window .status{margin:0}
+.inline-chip button:active{filter:brightness(.94)}
+.day-enter .inline-chip{animation:day-hint-in 140ms ease-out both}
+.day-enter .inline-editor-panel{animation:day-review-in 140ms ease-out both}
+@keyframes day-hint-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
+@keyframes day-review-in{from{opacity:0}to{opacity:1}}

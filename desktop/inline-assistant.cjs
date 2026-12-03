@@ -7,7 +7,7 @@ const filenames={settings:'inline-settings.html',chip:'inline-chip.html',editor:
 const blocked=name=>/^(?:FRI(?:$|\s*·)|Day\s*·|Codex\b|ChatGPT\b)|overlay|password|mật khẩu|sign[ -]?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|incognito|inprivate|private browsing/i.test(name);
 function createInlineAssistant({store,changed,showCalendar}){
  const windows=new Map(),suppressed=new Set();let selected=null,enabled=false,paused=false,locked=false,quitting=false,busy=false,timer,reader,engine,overlay,tray,proposal,previous='',stable=0,ocrAllowed=true,pollGeneration=0;
- let ocrResult=null,reviewDraft=null,excluded=[],lastError='',capability='waiting',mode='typing',loginWanted=true;const edits=Core.createEditTracker();
+ let ocrResult=null,reviewDraft=null,activeEdit=null,excluded=[],lastError='',capability='waiting',mode='typing',loginWanted=true;const edits=Core.createEditTracker();
  const loginOptions={name:process.env.FRI_TEST_MODE==='1'?'FRI-test-'+path.basename(app.getPath('userData')):'com.fri.calendar',args:app.isPackaged?['--day-background']:[app.getAppPath(),'--day-background']};
  const setLogin=value=>app.setLoginItemSettings({...loginOptions,openAtLogin:value});
  const settingsFile=path.join(app.getPath('userData'),'inline-preferences.json');
@@ -20,7 +20,7 @@ function createInlineAssistant({store,changed,showCalendar}){
  const alive=win=>win&&!win.isDestroyed();
  function closeHint(){const chip=windows.get('chip');if(alive(chip))chip.close();if(alive(overlay))overlay.close();overlay=null;proposal=null;}
  function destroyReader(){reader?.stop();reader=null;const old=engine;engine=null;if(old)void old.then(worker=>worker.stop()).catch(()=>{})}
- function reset(){pollGeneration++;previous='';stable=0;ocrResult=null;capability='waiting';edits.reset();closeHint()}
+ function reset(){pollGeneration++;previous='';stable=0;ocrResult=null;activeEdit=null;capability='waiting';edits.reset();closeHint()}
  function active(){return enabled}
  function menu(){if(!tray)return;tray.setToolTip(paused?'Fri · Day đã tạm dừng':'Fri · Day nhãn nhỏ');tray.setContextMenu(Menu.buildFromTemplate([
   {label:'Day bên ngoài Fri…',click:()=>open()}, {label:'Mở lịch Fri',click:showCalendar},
@@ -37,7 +37,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   windows.set(kind,win);win.removeMenu();win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',event=>event.preventDefault());
   win.on('closed',()=>{if(windows.get(kind)===win)windows.delete(kind)});
   if(kind==='editor')win.on('closed',()=>{if(draft)suppressed.add(Core.key(draft));reviewDraft=null;closeHint()});
-  win.loadURL(fileURL(filenames[kind])).then(()=>{if(!alive(win))return;if(kind==='chip'&&(proposal!==draft||!isCurrent())){win.close();return}win.webContents.send('fri:inline-data',kind==='settings'?notify():{proposal:draft});if(kind==='chip'){win.setAlwaysOnTop(true,'pop-up-menu');win.showInactive();win.moveTop()}else win.show()}).catch(()=>{if(alive(win))win.destroy()});
+  win.loadURL(fileURL(filenames[kind])).then(()=>{if(!alive(win))return;if(kind==='chip'&&(proposal!==draft||!isCurrent())){win.close();return}win.webContents.send('fri:inline-data',kind==='settings'?notify():{proposal:draft});if(kind==='chip'){win.setAlwaysOnTop(true,'pop-up-menu');win.showInactive();win.moveTop()}else{if(kind==='editor')win.setAlwaysOnTop(true,'pop-up-menu');win.show();win.moveTop();win.focus()}}).catch(()=>{if(alive(win))win.destroy()});
   return win;
  }
  function open(){
@@ -102,8 +102,16 @@ function createInlineAssistant({store,changed,showCalendar}){
    if(!isCurrent()){closeHint();return}
    if(mode==='typing'){
     support(observation.kind==='too-large'?'too-large':!observation.editable||!observation.controlId||observation.caret<0?'unsupported':'ready');
-    const item=edits.observe(observation);
-    if(!item||suppressed.has(Core.key(item))){closeHint();return}
+    // Preserve a named editor's baseline across an AX node replacement. Never
+    // use this logical identity to locate text: the second probe below must
+    // still match the exact current physical node, text and caret.
+    const editorId=observation.editSessionId||observation.controlId;
+    const unchanged=activeEdit&&observation.editable&&observation.caret>=0&&activeEdit.id===editorId&&activeEdit.text===observation.text&&activeEdit.caret===observation.caret;
+    // The freshness deadline prevents reinterpreting an old edit. It must not
+    // time out a suggestion that is already visible beside an unchanged draft.
+    const item=edits.observe({...observation,controlId:editorId})||(unchanged?activeEdit.item:null);
+    if(!item||suppressed.has(Core.key(item))){activeEdit=null;closeHint();return}
+    activeEdit={id:editorId,text:observation.text,caret:observation.caret,item};
     const located=await query(selected.hwnd,item.text,false,{expectedControl:observation.controlId,rangeStart:item.sourceSpan.start});
     if(generation!==pollGeneration||!isCurrent()||!located.active||located.controlId!==observation.controlId||located.text!==observation.text||located.caret!==observation.caret){closeHint();return}
     if(!located.rects?.length){support('no-geometry');closeHint();return}

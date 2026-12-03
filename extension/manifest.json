@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Day · Thêm vào Fri",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Tự nhận diện lời hẹn trên website bạn cho phép. Nhãn nhỏ tiếng Việt và English, xử lý trên thiết bị.",
   "permissions": [
     "activeTab",

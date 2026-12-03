@@ -3,11 +3,11 @@
   "referenceCommit": "9c54f865eac3a17a269db75aafdfd963ce306d97",
   "designRevision": "2026-12-03",
   "nativeTarget": {
-    "version": "0.13.0",
-    "build": 16,
+    "version": "0.13.1",
+    "build": 17,
     "status": "see-day-typing-research-for-build-and-ui-evidence"
   },
-  "windows": "0.13.0",
+  "windows": "0.13.1",
   "android": "0.5.0 (new development paused by user)",
   "nativeBaseline": "0.10.4 build 12; source automation 0.10.0, sound feedback 0.10.1, opaque workspace 0.10.2, sidebar 0.10.3 and widget composition 0.10.4; Release builds and iOS Simulator PASS, Mac UI suite has recorded failures; Developer ID, notarization and physical-device gates pending",
   "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Resource links hash resolved target content and record their checkout-relative target path. Refresh intentionally after reviewing reference changes.",
@@ -15,7 +15,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "607d96a48cd0bca80518a2815ac45b0e5bd71424bc9b909a8e5ac041bd48934d"
+      "sha256": "8dee588533ebbcc99a58ccb561ab5fe9afe70750d73673eb9d4e01305c628b50"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -25,7 +25,7 @@
     {
       "path": "apple/FRI.xcodeproj/project.pbxproj",
       "mode": "utf8-lf",
-      "sha256": "8685ab8859e3dd5d6542a4a34401d9072acf2c6a5364a5a2ff17c17ceb63d912"
+      "sha256": "c30db1038c08820fe43ab8330c5f4c710759d067381047a0ee525e1a93415ec9"
     },
     {
       "path": "apple/FRI/FRIApp.swift",
@@ -45,7 +45,7 @@
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
       "mode": "utf8-lf",
-      "sha256": "dd32dd46703f4d040e210f785e26c5414a5f5fccd1b2e2368ba70d939b1bac6c"
+      "sha256": "01a470806d2a14bfd2f2a259ea1210506e796703ea4357432bddf598ced98937"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
@@ -380,7 +380,7 @@
     {
       "path": "apple/Shared/FRIInlineEditor.swift",
       "mode": "utf8-lf",
-      "sha256": "b72ad9759d7e36436d85fa9eff5e23e2d8d32fb1e0205c28241892f15b4e06b2"
+      "sha256": "f30a774b0585de06a3bb1bbb36623e68f932fc2f1c35d91eb4c05cc3e4c146ff"
     },
     {
       "path": "apple/Tools/BundleCalendarReader.mjs",
@@ -410,7 +410,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "9b107dda03ae49535fbcc3daae341bc801338c767b4b1bf6232a4cfc8dd0e811"
+      "sha256": "5b2c2307105e6f03af31674597ed96db95b84b95ab0614aec0fbb4edb7f8e4f7"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -440,7 +440,7 @@
     {
       "path": "apple/project.yml",
       "mode": "utf8-lf",
-      "sha256": "4ef4a156376167aca3fd50fb1a814255185d9ffc106983917932d3a2d7c594a9"
+      "sha256": "6f782568f941a4c09ae30f13a475130b62a74763c523072083d2fa814bf6ae73"
     },
     {
       "path": "brand/README.md",
@@ -530,12 +530,12 @@
     {
       "path": "desktop/inline-assistant.cjs",
       "mode": "utf8-lf",
-      "sha256": "48aa34113a89e0a0016a6cc7e715c1db01ac486f3b6fc6a7007621cbf98f3ec7"
+      "sha256": "44676f52233a820f2ea9757183427834398bd13eb5c208cecb2ec1b803d5f9b1"
     },
     {
       "path": "desktop/inline.css",
       "mode": "utf8-lf",
-      "sha256": "7fa29a1b3935fa847b08b3b3b5f3deadc8495a57aaf5f438ed33474bcb897c0e"
+      "sha256": "c8ac3cb6e61d98f090f2ec13f84351846a74df60bc17887520aaae537015ecdf"
     },
     {
       "path": "desktop/main.cjs",
@@ -698,6 +698,11 @@
       "sha256": "1fc8645881be832b0eeb5c08c050df374a800024c8d855d2bfa83dc9c1361c77"
     },
     {
+      "path": "docs/apple/22-DAY-ZALO-REBUILD.md",
+      "mode": "utf8-lf",
+      "sha256": "8b63b00f7d4246dcff6bd266cba469bbb86930977381bb25fa5ad27d6a26e937"
+    },
+    {
       "path": "docs/apple/reference-010/README.md",
       "mode": "utf8-lf",
       "sha256": "ab714affe70c5ca995df60b9044435f1fe8598a6089837504e2b614776099959"
@@ -848,6 +853,11 @@
       "sha256": "a0520deedea420cb1b9a74d28d302833a0a7781664117db25eae634152e9fe8f"
     },
     {
+      "path": "docs/day-0131-design.md",
+      "mode": "utf8-lf",
+      "sha256": "25b9f87de9bddb5e95c0a21e942ae716870ec1fc6880695556b5554af1717993"
+    },
+    {
       "path": "docs/day-typing-research.md",
       "mode": "utf8-lf",
       "sha256": "ded4c7024af2dd4125684bb2836d787e87904dec81611a1ebe0082d270de8f45"
@@ -975,12 +985,12 @@
     {
       "path": "preview/inline-web.css",
       "mode": "utf8-lf",
-      "sha256": "c1b123b6da233e39fef6f0b99688310324b0759ed9bd859c935cd3bf69963bbb"
+      "sha256": "016c85df57f6a1a9a7989cdc8e8c0cacbfbc210a0b2a99fd73cfb8d902cbcc62"
     },
     {
       "path": "preview/inline-web.js",
       "mode": "utf8-lf",
-      "sha256": "a0917b13214c404b9ccde8b803de03323aef083b5fe3981b9f8d4a473a35ef1c"
+      "sha256": "7a3f8c2cf0101089c9da63728c54df59465c74edb957433b03b7d68d6572d09a"
     },
     {
       "path": "preview/keyboard.css",

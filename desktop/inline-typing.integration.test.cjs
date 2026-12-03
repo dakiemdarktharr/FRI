@@ -66,7 +66,7 @@ test('Windows UIA: typed clause survives calendar close, exact span, confirmatio
  await pause(1800);assert.equal(chip.isClosed(),false,'explicit focus on label survives reader polling for assistive access');
  await chip.locator('#add').click();const editor=await wait('inline-editor.html');await editor.locator('#time').waitFor();
  assert.equal(await editor.locator('#source').textContent(),clause);assert.equal(await editor.locator('#event-title').inputValue(),expectedTitle);assert.equal(await editor.locator('#date').inputValue(),expectedDate);assert.equal(await editor.locator('#time').inputValue(),expectedTime);
- if(relative)assert.match(await editor.locator('#clarification').textContent(),/lúc soạn/);
+ if(relative)assert.match(await editor.locator('#date').getAttribute('aria-description'),/lúc soạn/);
  const actionBounds=await editor.locator('#save').evaluate(el=>{const r=el.getBoundingClientRect();return{bottom:r.bottom,height:innerHeight}});assert.ok(actionBounds.bottom<=actionBounds.height,'confirm action is visible without scrolling');
  await editor.screenshot({path:path.join(out,'confirm.png')});if(recorder)await pause(4500);await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});
  if(recorder){await pause(800);recorder.stdin.write('q');await recorded;recorder=null;}

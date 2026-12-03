@@ -38,6 +38,28 @@ public static class FriInlineReader {
   return true;
  }
  private static readonly Regex Private = new Regex(@"^(?:FRI(?:$|\s*·)|Day\s*·|Codex\b|ChatGPT\b)|password|mật khẩu|sign[ -]?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|incognito|inprivate|private browsing",RegexOptions.IgnoreCase);
+ private static string EditSession(AutomationElement element,uint pid,long hwnd,string fallback) {
+  // Rich chat editors can replace their focused DOM/AX node after each edit.
+  // Keep the edit baseline only for a uniquely named input under the SAME
+  // live parent. A different conversation/container must start a new baseline.
+  // Geometry is still checked against the current physical controlId below.
+  try {
+   var current=element.Current;string id=current.AutomationId;
+   if(String.IsNullOrEmpty(id) || id.Length>160)return fallback;
+   var parent=TreeWalker.RawViewWalker.GetParent(element);if(parent==null)return fallback;
+   var owner=parent.Current;
+   if(owner.ProcessId!=(int)pid || owner.ControlType==ControlType.Document || owner.ControlType==ControlType.Window)return fallback;
+   // Some Chromium versions omit this raw-view group from FindAll results.
+   // Inspect only sibling metadata (bounded); never read sibling text.
+   var sibling=TreeWalker.RawViewWalker.GetFirstChild(parent);int matches=0,count=0;
+   while(sibling!=null && count++<16) {
+    if(sibling.Current.AutomationId==id)matches++;
+    sibling=TreeWalker.RawViewWalker.GetNextSibling(sibling);
+   }
+   if(sibling!=null || matches!=1)return fallback;
+   return pid+":"+hwnd+":editor:"+String.Join(".",parent.GetRuntimeId())+":"+current.ControlType.Id+":"+id;
+  } catch { return fallback; }
+ }
  public static object Probe(long handle,string needle,bool capture,string[] excluded,int ownProcess,bool testFixture,bool typedOnly,string expectedControl,int rangeStart) {
   // All returned geometry is physical pixels, converted to Electron DIPs once.
   SetThreadDpiAwarenessContext(new IntPtr(-4));
@@ -51,7 +73,7 @@ public static class FriInlineReader {
   try { process=Process.GetProcessById((int)pid).ProcessName; } catch { return new { active=false }; }
   bool ownFixture=testFixture && pid==ownProcess && title.StartsWith("Day test ");
   if((!ownFixture && (Private.IsMatch(title) || Private.IsMatch(process) || pid==ownProcess)) || Array.Exists(excluded ?? new string[0],p=>String.Equals(p,process,StringComparison.OrdinalIgnoreCase)))return new { active=false, blocked=true };
-  string text="", kind="none", controlId="";int caret=-1; bool editable=false, sensitive=false; var rects=new List<double[]>();
+  string text="", kind="none", controlId="", editSessionId="";int caret=-1; bool editable=false, sensitive=false; var rects=new List<double[]>();
   try {
    var element=AutomationElement.FocusedElement;
    if(element!=null) {
@@ -68,6 +90,7 @@ public static class FriInlineReader {
        // A writable, focused text provider is the boundary. Never inspect the
        // surrounding chat history or infer an input field from a screenshot.
        if(editable && current.HasKeyboardFocus && !current.IsOffscreen) {
+        editSessionId=EditSession(element,pid,handle,controlId);
         var document=provider.DocumentRange;var selections=provider.GetSelection();
         text=document.GetText(12001)??"";kind="edit";
         if(text.Length<=12000 && selections.Length==1 && selections[0].CompareEndpoints(TextPatternRangeEndpoint.Start,selections[0],TextPatternRangeEndpoint.End)==0) {
@@ -137,7 +160,7 @@ public static class FriInlineReader {
    }
   }
   if(!Active(handle))return new { active=false };
-  return new { active=true, hwnd=handle.ToString(), processId=pid, process=process, title=title, sensitive=sensitive, text=text.Length<=12000?text:"", editable=editable, controlId=controlId, caret=caret, kind=kind, rects=rects, bounds=new double[]{bounds.Left,bounds.Top,bounds.Right-bounds.Left,bounds.Bottom-bounds.Top}, png=png, width=width, height=height };
+  return new { active=true, hwnd=handle.ToString(), processId=pid, process=process, title=title, sensitive=sensitive, text=text.Length<=12000?text:"", editable=editable, controlId=controlId, editSessionId=editSessionId, caret=caret, kind=kind, rects=rects, bounds=new double[]{bounds.Left,bounds.Top,bounds.Right-bounds.Left,bounds.Bottom-bounds.Top}, png=png, width=width, height=height };
  }
 }
 '@

@@ -235,7 +235,6 @@ struct FRIInlineAgentSettings: View {
     var body: some View {
         Form {
             Text("Day · Nhãn nhỏ").font(.title2.bold())
-            Text("Bật một lần để Day nhận diện lời hẹn Việt / English bạn đang gõ trong ô soạn thảo được hỗ trợ. Không cần bôi đen. Nội dung xử lý trên máy; lịch chỉ được tạo khi bạn xác nhận. Day tiếp tục ở thanh menu và mở khi đăng nhập.")
             Picker("Nhận diện từ",selection:Binding(get:{agent.mode},set:{ value in Task { await agent.setMode(value) } })) {
                 Text("Lời hẹn đang gõ").tag("typing")
                 Text("Văn bản hiển thị, có thể gồm tin cũ").tag("visible")
@@ -250,7 +249,9 @@ struct FRIInlineAgentSettings: View {
             }
             if !agent.excluded.isEmpty { Button("Đặt lại ứng dụng đã bỏ qua") { agent.clearExclusions() } }
             Toggle("Chạy Day khi đăng nhập máy",isOn:Binding(get:{agent.loginEnabled},set:{ value in Task { await agent.setLogin(value) } }))
-            Text("Đóng lịch vẫn giữ Day ở thanh menu. Dùng “Dừng Day và thoát hoàn toàn” để kết thúc. Day dừng khi máy khóa hoặc bật nhập mật khẩu an toàn. Ứng dụng không cung cấp vị trí văn bản sẽ chưa có highlight.").font(.callout)
+            DisclosureGroup("Quyền riêng tư") {
+                Text("Đọc ô đang gõ trên thiết bị. Chỉ lưu lịch khi bạn xác nhận. Day tiếp tục ở thanh menu khi đóng lịch; chọn “Dừng Day và thoát hoàn toàn” để kết thúc.")
+            }
         }.formStyle(.grouped).frame(minWidth:380,minHeight:400)
     }
 }

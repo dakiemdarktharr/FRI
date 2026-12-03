@@ -27,6 +27,7 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  assert.ok(Math.abs(model.model.border[2]-expected.right)<2,'underline ends at the event clause');
  assert.equal(await page.evaluate(()=>getSelection().toString()),'','no selection required');
  const out=path.resolve(__dirname,'test-results/inline');fs.mkdirSync(out,{recursive:true});await page.screenshot({path:path.join(out,'extension-automatic.png')});
+ await new Promise(r=>setTimeout(r,31000));assert.ok(await find('label'),'unchanged draft stays actionable after 30 seconds');
  // The click uses the real closed-shadow button's geometry, not a page mock.
  const button=(await waitLabel()).children.find(n=>n.nodeName==='BUTTON');assert.ok(button);const box=(await cdp.send('DOM.getBoxModel',{backendNodeId:button.backendNodeId})).model.border;
  const created=context.waitForEvent('page');await page.mouse.click((box[0]+box[2])/2,(box[1]+box[5])/2);const popup=await created;await popup.waitForURL('https://getfri.vercel.app/app/**');

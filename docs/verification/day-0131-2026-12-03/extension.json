@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03T12:13:53.458Z",
+  "scope": "Installed MV3 extension; localhost contenteditable/input/textarea fixtures; real Chrome IME events; site permission dialog not automated",
+  "checks": [
+    "typed-only-no-history",
+    "trusted-input",
+    "exact-range-start-and-end",
+    "Vi-En",
+    "explicit-click-handoff",
+    "negative-intent",
+    "password-focus",
+    "input",
+    "textarea",
+    "rich-text-nodes-and-wrapping",
+    "layout-shift-without-input",
+    "clipped-source-withdrawal",
+    "IME-wait-and-finalize",
+    "no-programmatic-input"
+  ]
+}

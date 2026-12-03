@@ -9,7 +9,7 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  const ea=await _electron.launch({executablePath:process.env.FRI_TEST_EXE||require('electron'),args:process.env.FRI_TEST_EXE?[]:[__dirname],env});t.after(async()=>{try{await ea.evaluate(({app})=>app.exit(0))}catch{}try{await ea.close()}catch{}});
  console.log('Native test: launched');let main=await ea.firstWindow();await main.waitForFunction(()=>!!window.FRI_PREVIEW);
  await ea.evaluate(async({BrowserWindow})=>{
-  const source=new BrowserWindow({width:1000,height:600,x:80,y:80,title:'Day test canvas',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
+  const source=new BrowserWindow({show:false,width:1000,height:600,x:80,y:80,title:'Day test canvas',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<title>Day test canvas</title><body style="margin:0;background:white"><canvas id="source" width="1000" height="560"></canvas><script>const c=document.getElementById("source").getContext("2d");c.fillStyle="white";c.fillRect(0,0,1000,560);c.fillStyle="#172f35";c.font="28px Arial";c.fillText("Meet design team on 12/12/2026 at 3 pm",55,230);</script>'));
  });
  console.log('Native test: fixture opened');await main.getByRole('button',{name:'Sửa',exact:true}).click();await main.getByRole('menuitem',{name:'Công cụ lập kế hoạch',exact:true}).click();await main.getByRole('menuitem',{name:'Day bên ngoài Fri…',exact:true}).click();
@@ -19,7 +19,7 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  await settings.locator('#enable').click();await settings.locator('#status').filter({hasText:'Đang tự nhận diện'}).waitFor();
  console.log('Native test: source enabled');await ea.evaluate(({BrowserWindow})=>{BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html').close()});console.log('Native test: main closed');
  assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html')?.isVisible()??false),false);
- await ea.evaluate(({BrowserWindow})=>{const source=BrowserWindow.getAllWindows().find(w=>w.title==='Day test canvas');source.show();source.focus()});
+ await ea.evaluate(({BrowserWindow})=>{const source=BrowserWindow.getAllWindows().find(w=>w.title==='Day test canvas');source.setAlwaysOnTop(true,'pop-up-menu');source.show();source.moveTop();source.focus()});
  const chip=await waitWindow(ea,'inline-chip.html');
  console.log('Native test: chip opened');await chip.locator('#label').filter({hasText:'Add to Fri'}).waitFor();
  assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-chip.html')).isAlwaysOnTop()),true);
@@ -39,8 +39,8 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks[0].time,'15:00');
  await editor.waitForEvent('close');
  await ea.evaluate(async({BrowserWindow})=>{
-  const source=new BrowserWindow({width:1100,height:600,x:80,y:80,title:'Day test tiếng Việt',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
-  await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<title>Day test tiếng Việt</title><body style="margin:0;background:white"><canvas id="source" width="1100" height="560"></canvas><script>const c=document.getElementById("source").getContext("2d");c.fillStyle="white";c.fillRect(0,0,1100,560);c.fillStyle="#172f35";c.font="28px Arial";c.fillText("Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30",55,230);</script>'));source.focus();
+  const source=new BrowserWindow({show:false,width:1100,height:600,x:80,y:80,title:'Day test tiếng Việt',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
+  await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<title>Day test tiếng Việt</title><body style="margin:0;background:white"><canvas id="source" width="1100" height="560"></canvas><script>const c=document.getElementById("source").getContext("2d");c.fillStyle="white";c.fillRect(0,0,1100,560);c.fillStyle="#172f35";c.font="28px Arial";c.fillText("Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30",55,230);</script>'));source.setAlwaysOnTop(true,'pop-up-menu');source.show();source.moveTop();source.focus();
  });
  const viChip=await waitWindow(ea,'inline-chip.html');await viChip.locator('#label').filter({hasText:'Thêm vào Fri'}).waitFor();await viChip.locator('#add').click();
  const viEditor=await waitWindow(ea,'inline-editor.html');await viEditor.locator('#date').waitFor();assert.equal(await viEditor.locator('#date').inputValue(),'2026-12-09');assert.equal(await viEditor.locator('#time').inputValue(),'15:30');

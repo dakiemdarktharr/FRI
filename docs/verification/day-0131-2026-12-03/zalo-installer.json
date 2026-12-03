@@ -1,0 +1,451 @@
+{
+  "at": "2026-12-03T12:17:23.227Z",
+  "pid": 15080,
+  "executablePath": "FRI.exe",
+  "scope": "Live third-party typing; zero FRI BrowserWindows before detection; isolated calendar",
+  "events": [
+    {
+      "at": "2026-12-03T12:17:23.994Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T12:18:05.088Z",
+      "windows": [
+        {
+          "id": 3,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 2,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:18:42.063Z",
+      "windows": [
+        {
+          "id": 4,
+          "visible": false,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:18:42.484Z",
+      "windows": [
+        {
+          "id": 4,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:19:26.666Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T12:21:25.998Z",
+      "windows": [
+        {
+          "id": 7,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 6,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:21:49.387Z",
+      "windows": [
+        {
+          "id": 8,
+          "visible": false,
+          "kind": "other"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:21:49.751Z",
+      "windows": [
+        {
+          "id": 8,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:22:25.633Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T12:22:39.257Z",
+      "windows": [
+        {
+          "id": 10,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 9,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:23:29.488Z",
+      "windows": [
+        {
+          "id": 11,
+          "visible": false,
+          "kind": "other"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:23:29.843Z",
+      "windows": [
+        {
+          "id": 11,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T12:23:54.299Z",
+      "windows": []
+    }
+  ],
+  "initialWindows": 0,
+  "zeroWindowsAt": "2026-12-03T12:17:23.637Z",
+  "cases": [
+    {
+      "id": "empty-background",
+      "at": "2026-12-03T12:17:56.976Z",
+      "expected": "none",
+      "pass": false,
+      "windows": [],
+      "error": "Focused Zalo draft differs from synthetic case"
+    },
+    {
+      "id": "vi-exact-highlight",
+      "at": "2026-12-03T12:18:22.961Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 3,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 2,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.12194",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 32,
+        "length": 32,
+        "rangeStart": 10,
+        "rects": [
+          [
+            904,
+            940,
+            157,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 904,
+          "y": 940,
+          "width": 157,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      }
+    },
+    {
+      "id": "vi-review-compact",
+      "at": "2026-12-03T12:19:15.414Z",
+      "expected": "editor",
+      "pass": true,
+      "windows": [
+        {
+          "id": 4,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ],
+      "ui": {
+        "width": 392,
+        "height": 521,
+        "overflow": false,
+        "animation": "day-review-in"
+      },
+      "fields": {
+        "title": "Họp",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "source": "ngày mai 10:00 hợp nhé"
+      },
+      "saveVisible": true
+    },
+    {
+      "id": "negative-no-suggestion",
+      "at": "2026-12-03T12:19:50.306Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.12202",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 28,
+        "length": 28
+      }
+    },
+    {
+      "id": "empty-background-placeholder",
+      "at": "2026-12-03T12:21:17.053Z",
+      "expected": "none",
+      "pass": true,
+      "windows": []
+    },
+    {
+      "id": "demo-exact-highlight",
+      "at": "2026-12-03T12:21:38.889Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 7,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 6,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.12226",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 32,
+        "length": 32,
+        "rangeStart": 10,
+        "rects": [
+          [
+            904,
+            940,
+            157,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 904,
+          "y": 940,
+          "width": 157,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      }
+    },
+    {
+      "id": "demo-review",
+      "at": "2026-12-03T12:22:10.889Z",
+      "expected": "editor",
+      "pass": true,
+      "windows": [
+        {
+          "id": 8,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ],
+      "ui": {
+        "width": 392,
+        "height": 521,
+        "overflow": false,
+        "animation": "day-review-in"
+      },
+      "fields": {
+        "title": "họp",
+        "date": "2026-12-04",
+        "time": "10:45",
+        "source": "ngày mai 10:45 họp nhé"
+      },
+      "saveVisible": true
+    },
+    {
+      "id": "english-wrapped-exact",
+      "at": "2026-12-03T12:22:53.219Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 10,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 9,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.12237",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 82,
+        "length": 82,
+        "rangeStart": 15,
+        "rects": [
+          [
+            921,
+            888,
+            334,
+            20
+          ],
+          [
+            1254,
+            888,
+            5,
+            20
+          ],
+          [
+            832,
+            910,
+            131,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 888,
+          "width": 427,
+          "height": 45
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      }
+    },
+    {
+      "id": "english-review-compact",
+      "at": "2026-12-03T12:23:46.350Z",
+      "expected": "editor",
+      "pass": true,
+      "windows": [
+        {
+          "id": 11,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ],
+      "ui": {
+        "width": 392,
+        "height": 521,
+        "overflow": false,
+        "animation": "day-review-in"
+      },
+      "fields": {
+        "title": "Meet the design team to review our prototype",
+        "date": "2026-12-18",
+        "time": "09:00",
+        "source": "Meet the design team to review our prototype on 18/12/2026 at 09:00"
+      },
+      "saveVisible": true
+    }
+  ],
+  "confirmedAt": "2026-12-03T12:19:25.552Z",
+  "saved": [
+    {
+      "title": "Họp",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30,
+      "id": "272d244c-482e-4156-b0a6-0c43a733b251",
+      "kind": "schedule",
+      "category": "Personal",
+      "location": "",
+      "notes": "",
+      "done": false,
+      "sourceType": "inline",
+      "sourceLabel": "Day"
+    },
+    {
+      "title": "họp",
+      "date": "2026-12-04",
+      "time": "10:45",
+      "duration": 30,
+      "id": "a19d397f-f572-4fc3-922a-4a671e7ff4a7",
+      "kind": "schedule",
+      "category": "Personal",
+      "location": "",
+      "notes": "",
+      "done": false,
+      "sourceType": "inline",
+      "sourceLabel": "Day"
+    },
+    {
+      "title": "Meet the design team to review our prototype",
+      "date": "2026-12-18",
+      "time": "09:00",
+      "duration": 30,
+      "id": "914a2fea-15a1-4a8f-ac12-640ea0b6d0ac",
+      "kind": "schedule",
+      "category": "Personal",
+      "location": "",
+      "notes": "",
+      "done": false,
+      "sourceType": "inline",
+      "sourceLabel": "Day"
+    }
+  ],
+  "endedAt": "2026-12-03T12:24:29.239Z",
+  "runtimeSourceCommit": "7f3977c728b35fb49105b92c00d8dbb4fd6cb40f",
+  "zaloVersion": "26.11.20",
+  "messagesSent": false,
+  "personalCalendarModified": false,
+  "originalDraftRestored": true,
+  "testSetupNote": "empty-background expected an empty string, but Zalo exposes its placeholder. No FRI window existed. Corrected empty-background-placeholder passed; this was a test assertion error, not an event suggestion."
+}

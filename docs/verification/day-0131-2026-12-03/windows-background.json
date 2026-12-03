@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-03T12:27:44.974Z",
+  "friPid": 13604,
+  "sourcePid": 22336,
+  "initialFriWindows": 0,
+  "externalForcedAccessibility": false,
+  "physicalNodeChanged": true,
+  "stableEditorSession": true,
+  "geometry": {
+    "x": 162.8515625,
+    "width": 216.6015625
+  },
+  "overlay": {
+    "x": 221,
+    "y": 243,
+    "width": 216,
+    "height": 39
+  },
+  "checks": [
+    "enable-once",
+    "close-all-FRI-windows",
+    "separate-source-process",
+    "editor-remount-per-input",
+    "exact-current-node-only-geometry",
+    "no-focus-steal",
+    "confirm-save-without-calendar",
+    "different-parent-resets-baseline",
+    "old-draft-not-a-suggestion",
+    "reopen-keeps-event"
+  ]
+}

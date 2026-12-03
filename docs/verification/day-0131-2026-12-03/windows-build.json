@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "7f3977c728b35fb49105b92c00d8dbb4fd6cb40f",
+  "version": "0.13.1",
+  "installer": "FRI-0.13.1-win-x64.exe",
+  "bytes": 139304439,
+  "sha256": "529f544acf2504afdae05dfd46d9f1a0a1c73c554c1c108f0ce4dc09b0c33db5",
+  "asarSha256": "d4778e5126ef7d0ebc30b8fcb624914ae32a80e82afeea8207a5fbf6bacb5543",
+  "extractedPayloadEqualsBuild": true,
+  "signed": false,
+  "realZaloReceipt": "zalo-installer.json"
+}

@@ -32,7 +32,7 @@ Web PDF/Word cần xuất thành ảnh trang hoặc dán văn bản. Desktop có
 
 ### Day · Nhãn nhỏ
 
-Biên bản chạy thật và giới hạn theo ứng dụng: [Day 0.13](docs/day-typing-verification.md). Mục tiêu là ô chat/email nói chung; chưa có bằng chứng hỗ trợ mọi dịch vụ và iOS không cho overlay nền xuyên app.
+Biên bản chạy thật và giới hạn theo ứng dụng: [Day 0.13.1 — Zalo thật](docs/day-0131-verification.md). Mục tiêu là ô chat/email nói chung; chưa có bằng chứng hỗ trợ mọi dịch vụ và iOS không cho overlay nền xuyên app.
 
 - Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản** để dán và kiểm tra câu. [Tiện ích Chrome/Edge](extension/README.md) nhận diện câu đang gõ trong input/textarea/contenteditable sau khi cấp quyền site một lần; riêng website FRI không đọc các ứng dụng khác. Lịch web và desktop chưa tự đồng bộ.
 - Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri… → Bật nhận diện tự động**. UI Automation đọc ô đang gõ, không cần chọn lại hoặc bôi đen. Close lịch giải phóng renderer sau lưu, giữ Day ở tray. Pause ngừng đọc; “Dừng Day và thoát hoàn toàn” kết thúc phiên. Một lần bật có tùy chọn chạy nền khi đăng nhập. Chỉ xác nhận mới lưu; có thể bỏ qua ứng dụng. Thiếu geometry thì không highlight. OCR chỉ dùng trong chế độ riêng “Văn bản hiển thị”.

@@ -1,5 +1,7 @@
 # Day tự nhận diện — biên bản 03/12/2026
 
+Biên bản lịch sử 0.12.0. Bản hiện tại: [Day 0.13.1 — Zalo và bộ bàn giao](day-0131-verification.md).
+
 Candidate **0.12.0**, branch `codex/inline-capture-20261203`, kế thừa source đã đóng băng `215a09199dba25e2a472cbc018c6f6bc65b85491`. Commit của ZIP nằm trong `CONTEST-SOURCE.json`; checksum và biên bản giải nén nằm cạnh ZIP bàn giao. Không sửa video, slide hoặc ZIP dự thi cũ.
 
 ## Hành vi đã triển khai

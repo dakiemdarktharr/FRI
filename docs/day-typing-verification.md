@@ -1,5 +1,7 @@
 # Day 0.13 — biên bản kiểm chứng ngày 03/12/2026
 
+Biên bản này giữ mốc 0.13.0. Bản sửa Zalo và giao diện cuối: [0.13.1](day-0131-verification.md).
+
 Đã triển khai tự nhận diện trong ô đang soạn, highlight nhẹ đúng câu và nhãn nhỏ để mở bản nháp. Không cần bôi đen hoặc chọn cửa sổ mỗi lần. Lịch chỉ được ghi khi người dùng xác nhận. Cơ chế dùng loại ô nhập, không có allowlist riêng cho Zalo/Instagram/Discord/Gmail.
 
 Mã Windows: `87e6e8c`; mã parser/web/native Apple: `310cd2c`. Commit sau đó chỉ bổ sung hồ sơ kiểm chứng. Những phép thử dưới đây dùng lịch, tài liệu và câu tổng hợp; không gửi tin cho người khác hoặc dùng lịch riêng làm benchmark.

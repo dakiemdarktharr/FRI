@@ -870,7 +870,7 @@
     {
       "path": "docs/inline-capture-verification.md",
       "mode": "utf8-lf",
-      "sha256": "89aab091c7b830068256a886fb776597992e19312ee9d44e748dd8063dfd3245"
+      "sha256": "51478af2456e21d322f48422960afe45663ffcbbadf7b3ec82d6313b42040143"
     },
     {
       "path": "integrations/spotify.cjs",

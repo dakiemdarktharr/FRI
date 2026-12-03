@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "7f3977c728b35fb49105b92c00d8dbb4fd6cb40f",
+  "run": "https://github.com/dakiemdarktharr/FRI/actions/runs/47103809071",
+  "host": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nXcode 16.4\nBuild version 16F6\n",
+  "status": "PASS",
+  "xctest": 4,
+  "swiftTesting": 83,
+  "artifacts": [
+    {
+      "file": "FRI-0.13.1-ios-simulator.zip",
+      "bytes": 6852231,
+      "sha256": "3f48b520587a0fd4f7c166bb6bbb3f564d8849d1adedc2b3af269eb53f148cd9",
+      "version": "0.13.1",
+      "build": "17"
+    },
+    {
+      "file": "FRI-0.13.1-mac-universal-local.zip",
+      "bytes": 5762580,
+      "sha256": "569010cd54f8d3f2bcc0845748da7c5dc450ea2d64cefff09f9f4daf40b7d3bb",
+      "version": "0.13.1",
+      "build": "17"
+    }
+  ],
+  "limits": [
+    "Mac ad-hoc, not notarized",
+    "iOS Simulator, not an IPA",
+    "TCC/overlay/IME and Share on physical devices not verified"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "7f3977c728b35fb49105b92c00d8dbb4fd6cb40f",
+  "file": "FRI-Day-Zalo-0.13.1-demo.mp4",
+  "sha256": "9c7fbb312a0498abad98b59a6f21d504ce150d0c9488e9cd621c7936d91ab980",
+  "bytes": 123287,
+  "durationSeconds": 15.533333,
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "audioStreams": 0,
+  "source": "Real Windows screen capture: Zalo 26.11.20 composer and FRI installer 0.13.1 confirmation",
+  "edits": [
+    "Crop composer to exclude chat history",
+    "Trim idle portions",
+    "Hard cut to actual confirmation window",
+    "Scale and neutral canvas",
+    "Hold actual saved frame 1.8 seconds"
+  ],
+  "noFabricatedUI": true,
+  "inSourceZip": false
+}

@@ -1,0 +1,21 @@
+{
+  "protectedFiles": 37,
+  "mismatches": [],
+  "roots": [
+    {
+      "path": "D:\\FRI",
+      "headUnchanged": true,
+      "trackedStatusUnchanged": true
+    },
+    {
+      "path": "D:\\FRI-worktrees\\momo-trust-20261202",
+      "headUnchanged": true,
+      "trackedStatusUnchanged": true
+    },
+    {
+      "path": "D:\\FRI-worktrees\\momo-candidate2-20261202",
+      "headUnchanged": true,
+      "trackedStatusUnchanged": true
+    }
+  ]
+}

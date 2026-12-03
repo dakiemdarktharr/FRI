@@ -1,0 +1,41 @@
+{
+  "scope": "Real Electron window capture + local Tesseract, controlled canvas fixtures. Not Google Docs/Sheets.",
+  "date": "2026-12-03T12:30:51.478Z",
+  "geometry": {
+    "expectedX": 412.267578125,
+    "line": {
+      "x": 415,
+      "y": 347,
+      "width": 237,
+      "height": 39
+    }
+  },
+  "vietnameseTitle": {
+    "source": "họp thiết kế",
+    "recognized": "hop thiết kế",
+    "accentExact": false
+  },
+  "saved": [
+    {
+      "title": "Meet design team",
+      "date": "2026-12-12",
+      "time": "15:00"
+    }
+  ],
+  "checks": [
+    "one-time-opt-in",
+    "automatic-foreground-no-selection",
+    "switch-window-without-prompt",
+    "English-and-Vietnamese-date-time-OCR",
+    "native-topmost-label",
+    "highlight-x-within-8px",
+    "no-focus-steal",
+    "explicit-editor",
+    "cancel-does-not-save",
+    "dark-200-percent",
+    "encrypted-store",
+    "close-keeps-helper",
+    "pause",
+    "untrusted-action-denied"
+  ]
+}

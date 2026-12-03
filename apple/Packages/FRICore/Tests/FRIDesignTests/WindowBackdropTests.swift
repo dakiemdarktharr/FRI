@@ -57,16 +57,27 @@ struct WindowBackdropTests {
             try await Task.sleep(for: .milliseconds(100))
             view.layoutSubtreeIfNeeded()
         }
+        let allowsMaterial = !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            && !NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        func expectEnabledAppearance() {
+            if allowsMaterial {
+                #expect(!host.isOpaque && host.backgroundColor == .clear)
+            } else {
+                // A runner with Reduce Transparency enabled must keep the opaque
+                // baseline. The direct AppKit tests above exercise material restoration.
+                #expect(host.isOpaque && host.backgroundColor == .purple)
+            }
+        }
         try await settle()
         print("Backdrop host: visible=\(host.isVisible), reduceTransparency=\(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency), increasedContrast=\(NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)")
-        #expect(!host.isOpaque && host.backgroundColor == .clear)
+        expectEnabledAppearance()
         for _ in 0..<3 {
             view.rootView = content(false)
             try await settle()
             #expect(host.isOpaque && host.backgroundColor == .purple)
             view.rootView = content(true)
             try await settle()
-            #expect(!host.isOpaque && host.backgroundColor == .clear)
+            expectEnabledAppearance()
         }
         view.rootView = AnyView(Color.clear)
         try await settle()

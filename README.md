@@ -32,8 +32,8 @@ Web PDF/Word cần xuất thành ảnh trang hoặc dán văn bản. Desktop có
 
 ### Day · Nhãn nhỏ
 
-- Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản**. Dán câu Việt/English, bấm nhãn nhỏ rồi kiểm tra và lưu. Ngày tương đối trong tin cũ để trống cho xác nhận. Có [tiện ích Chrome/Edge](extension/README.md) hoạt động trong tab người dùng bật; website không tự đọc các ứng dụng khác.
-- Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri…**, chọn một cửa sổ. UI Automation đọc chữ và vị trí; OCR local là tùy chọn khi ứng dụng không xuất văn bản. Close lịch giữ helper ở tray; Pause ngừng đọc; Quit tắt hẳn. Sau khi khởi động lại phải chọn lại cửa sổ. Không tự tạo lịch chỉ vì thấy từ khóa.
+- Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản**. Dán câu Việt/English, bấm nhãn nhỏ rồi kiểm tra và lưu. Ngày tương đối trong tin cũ để trống cho xác nhận. [Tiện ích Chrome/Edge](extension/README.md) tự nhận diện chữ đang hiển thị sau khi cấp quyền cho website một lần; riêng website FRI không tự đọc các ứng dụng khác.
+- Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri… → Bật nhận diện tự động**. Day tự theo cửa sổ đang dùng, không cần chọn lại hoặc bôi đen. UI Automation đọc chữ/vị trí; OCR local xử lý khi ứng dụng không xuất văn bản. Close lịch giữ helper ở tray; Pause ngừng đọc; Quit tắt hẳn. Consent và trạng thái tạm dừng được giữ khi mở lại. Chỉ xác nhận mới lưu lịch; có thể bỏ qua ứng dụng trong cài đặt.
 - macOS/iOS: xem [rebuild 0.12.0](docs/apple/20-DAY-INLINE-REBUILD.md). iOS dùng Share extension, không có overlay xuyên ứng dụng. Bằng chứng build và bằng chứng chạy UI được báo riêng.
 - Thiết kế được người dùng chọn: [Nhãn nhỏ theo Apple Design](docs/inline-capture-design.md). Không tự sửa lịch cũ khi câu nói “đổi lịch”; phải xác nhận tạo một lịch mới. Các khung giờ chồng nhau và lịch trùng được kiểm tra khi ghi vào kho.
 
@@ -65,7 +65,7 @@ node apple/Tools/rebuild-handoff.cjs check
 bash apple/Tools/rebuild-on-mac.sh doctor
 ```
 
-Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [các thay đổi 0.11.0](docs/apple/19-0110-REBUILD.md). App Group, Keychain, ký ứng dụng và thiết bị thật cần cấu hình của chủ dự án. Receipt native gần nhất đã hợp nhất từ GitHub là [0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md); kiểm tra portable trên Windows không chứng minh native 0.11.0 đã chạy. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
+Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.12.0 build 14](docs/apple/20-DAY-INLINE-REBUILD.md). App Group, Keychain, ký ứng dụng và thiết bị thật cần cấu hình của chủ dự án. Receipt native gần nhất đã hợp nhất từ GitHub là [0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md); kiểm tra portable trên Windows không chứng minh native 0.11.0 đã chạy. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
 
 **Android:** giữ toàn bộ [source và hướng dẫn](mobile/README.md) ở mốc **0.5.0 alpha**, hiện tạm dừng phát triển. Không coi Android là bản có đủ tính năng 0.11.0. Cấu hình SDK và kiểm thử nằm trong `mobile/`.
 
@@ -147,7 +147,7 @@ Test trình duyệt dùng profile/nguồn tổng hợp riêng, ghi kết quả v
 
 Runtime kế thừa commit `6824b006a779ea000b0fe7405218bfa6632396fb`, nơi đã sửa clipping sidebar, viewport thấp, file input và form hẹp. Các receipt bàn giao trước ghi 635 kiểm tra layout, 82 kiểm tra safety/lifecycle/storage và 9 kiểm tra Windows đã cài. ZIP hiện tại được kiểm tra lại sau giải nén; receipt `source-reproduction.json` và SHA-256 nằm cạnh ZIP ở thư mục bàn giao, không cần tải vào ô mã nguồn. Output lịch sử không được sao chép vào source ZIP.
 
-Giới hạn: OCR tên tiếng Việt đã có lỗi trên held-out nên luôn cần người dùng xác nhận; chưa có human validation; native Apple 0.11.0, ký/notarization và một số hành vi thiết bị thật còn thiếu bằng chứng. Website công khai có trước không được coi là deployment đã xác minh của candidate 0.11.0. Xem [phạm vi candidate](docs/momo-candidate-2026-12-02.md). Link `output/` trong tài liệu lịch sử chỉ kết quả các vòng trước, không phải file bị thiếu để build.
+Giới hạn: OCR có thể mất dấu/tên; ngày tương đối thiếu timestamp cần chọn ngày cụ thể. Docs/Sheets/chat thật, TCC macOS, Share trên iPhone/iPad và ký/notarization cần bằng chứng riêng. Theo dõi trạng thái hiện tại trong [biên bản Day](docs/inline-capture-verification.md). Xem [phạm vi candidate](docs/momo-candidate-2026-12-02.md). Link `output/` trong tài liệu lịch sử chỉ kết quả các vòng trước, không phải file bị thiếu để build.
 
 ## 9. Đóng lại đúng một ZIP mã nguồn
 

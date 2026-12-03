@@ -45,7 +45,7 @@ try {
     try{
       $env:FRI_TEST_EXE=$exe
       $nativeLog=Join-Path $root 'installed-native-tests.tap'
-      & node --test --test-reporter=tap --test-concurrency=1 "$PSScriptRoot/desktop.test.cjs" "$PSScriptRoot/source-review.test.cjs" "$PSScriptRoot/day.integration.test.cjs" "$PSScriptRoot/keyboard.test.cjs" "$PSScriptRoot/brand.test.cjs" "$PSScriptRoot/source-image.test.cjs" "$PSScriptRoot/spotify-native.test.cjs" 2>&1 | Out-File -LiteralPath $nativeLog -Encoding utf8
+      & node --test --test-reporter=tap --test-concurrency=1 "$PSScriptRoot/desktop.test.cjs" "$PSScriptRoot/source-review.test.cjs" "$PSScriptRoot/day.integration.test.cjs" "$PSScriptRoot/keyboard.test.cjs" "$PSScriptRoot/brand.test.cjs" "$PSScriptRoot/source-image.test.cjs" "$PSScriptRoot/spotify-native.test.cjs" "$PSScriptRoot/inline.integration.test.cjs" 2>&1 | Out-File -LiteralPath $nativeLog -Encoding utf8
       $nativeExit=$LASTEXITCODE
       $nativeChecks=[ordered]@{exitCode=$nativeExit;evidence=$nativeLog;syntheticProfilesOnly=$true}
       if($nativeExit -ne 0){throw "Installed native smoke failed. Inspect $nativeLog"}

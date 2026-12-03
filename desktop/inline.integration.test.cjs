@@ -44,8 +44,12 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  const viEditor=await waitWindow(ea,'inline-editor.html');await viEditor.locator('#date').waitFor();assert.equal(await viEditor.locator('#date').inputValue(),'2026-12-09');assert.equal(await viEditor.locator('#time').inputValue(),'15:30');
  const viTitle=await viEditor.locator('#event-title').inputValue();assert.equal(require('./ui/source-intent.cjs').fold(viTitle),'hop thiet ke');
  await ea.evaluate(({BrowserWindow,nativeTheme})=>{nativeTheme.themeSource='dark';const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-editor.html'));w.setSize(640,700);w.webContents.setZoomFactor(2)});
+ await viEditor.emulateMedia({colorScheme:'dark'});await viEditor.waitForFunction(()=>innerWidth<=320&&getComputedStyle(document.body).backgroundColor==='rgb(30, 41, 46)');
  assert.equal(await viEditor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'200% text does not overflow');
- await viEditor.locator('#cancel').scrollIntoViewIfNeeded();await viEditor.screenshot({path:path.join(out,'editor-dark-200-percent.png')});
+ await viEditor.locator('#cancel').scrollIntoViewIfNeeded();
+ const controls=await viEditor.locator('.actions').evaluate(el=>{const r=el.getBoundingClientRect();return{top:r.top,bottom:r.bottom,right:r.right,width:innerWidth,height:innerHeight}});assert.ok(controls.top>=0&&controls.bottom<=controls.height+1&&controls.right<=controls.width,JSON.stringify(controls));
+ await viEditor.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const scaledImage=await ea.evaluate(async({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-editor.html'));return(await w.webContents.capturePage()).toPNG().toString('base64')});fs.writeFileSync(path.join(out,'editor-dark-200-percent.png'),Buffer.from(scaledImage,'base64'));
  await Promise.all([viEditor.waitForEvent('close'),viEditor.locator('#cancel').click()]);
  assert.equal((await main.evaluate(()=>window.friDesktop.loadState())).state.tasks.length,1,'cancel does not create a calendar event');
  await ea.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-settings.html'));w.show();w.focus()});

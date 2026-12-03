@@ -15,7 +15,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "24eb13fbc92e0f2cbc6e9f92bf750452feebbb3c05feb1e7746c77ac07abec0a"
+      "sha256": "911cf4a9a4f4a049abff50a6fae51c778538dbac560b046f60aee4f61f54ec0d"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -25,7 +25,7 @@
     {
       "path": "apple/FRI.xcodeproj/project.pbxproj",
       "mode": "utf8-lf",
-      "sha256": "3bdb5ac5660d5d972a479437f0f03b457aa1c91aab053b25b36a3ee030b7e295"
+      "sha256": "f0b01ada5c4ea0deae98bf3dcb2a3016e6b183f99cc30d0fa8bc71dd24047856"
     },
     {
       "path": "apple/FRI/FRIApp.swift",
@@ -670,7 +670,7 @@
     {
       "path": "docs/apple/20-DAY-INLINE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "8afd0c0813ef6ca868eea8facbb9680c011dd4445a2a36135c10de0aeb9a8eb3"
+      "sha256": "89119e4828ab87b8940fc186fdec95d7308b19de4c89fdbba8d5c9972d4b185f"
     },
     {
       "path": "docs/apple/reference-010/README.md",
@@ -825,7 +825,7 @@
     {
       "path": "docs/inline-capture-design.md",
       "mode": "utf8-lf",
-      "sha256": "4a8bfb3238e931ce02150d7be901855fb0cbba20eac34b2e3c901ee9f7e0a02a"
+      "sha256": "8eac197c26362c029e158eebca1944a8ef0625e5e5c5aff16fdbcb5b28ea54cd"
     },
     {
       "path": "integrations/spotify.cjs",
@@ -945,7 +945,7 @@
     {
       "path": "preview/inline-web.js",
       "mode": "utf8-lf",
-      "sha256": "7641d7e9a8578f74cb2361bb13c2f6b9940d3b14ce0a2f8ab913a6b1c51b78ea"
+      "sha256": "a5fdc06b4387fe4dbd547c88fc87682a5c91e0e91e0a1beb29b19dc9b74444f5"
     },
     {
       "path": "preview/keyboard.css",

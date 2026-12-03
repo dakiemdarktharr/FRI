@@ -23,8 +23,7 @@ jobs:
       - name: Run native shared-core tests
         timeout-minutes: 6
         run: |
-          set -o pipefail
-          swift test --package-path apple/Packages/FRICore 2>&1 | tee output/day-apple/swift-tests.log
+          python3 apple/Tools/run-core-tests.py
       - name: Build native Mac app
         if: always()
         run: |

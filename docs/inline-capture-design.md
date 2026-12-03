@@ -11,6 +11,10 @@ Trạng thái 03/12/2026: người dùng đã chọn **mẫu 2 — Nhãn nhỏ**
 - Font hệ thống trên Apple; Be Vietnam Pro đã có của FRI trên Electron/web. Màu theo vai trò semantic, focus ring rõ, hỗ trợ forced colors và reduced motion. Không thêm animation vào nhãn để tránh làm phân tán khi gõ.
 - Theo skill `apple-design`: `references/hig/popovers.md` (Best practices), `accessibility.md` (Vision), `typography.md` (Best practices), `layout.md` (Best practices), `color.md` (Best practices), `designing-for-macos.md`, `designing-for-ios.md`, `entering-data.md`, `focus-and-selection.md` và `cross-platform.md`. Các tài liệu này hướng dẫn thiết kế, không chứng nhận sản phẩm đã qua native QA.
 
+## Bổ sung về tự động hóa ngày 03/12/2026
+
+Bật một lần để tự đọc cửa sổ đang dùng; chuyển ứng dụng không cần chọn nguồn lại. Chỉ lịch được người dùng xác nhận mới được lưu. Không hứa nhận diện hoàn hảo: OCR có thể mất dấu tên; ngày tương đối trong tin cũ thiếu timestamp vẫn yêu cầu ngày cụ thể. Windows dùng UI Automation trước, PrintWindow đúng HWND foreground rồi OCR local khi cần; không chụp các cửa sổ nền. macOS dùng ScreenCaptureKit và Vision, bounding box theo range từ Vision. iOS chỉ Share extension do giới hạn hệ điều hành.
+
 ## Yêu cầu đã nhận
 
 - Đóng cửa sổ FRI vẫn còn trợ lý nhỏ ở tray/menu bar; Quit tắt hoàn toàn. Nhận diện tiếng Việt và tiếng Anh từ nội dung đang làm việc.
@@ -50,7 +54,7 @@ Màu, font Be Vietnam Pro, Day orb và nội dung sẽ theo FRI hiện tại. �
 
 ## Ranh giới nền tảng cần giữ trong thiết kế
 
-- Windows/macOS: helper chỉ đọc nguồn/cửa sổ người dùng bật; hiển thị trạng thái, pause/quit, không lấy focus khi hiện gợi ý. Ưu tiên text accessibility với bounding rectangles; OCR local có vị trí là fallback cho vùng render không xuất text. Khi vị trí không tin cậy, không vẽ highlight sai lên nội dung khác.
+- Windows/macOS: sau khi người dùng bật nhận diện tự động một lần, helper theo cửa sổ foreground; hiển thị trạng thái, pause/quit, không lấy focus khi hiện gợi ý. Ưu tiên text accessibility với bounding rectangles; OCR local có vị trí là fallback cho vùng render không xuất text. Khi vị trí không tin cậy, không vẽ highlight sai lên nội dung khác.
 - Web FRI: có thể nhận diện trong chính trang app. Để gợi ý trên trang web khác cần browser extension có quyền theo site hoặc helper desktop; riêng website/PWA không được tự đọc mọi tab/ứng dụng.
 - Google Docs dùng canvas; không giả định DOM text search là đủ. Test ở Docs/Sheets thật sau khi có implementation, phân biệt với fixture. Không lấy test HTML giả thành bằng chứng Docs/Sheets.
 - iOS: không có helper đọc và vẽ overlay trên mọi app. Hướng khả thi là Share/Action extension đưa đoạn được chọn sang mini editor Fri; có thể mở rộng Safari extension khi phù hợp. Rebuild/test native cần Mac/Xcode và thiết bị/simulator, không báo PASS từ Windows.
@@ -72,4 +76,4 @@ Nguồn kỹ thuật đã đối chiếu:
 5. Ứng dụng thật: Docs, Sheets, ít nhất một messaging app và text editor; dùng tài liệu/hội thoại thử do tác vụ tạo, không gửi tin cho người khác. Ghi rõ PASS/FAIL/SKIP, tên/version app và giới hạn.
 6. Release: regression FRI hiện có, installer upgrade giữ lịch; production web deployment được người dùng yêu cầu; quay capture ngắn không voice của implementation thật; docs design/rebuild/native acceptance, commit đầy đủ.
 
-Chỉ mở bước triển khai theo mẫu khi người dùng chọn. Các quyền hệ điều hành, tài khoản thử và Mac chỉ hỏi khi thực sự cần, sau khi hoàn tất phần độc lập.
+Người dùng đã chọn mẫu 2 và bổ sung yêu cầu tự động: không chọn cửa sổ/bôi đen từng lần. Windows/macOS giữ opt-in, pause và ứng dụng bỏ qua; extension xin quyền từng site một lần. Các quyền hệ điều hành/tài khoản chỉ hỏi khi thực sự cần, sau khi hoàn tất phần độc lập.

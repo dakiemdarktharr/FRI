@@ -1,6 +1,8 @@
 # Rebuild Fri trên macOS và iOS
 
-Đây là điểm bắt đầu cho Codex trên Mac. **Source bàn giao hiện nhắm 0.11.0 build 13; chưa được rebuild native trên máy Windows.** Đọc [các thay đổi từ lần rebuild Mac gần nhất và bộ kiểm tra 0.11.0](docs/apple/19-0110-REBUILD.md) trước các hướng dẫn cũ. Bản native có receipt gần nhất là **0.10.4 build 12**, universal Apple Silicon/Intel; kết quả và lỗi còn lại nằm trong [verification build 12](docs/apple/verification/mac-0.10.4-build12.md). Bộ handoff 0.8.2 ban đầu là lịch sử, không phải source cần rebuild.
+Đây là điểm bắt đầu cho Codex trên Mac. **Bản hiện tại: 0.12.0 build 14 — Day tự nhận diện, mẫu Nhãn nhỏ.** Ưu tiên [hướng dẫn Day mới](docs/apple/20-DAY-INLINE-REBUILD.md) và [biên bản xác minh](docs/inline-capture-verification.md). Các đoạn 0.11.0 dưới đây mô tả mốc kế thừa, không thay thế source hiện tại.
+
+Lịch sử: **Source bàn giao hiện nhắm 0.11.0 build 13; chưa được rebuild native trên máy Windows.** Đọc [các thay đổi từ lần rebuild Mac gần nhất và bộ kiểm tra 0.11.0](docs/apple/19-0110-REBUILD.md) trước các hướng dẫn cũ. Bản native có receipt gần nhất là **0.10.4 build 12**, universal Apple Silicon/Intel; kết quả và lỗi còn lại nằm trong [verification build 12](docs/apple/verification/mac-0.10.4-build12.md). Bộ handoff 0.8.2 ban đầu là lịch sử, không phải source cần rebuild.
 
 **Cập nhật thiết kế 29/11/2026:** đọc [Apple-guided redesign](docs/apple-design-redesign.md) và [ảnh đối chiếu mới](docs/apple/reference-design/README.md) trước khi chỉnh giao diện. Đây là mốc lịch sử cho thiết kế ban đầu; tiếp tục giữ mọi tính năng native đang có và dùng các hợp đồng mới bên dưới.
 
@@ -16,7 +18,7 @@
 
 ## Prompt để giao cho Codex trên Mac
 
-> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md và docs/apple/19-0110-REBUILD.md. Giữ thay đổi đang có; dùng đúng source 0.11.0 của bộ bàn giao. Rebuild native `apple/FRI.xcodeproj` thành 0.11.0 build 13, không thay bằng WebView hoặc lấy lại source build 12. Xác minh typed intent, ICS/JSON-LD/EventKit lifecycle, review/Undo, backup checksum và Sidebar Search/clipping, cùng các tính năng Apple đang có, nhất là Thư ký lịch. Giữ palette, font, opaque workspace, sidebar và widget đã duyệt. Chạy các lệnh/test trong tài liệu 19, kiểm tra Mac/iPhone/iPad và ghi PASS/FAIL/SKIPPED cùng screenshot/xcresult/hash; Windows portable checks không phải native PASS. Không sửa video/slide, không đổi bundle ID/App Group/Keychain hoặc xóa dữ liệu. Không push, thay link tải, notarize hay phát hành nếu chưa được phép.
+> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md, docs/apple/20-DAY-INLINE-REBUILD.md và docs/inline-capture-verification.md. Checkout đúng commit của branch codex/inline-capture-20261203, giữ thay đổi local và dữ liệu. Rebuild native 0.12.0 build 14 bằng project.yml/XcodeGen; xác minh Day tự theo cửa sổ foreground sau opt-in, nhãn nhỏ đúng word-range, không cướp focus, pause/lock/quit, bỏ qua ứng dụng và lưu transaction. Test Share extension trên iPhone/iPad, group/keychain, duplicate/overlap, chữ lớn và VoiceOver. Giữ tất cả tính năng 0.11.0, font/palette/opaque workspace/sidebar/widget đã duyệt. Ghi PASS/FAIL/NOT RUN theo thiết bị và SHA, kèm ảnh/video/log. Không sửa video/slide cũ, không đổi bundle ID/App Group/Keychain, không xóa dữ liệu. Build CI thành công không thay thế kiểm thử TCC/overlay/Share thật.
 
 ## Đọc theo thứ tự
 

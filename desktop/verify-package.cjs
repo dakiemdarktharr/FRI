@@ -9,6 +9,12 @@ for(const name of ['calendar-state.cjs','store.cjs','reminder-ledger.cjs','meeti
 }
 for(const name of ['main.cjs','spotify.cjs','ui/spotify-core.cjs','ui/palettes.js','preload.cjs','day-core.cjs','day-provider.cjs','day-service.cjs','updates.cjs','ai-import.cjs','document-text.cjs','public-source.cjs','source-browser.cjs','ui/index.html','usage-guide.html','usage-guide.js'])assert.ok(files.includes('/'+name),'Missing packaged module '+name);
 for(const name of ['meeting-agent.cjs','meeting-agent.html','meeting-view.js','meeting-preload.cjs','meeting-ocr.cjs','meeting-activity.cjs','meeting-prompt.cjs','meeting-prompt.html','meeting-prompt-view.js','meeting-prompt-preload.cjs','ui/meeting-agent.js','ui/fri-mark.svg','ui/first-plan.svg'])assert.ok(files.includes('/'+name),'Missing meeting module '+name);
+for(const name of ['inline-assistant.cjs','inline-reader.cjs','inline-reader.ps1','inline-ocr.cjs','inline-preload.cjs','inline-view.js','inline-settings.html','inline-editor.html','inline-chip.html','inline.css','ui/inline-capture.cjs']){
+ assert.ok(files.includes('/'+name),'Missing Day capture module '+name);
+ assert.deepEqual(asar.extractFile(archive,name),fs.readFileSync(path.join(__dirname,name)),'Day module differs from tested source: '+name);
+}
+assert.ok(fs.existsSync(archive+'.unpacked/inline-reader.ps1'),'Day Windows reader must be unpacked');
+assert.ok(fs.existsSync(archive+'.unpacked/node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),'Offline English model missing');
 const bundledRules=asar.extractFile(archive,'ui/meeting-agent.js');
 for(const weight of ['Regular','SemiBold','Bold'])assert.deepEqual(asar.extractFile(archive,`ui/BeVietnamPro-${weight}.woff2`),fs.readFileSync(path.join(__dirname,`../brand/fonts/be-vietnam-pro/BeVietnamPro-${weight}.woff2`)),'Font differs from canonical asset');
 assert.ok(files.includes('/ui/typography-embedded.css'),'Widget typography missing');

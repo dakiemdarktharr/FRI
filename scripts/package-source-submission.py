@@ -172,13 +172,13 @@ def create(output):
             raise ValueError('Committed source coverage differs')
         provenance = {
             'sourceCommit': head, 'sourceTree': pkg.git('rev-parse', head + '^{tree}').decode().strip(),
-            'candidateVersion': '0.11.0', 'artifactSourceCommit': head,
-            'runtimeReferenceCommit': '6824b006a779ea000b0fe7405218bfa6632396fb',
-            'nativeMacReceiptCommit': 'd229869ae6752a86146b89b6d608b3cfc15f157c',
+            'candidateVersion': json.loads(pkg.git('show', head + ':desktop/package.json'))['version'], 'artifactSourceCommit': head,
+            'previousFrozenSourceCommit': '215a09199dba25e2a472cbc018c6f6bc65b85491',
+            'verificationDocument': 'docs/inline-capture-verification.md',
             'kind': 'source-only-form-upload', 'sizeLimitBytes': MAX_BYTES,
             'exclusions': ['artifacts/: built installers', 'output/: generated evidence and contest demo/slides'],
             'websiteBuildMediaIncluded': True, 'mediaEdited': False,
-            'nativeApple0110Verified': False, 'published': False, 'submitted': False,
+            'nativeUIRequiresSeparateEvidence': True, 'published': False, 'submitted': False,
         }
         pkg.add(z, 'CONTEST-SOURCE.json', (json.dumps(provenance, ensure_ascii=False, indent=2) + '\n').encode(), entries, 'provenance')
     archive = output / ARCHIVE

@@ -38,7 +38,8 @@ public static class FriInlineReader {
   var name=new StringBuilder(1024);GetWindowText(hwnd,name,name.Capacity);
   string title=name.ToString(), process="";
   try { process=Process.GetProcessById((int)pid).ProcessName; } catch { return new { active=false }; }
-  if(Private.IsMatch(title) || Private.IsMatch(process) || Array.Exists(excluded ?? new string[0],p=>String.Equals(p,process,StringComparison.OrdinalIgnoreCase)) || (pid==ownProcess && !(testFixture && title.StartsWith("Day test "))))return new { active=false, blocked=true };
+  bool ownFixture=testFixture && pid==ownProcess && title.StartsWith("Day test ");
+  if((!ownFixture && (Private.IsMatch(title) || Private.IsMatch(process) || pid==ownProcess)) || Array.Exists(excluded ?? new string[0],p=>String.Equals(p,process,StringComparison.OrdinalIgnoreCase)))return new { active=false, blocked=true };
   string text="", kind="none"; bool editable=false, sensitive=false; var rects=new List<double[]>();
   try {
    var element=AutomationElement.FocusedElement;

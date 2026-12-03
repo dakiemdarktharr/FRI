@@ -2,7 +2,7 @@
 const api=window.friInline,$=id=>document.getElementById(id);let current;
 const error=message=>{if($('error')){$('error').textContent=message;$('error').hidden=!message}};
 const call=async(action,value)=>{try{return await api.call(action,value)}catch(e){error(e.message.replace(/^Error invoking remote method[^:]+:\s*Error:\s*/,''));throw e}};
-function updateSave(){if(!$('save'))return;const date=$('date'),time=$('time'),duration=+$('duration').value;const mins=Number(time.value.slice(0,2))*60+Number(time.value.slice(3));$('save').disabled=!$('event-title').value.trim()||!date.value||!date.checkValidity()||!time.value||!time.checkValidity()||duration<5||mins+duration>1440||(current?.proposal?.requiresNewConfirmation&&!$('confirm-new').checked)||(!$('overlap-confirmation').hidden&&!$('confirm-overlap').checked);}
+function updateSave(){if(!$('save'))return;const date=$('date'),time=$('time'),duration=+$('duration').value;const mins=Number(time.value.slice(0,2))*60+Number(time.value.slice(3));$('save').disabled=!$('event-title').value.trim()||!date.value||!date.checkValidity()||!time.value||!time.checkValidity()||duration<5||mins+duration>1440||(current?.proposal?.requiresNewConfirmation&&!$('confirm-new').checked)||(!$('overlap-confirmation').hidden&&!$('confirm-overlap').checked);if($('preview-summary'))$('preview-summary').textContent=date.value&&date.checkValidity()?new Date(date.value+'T12:00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(time.value?' · '+time.value:''):'';}
 if($('add')){$('add').onclick=()=>call('review').catch(()=>{});$('dismiss').onclick=()=>call('dismiss').catch(()=>{});}
 if($('save')){
  $('cancel').onclick=()=>call('cancel').catch(()=>{});

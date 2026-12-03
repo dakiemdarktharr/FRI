@@ -13,17 +13,22 @@ async function check(name,fn){await fn();results.push(name);console.log('PASS '+
  await page.locator('#enter').click();await page.locator('#intro').waitFor({state:'hidden'});
  await page.evaluate(()=>FRI_WEBSITE.review.seek(0));
  await check(engine+' one full demo crosses fold',async()=>{assert.equal(await page.locator('.app-window').count(),1);const r=await page.locator('#live-app').boundingBox();assert.ok(r.y<1000&&r.y+r.height>1000);assert.equal(await page.locator('.sea-control,#pause-demo,#replay-demo,.scroll-down,.chapter-controls,.footer-bottom').count(),0);await page.screenshot({path:path.join(output,engine+'-hero.png')})});
- await check(engine+' compact download chooser and both macOS builds',async()=>{
+ await check(engine+' compact download chooser and published platform builds',async()=>{
   assert.equal(await page.locator('#downloads a').count(),1);
-  assert.match(await page.locator('#primary-download').getAttribute('href'),/github.com/);
+  const version=require('../desktop/package.json').version;
+  assert.equal(await page.locator('#primary-download').getAttribute('href'),`https://github.com/dakiemdarktharr/FRI/releases/download/v${version}-day-preview/FRI-${version}-win-x64.exe`);
   await page.locator('#platform-picker').click();
   assert.match(await page.locator('#dialog-content').textContent(),/Windows x64.*macOS preview.*Linux/s);
   await page.locator('#mac-download').click();
-  assert.equal(await page.locator('#dialog-content a[href$=".dmg"]').count(),2);
+  assert.equal(await page.locator('#dialog-content a').count(),2);
+  assert.equal(await page.locator('#dialog-content a[href$=".zip"]').count(),1);
+  assert.equal(await page.locator('#dialog-content a[href$=".dmg"]').count(),1);
+  assert.equal(await page.locator('#dialog-content .download-detail').count(),0);
   const readiness=await page.locator('#dialog-content').textContent();
-  assert.match(readiness,/Native Mac preview.*không phải candidate\s*0\.11\.0/i);
-  assert.match(readiness,/Ad-hoc signed; chưa notarized.*cần kiểm thử trên Mac/i);
-  assert.match(await page.locator('#dialog-content a').first().getAttribute('href'),/artifacts\/macos\/latest\/FRI-mac-arm64\.dmg$/);
+  assert.match(readiness,/Mac universal.*0\.13\.1 preview.*ad-hoc/i);
+  assert.match(readiness,/Earlier Intel desktop.*0\.7\.0/i);
+  assert.equal(await page.locator('#dialog-content a').first().getAttribute('href'),'https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.1-day-preview/FRI-0.13.1-mac-universal-local.zip');
+  assert.equal(await page.locator('#dialog-content a').last().getAttribute('href'),'https://github.com/dakiemdarktharr/FRI/releases/download/v0.7.0/FRI-0.7.0-mac-x64.dmg');
   await page.keyboard.press('Escape');
  });
  await check(engine+' scramble timing 1300ms hold + 300ms transition',async()=>{for(const [t,text,changing] of [[0,'Fri.',false],[1.29,'Fri.',false],[1.31,'transition',true],[1.59,'transition',true],[1.61,'Make time\nfor your life.',false],[3.21,'[mark]',false],[4.81,'Fri.',false]]){await page.evaluate(t=>FRI_WEBSITE.review.seek(t),t);const s=await page.evaluate(()=>FRI_WEBSITE.evidence.scramble);assert.equal(s.text,text);assert.equal(s.changing,changing)}});

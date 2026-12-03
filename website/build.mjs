@@ -39,6 +39,6 @@ console.log('Built FRI-website.html ('+Math.round((Buffer.byteLength(html)+surf.
 await (await import('./build-browser.mjs')).buildBrowser();
 
 // Public release provenance: no host paths, user data or environment values.
-let revision=process.env.VERCEL_GIT_COMMIT_SHA||'';
+let revision=process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'';
 if(!revision){try{revision=(await import('node:child_process')).execFileSync('git',['rev-parse','HEAD'],{cwd:new URL('../',root),encoding:'utf8'}).trim()}catch{revision='local'}}
 await writeFile(new URL('public/build.json',root),JSON.stringify({revision,windows:JSON.parse(await read('../desktop/package.json')).version,android:JSON.parse(await read('../mobile/package.json')).version}));

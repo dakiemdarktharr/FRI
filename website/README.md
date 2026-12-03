@@ -18,7 +18,7 @@ The intro loads, opens a black screen and builds from one notification into a 1,
 
 Real beach footage is processed to halftone every frame. The 9.2-second loop runs at 1.18 times the source speed; a soft closing dissolve avoids a hard cut. Footer tiles move continuously and fade/blur behind copy. The footer reveals beneath the main page. Pricing has its own URL, curtain transition and pointer-relative tilt. Premium is Coming soon; there is no payment or signup backend.
 
-Reduced-motion users see a still ocean and still demo. A keyboard-focus-only motion control remains available for accessibility; the previously marked visual pause/replay/down controls are removed. The download menu includes Windows, macOS, Linux HTML and Android local alpha. Windows downloads the x64 installer, macOS opens a choice between Apple silicon and Intel, and Linux downloads the standalone HTML app.
+Reduced-motion users see a still ocean and still demo. A keyboard-focus-only motion control remains available for accessibility. Windows downloads the current x64 installer; macOS keeps the published 0.13.1 universal preview and earlier Intel option. Linux opens the current browser app at `/app/`; Android keeps the local alpha.
 
 Run `node website/verify-v2.cjs` after installing tests dependencies and Chromium/WebKit. Set FRI_SKIP_FRAMES=1 for an interaction-only run. See [current Day evidence](../docs/day-0132-verification.md) and [asset provenance/license](assets/NOTICE.md).
 

@@ -107,7 +107,7 @@
   const platform=navigator.userAgentData?.platform||navigator.platform;
   const primary=$('#primary-download');
   if(/Mac/i.test(platform)){primary.textContent='Download for macOS';primary.href=$('#mac-download-options').content.querySelector('a').href;primary.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();macOptions()}}
-  else if(/Linux/i.test(platform)&&!/Android/i.test(navigator.userAgent)){primary.textContent='Download for Linux';primary.href='https://github.com/dakiemdarktharr/FRI/releases/download/v0.10.1/FRI-liquid-glass.html'}
+  else if(/Linux/i.test(platform)&&!/Android/i.test(navigator.userAgent)){primary.textContent='Open in browser';primary.href='/app/'}
   else if(/Android/i.test(navigator.userAgent)){primary.textContent='Download Android alpha';primary.href='https://github.com/dakiemdarktharr/FRI/releases/download/v0.9.1/FRI-0.5.0-android-arm64.apk'}
   else if(/iPhone|iPad/i.test(navigator.userAgent)){primary.textContent='Get Fri for desktop';primary.href='#downloads';primary.onclick=e=>{e.preventDefault();$('#platform-picker').click()}}
   $('.dialog-close').addEventListener('click',()=>dialog.close());

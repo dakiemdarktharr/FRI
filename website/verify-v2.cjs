@@ -16,9 +16,14 @@ async function check(name,fn){await fn();results.push(name);console.log('PASS '+
  await check(engine+' compact download chooser and published platform builds',async()=>{
   assert.equal(await page.locator('#downloads a').count(),1);
   const version=require('../desktop/package.json').version;
-  assert.equal(await page.locator('#primary-download').getAttribute('href'),`https://github.com/dakiemdarktharr/FRI/releases/download/v${version}-day-preview/FRI-${version}-win-x64.exe`);
+  const windowsURL=`https://github.com/dakiemdarktharr/FRI/releases/download/v${version}-day-preview/FRI-${version}-win-x64.exe`;
+  const platform=await page.evaluate(()=>navigator.userAgentData?.platform||navigator.platform);
+  const primaryURL=/Mac/i.test(platform)?'https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.1-day-preview/FRI-0.13.1-mac-universal-local.zip':/Linux/i.test(platform)?'/app/':windowsURL;
+  assert.equal(await page.locator('#primary-download').getAttribute('href'),primaryURL);
   await page.locator('#platform-picker').click();
   assert.match(await page.locator('#dialog-content').textContent(),/Windows x64.*macOS preview.*Linux/s);
+  assert.equal(await page.locator('#dialog-content a').first().getAttribute('href'),windowsURL);
+  assert.equal(await page.locator('#dialog-content a').filter({hasText:'Linux'}).getAttribute('href'),'/app/');
   await page.locator('#mac-download').click();
   assert.equal(await page.locator('#dialog-content a').count(),2);
   assert.equal(await page.locator('#dialog-content a[href$=".zip"]').count(),1);

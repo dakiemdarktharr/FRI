@@ -1,6 +1,6 @@
 # FRI — dữ liệu và quyền riêng tư
 
-Áp dụng cho candidate 0.11.0 ngày 02/12/2026. Đây là mô tả hành vi của mã nguồn candidate; không phải chứng nhận bản đang chạy tại URL công khai. Xem [trạng thái nghiệm thu](../output/momo-implementation-2026-12-02/README.md).
+Áp dụng cho mã nguồn bàn giao 0.13.2 ngày 03/12/2026. Tài liệu mô tả nơi lưu dữ liệu, quyền truy cập và các giới hạn của sản phẩm. Xem [kết quả kiểm chứng và phạm vi nghiệm thu](day-0132-verification.md).
 
 ## Dữ liệu lưu ở đâu
 

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Day test message editors</title>
+<style>
+body{font:18px/1.55 system-ui;background:#f5f7f8;color:#193d43;max-width:1000px;margin:35px auto;padding:0 30px}h1{font-size:27px}h2{font-size:17px;margin:0 0 10px}.hint{color:#597078;font-size:14px}section{margin:28px 0;padding:22px;background:white;border:1px solid #d7e1e3;border-radius:14px}input,textarea,[contenteditable=true]{box-sizing:border-box;width:100%;min-height:60px;padding:14px;border:1px solid #bacbce;border-radius:8px;font:20px/1.5 system-ui;background:white;color:#193d43}textarea{height:100px}p{margin:10px 0}.history{font-size:15px;color:#597078}
+</style>
+<h1>Day · Nhận diện trong ô chat và email</h1>
+<p class="hint">Fixture riêng để kiểm tra Chrome thật qua Windows UIA. Không phải giao diện hay bằng chứng hỗ trợ Instagram, Zalo, Discord hoặc Gmail.</p>
+<p class="history">Tin cũ ngoài ô nhập: Hẹn họp nhóm ngày 12/12/2026 lúc 15h.</p>
+<section><h2>Ô chat · contenteditable</h2><div id="chat" contenteditable="true" role="textbox" aria-label="Ô chat thử nghiệm" aria-multiline="true"></div></section>
+<section><h2>Email · rich text</h2><div id="mail" contenteditable="true" role="textbox" aria-label="Nội dung email thử nghiệm" aria-multiline="true"><p><b>Ghi chú thử nghiệm.</b></p><p><br></p></div></section>
+<section><h2>Tin nhắn nhiều dòng · textarea</h2><textarea id="message" aria-label="Tin nhắn thử nghiệm"></textarea></section>
+<section><h2>Ô nhập một dòng</h2><input id="single" aria-label="Văn bản thử nghiệm"></section>

@@ -58,14 +58,14 @@ Kết quả ở `dist/`; script dùng `--publish never`. Build development chưa
 
 ## 3. Mã nguồn Apple và Android
 
-**Apple:** source Swift hiện nhắm **0.13.0 build 15**, gồm macOS/iOS, WidgetKit và Share extension. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
+**Apple:** source Swift hiện nhắm **0.13.0 build 16**, gồm macOS/iOS, WidgetKit và Share extension. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
 
 ```sh
 node apple/Tools/rebuild-handoff.cjs check
 bash apple/Tools/rebuild-on-mac.sh doctor
 ```
 
-Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.13.0 build 15](docs/apple/21-DAY-TYPING-REBUILD.md). CI tạo Mac universal ad-hoc và iOS Simulator có Share extension; xem trạng thái kiểm chứng trong [nghiên cứu Day](docs/day-typing-research.md). App Group, Keychain, signing/notarization và kiểm thử trên thiết bị thật cần cấu hình của chủ dự án. [Receipt 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md) được giữ làm lịch sử. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
+Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.13.0 build 16](docs/apple/21-DAY-TYPING-REBUILD.md). CI tạo Mac universal ad-hoc và iOS Simulator có Share extension; xem trạng thái kiểm chứng trong [nghiên cứu Day](docs/day-typing-research.md). App Group, Keychain, signing/notarization và kiểm thử trên thiết bị thật cần cấu hình của chủ dự án. [Receipt 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md) được giữ làm lịch sử. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
 
 **Android:** giữ toàn bộ [source và hướng dẫn](mobile/README.md) ở mốc **0.5.0 alpha**, hiện tạm dừng phát triển. Không coi Android là bản có đủ tính năng 0.11.0. Cấu hình SDK và kiểm thử nằm trong `mobile/`.
 

@@ -1,8 +1,8 @@
-# Day đang gõ — native 0.13.0 build 15
+# Day đang gõ — native 0.13.0 build 16
 
 Thay đổi sau 0.12.0 build 14; không sửa artifact đã đóng băng. Đọc [nghiên cứu và giới hạn nền tảng](../day-typing-research.md), [thiết kế Nhãn nhỏ](../inline-capture-design.md).
 
-- Parser dùng chung bổ sung câu đang sửa, sourceSpan UTF-16 gốc, baseline theo control, loại phủ định/điều kiện/trích dẫn và không gán ngày hôm nay cho nội dung dán hoặc accessibility chưa rõ mốc tác giả.
+- Parser dùng chung bổ sung câu đang sửa, sourceSpan UTF-16 gốc, baseline theo control, loại phủ định/điều kiện/trích dẫn và phân biệt timestamp tác giả với mốc soạn bản nháp. Toàn câu mới có thể được điền ngày tương đối theo thời điểm quan sát, giải thích trong form; bản nháp cũ không được đổi ngày ngầm. Có highlight nền nhẹ + gạch dưới, nhận câu “ngày mai 10:00 hợp nhé”, loại “không họp”.
 - `FRIEditAccessibility.swift` đọc ô AX có focus, writable, không secure; lấy caret và bounds theo từng dòng. Không đọc clipboard, hook phím hoặc chụp màn hình trong chế độ mặc định.
 - `FRIInlineAgent.swift` mặc định “Lời hẹn đang gõ”, permission Trợ năng; kiểm tra lại nguồn và text trước vẽ. “Văn bản hiển thị” vẫn dùng ScreenCaptureKit/Vision với quyền riêng.
 - Close/Cmd-Q/Dock Quit giữ Day; nút dừng riêng kết thúc app. SMAppService main app đăng ký khi bật lần đầu, không bật lại login item chỉ vì đổi chế độ. Logout/tắt máy không bị chặn. Apple Event login launch tránh mở lịch bình thường; cần xác minh trên máy thật.

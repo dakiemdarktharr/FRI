@@ -3,7 +3,7 @@
  if(window.__friInlineExtension)return;
  const Core=window.FriInlineCapture,host=document.createElement('fri-day-label'),shadow=host.attachShadow({mode:'closed'});
  host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none';
- const style=document.createElement('style');style.textContent=`:host{color-scheme:light dark}.label{position:fixed;display:flex;align-items:center;background:light-dark(#fff,#1e292e);color:light-dark(#1c3d43,#e5f6f4);border:1px solid light-dark(#b6c9ca,#60767a);border-radius:9px;box-shadow:0 2px 8px #193e4220;pointer-events:auto;font:13px/1.5 system-ui,sans-serif}.label button{border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;min-height:36px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:7px}.label button:focus-visible{outline:3px solid #4386af;outline-offset:2px}.orb{width:18px;height:18px;border-radius:50%;background:linear-gradient(165deg,#173c43 0 42%,#9ac9c9 43% 63%,#e4f5f2 64%)}.line{position:fixed;height:2px;background:light-dark(#357e85,#9cdddc);border-radius:2px;pointer-events:none}@media(pointer:coarse){.label button{min-height:44px}}@media(forced-colors:active){.label{border-color:ButtonText}.line{background:LinkText}}`;
+ const style=document.createElement('style');style.textContent=`:host{color-scheme:light dark}.label{position:fixed;display:flex;align-items:center;background:light-dark(#fff,#1e292e);color:light-dark(#1c3d43,#e5f6f4);border:1px solid light-dark(#b6c9ca,#60767a);border-radius:9px;box-shadow:0 2px 8px #193e4220;pointer-events:auto;font:13px/1.5 system-ui,sans-serif}.label button{border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;min-height:36px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:7px}.label button:focus-visible{outline:3px solid #4386af;outline-offset:2px}.orb{width:18px;height:18px;border-radius:50%;background:linear-gradient(165deg,#173c43 0 42%,#9ac9c9 43% 63%,#e4f5f2 64%)}.highlight{position:fixed;background:light-dark(#468e9426,#9cdddc26);border-radius:3px;pointer-events:none}.line{position:fixed;height:2px;background:light-dark(#357e85,#9cdddc);border-radius:2px;pointer-events:none}@media(pointer:coarse){.label button{min-height:44px}}@media(forced-colors:active){.label{border-color:ButtonText}.line{background:LinkText}.highlight{background:transparent}}`;
  const layer=document.createElement('div');shadow.append(style,layer);document.documentElement.append(host);
  let timer,item,record,shownGeometry='',composing=false;const dismissed=new Set();
  const forbidden=el=>!!el?.closest('input[type=password],input[type=email],input[type=tel],[autocomplete*=password],[autocomplete=one-time-code],[autocomplete^=cc-],[data-fri-private],[aria-label*=password i],[aria-label*="mật khẩu" i],[aria-label*=otp i],[aria-label*="verification code" i]');
@@ -60,7 +60,7 @@
    if(el.matches('input,textarea')&&css.zoom&&Number(css.zoom)!==1)return [];
    if(parent===el||/(hidden|clip|auto|scroll)/.test(css.overflowX+css.overflowY))clip={left:Math.max(clip.left,box.left),top:Math.max(clip.top,box.top),right:Math.min(clip.right,box.right),bottom:Math.min(clip.bottom,box.bottom)};
   }
-  const valid=rects.filter(r=>r.width>0&&r.height>0);
+  const valid=rects.filter((r,i)=>r.width>0&&r.height>0&&!rects.slice(0,i).some(p=>Math.abs(p.x-r.x)<.5&&Math.abs(p.y-r.y)<.5&&Math.abs(p.width-r.width)<.5&&Math.abs(p.height-r.height)<.5));
   if(!valid.length||valid.some(r=>r.left<clip.left-1||r.top<clip.top-1||r.right>clip.right+1||r.bottom>clip.bottom+1))return [];
   return valid.every(r=>{const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return hit===el||el.contains(hit)})?valid:[];
  }
@@ -92,7 +92,7 @@
   add.onclick=()=>{chrome.runtime.sendMessage({type:'fri-review',text:proposal.text,sourceTimestamp:proposal.sourceTimestamp});dismiss()};
   const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Bỏ qua gợi ý');close.onclick=dismiss;label.append(add,close);layer.append(label);
   const place=Core.placement(rects[0],{width:label.offsetWidth,height:label.offsetHeight},{x:0,y:0,width:innerWidth,height:innerHeight});label.style.left=place.x+'px';label.style.top=place.y+'px';
-  for(const r of rects){const line=document.createElement('div');line.className='line';line.style.cssText=`left:${r.left}px;top:${r.bottom-1}px;width:${r.width}px`;layer.append(line)}
+  for(const r of rects){const highlight=document.createElement('div');highlight.className='highlight';highlight.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;layer.append(highlight);const line=document.createElement('div');line.className='line';line.style.cssText=`left:${r.left}px;top:${r.bottom-1}px;width:${r.width}px`;layer.append(line)}
  }
  function inspect(){
   if(!record||composing||document.hidden||!document.hasFocus()||Date.now()-record.at>30000||/password|mật khẩu|sign.?in|đăng nhập|payment|thanh toán/i.test(document.title)){clear();return}

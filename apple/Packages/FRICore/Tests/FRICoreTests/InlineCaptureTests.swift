@@ -37,4 +37,14 @@ import XCTest
         XCTAssertEqual(item.date,"2026-12-09");XCTAssertEqual(item.time,"15:30")
         XCTAssertNil(reader.observeEdit(text,controlID:"different-editor",caret:text.utf16.count,now:epoch.addingTimeInterval(2)))
     }
+    func testNewChatDraftPrefillsRelativeDateAndExplainsTypo() async throws {
+        let reader=try InlineCaptureRecognition(),epoch=Date(timeIntervalSince1970:1796299200)
+        XCTAssertNil(reader.observeEdit("",controlID:"chat",caret:0,now:epoch))
+        let text="ngày mai 10:00 hợp nhé"
+        XCTAssertNil(reader.observeEdit(text,controlID:"chat",caret:text.utf16.count,now:epoch.addingTimeInterval(0.1)))
+        let item=try XCTUnwrap(reader.observeEdit(text,controlID:"chat",caret:text.utf16.count,now:epoch.addingTimeInterval(1)))
+        XCTAssertEqual(item.title,"Họp");XCTAssertEqual(item.time,"10:00");XCTAssertFalse(item.date.isEmpty)
+        XCTAssertEqual(item.dateBasis,"draft-observed");XCTAssertEqual(item.interpretationNotes?.count,2)
+        XCTAssertEqual(item.text,text);XCTAssertNil(reader.analyze("ngày mai 10:00 không họp nhé"))
+    }
 }

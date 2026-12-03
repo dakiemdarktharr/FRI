@@ -29,6 +29,7 @@ struct FRIInlineEditor: View {
                 TextField("Giờ bắt đầu · HH:mm", text: $item.time)
                 Stepper("\(item.duration) phút", value: $item.duration, in: 5...240, step: 5)
                 if proposal.relativeDateUnresolved { Text("Chọn ngày cụ thể cho đoạn văn này.").font(.callout).foregroundStyle(.secondary) }
+                if let notes = proposal.interpretationNotes, !notes.isEmpty { Text(notes.joined(separator: " ")).font(.callout).foregroundStyle(.secondary) }
                 if proposal.requiresNewConfirmation { Toggle("Đoạn này nói đổi lịch. Tôi muốn tạo lịch mới.", isOn: $confirmNew) }
                 if conflict { Toggle("Giữ cả hai lịch trùng giờ", isOn: $allowOverlap) }
                 Text(proposal.text).font(.callout).foregroundStyle(.secondary).lineLimit(4)

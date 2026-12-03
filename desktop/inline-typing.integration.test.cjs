@@ -37,15 +37,16 @@ test('Windows UIA: typed clause survives calendar close, exact span, confirmatio
   t.after(async()=>{if(recorder){recorder.stdin.write('q');await recorded}});await pause(1700);
  }
  assert.equal(ea.windows().some(p=>p.url().endsWith('inline-chip.html')),false,'history is not a proposal');
- const prefix='Nội dung trước không phải lịch. ',clause='Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30';
+ const relative=process.env.FRI_TEST_RELATIVE==='1',prefix='Nội dung trước không phải lịch. ',clause=relative?'ngày mai 10:00 hợp nhé':'Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30';
+ const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const expectedDate=relative?[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,'0'),String(tomorrow.getDate()).padStart(2,'0')].join('-'):'2026-12-09',expectedTitle=relative?'Họp':'họp thiết kế',expectedTime=relative?'10:00':'15:30';
  await source.locator('textarea').pressSequentially(prefix+clause,{delay:35});
  const chip=await wait('inline-chip.html');await chip.locator('#label').filter({hasText:'Thêm vào Fri'}).waitFor();
- const geometry=await ea.evaluate(async({BrowserWindow})=>{
+ const geometry=await ea.evaluate(async({BrowserWindow},clause)=>{
   const source=BrowserWindow.getAllWindows().find(w=>w.title.startsWith('Day test typing'));const bounds=source.getContentBounds();
-  const pos=await source.webContents.executeJavaScript(`(()=>{const el=document.querySelector('textarea'),r=el.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(el).font;return {x:r.x+15+c.measureText('Nội dung trước không phải lịch. ').width,y:r.y,w:c.measureText('Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30').width,h:r.height}})()`);
+  const pos=await source.webContents.executeJavaScript(`(()=>{const el=document.querySelector('textarea'),r=el.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(el).font;return {x:r.x+15+c.measureText('Nội dung trước không phải lịch. ').width,y:r.y,w:c.measureText(${JSON.stringify(clause)}).width,h:r.height}})()`);
   const overlay=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('468e94'));
   return {bounds,pos,overlay:overlay?.getBounds(),focused:source.isFocused()};
- });
+ },clause);
  assert.equal(geometry.focused,true);assert.ok(geometry.overlay);assert.ok(geometry.overlay.y>=geometry.bounds.y+geometry.pos.y);
  assert.ok(Math.abs(geometry.overlay.x-geometry.bounds.x-geometry.pos.x)<3,'highlight starts after unrelated sentence');
  assert.ok(Math.abs(geometry.overlay.width-geometry.pos.w)<3,'highlight ends at appointment boundary');
@@ -55,17 +56,19 @@ test('Windows UIA: typed clause survives calendar close, exact span, confirmatio
  await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-chip.html')).focus());
  await pause(1800);assert.equal(chip.isClosed(),false,'explicit focus on label survives reader polling for assistive access');
  await chip.locator('#add').click();const editor=await wait('inline-editor.html');await editor.locator('#time').waitFor();
- assert.equal(await editor.locator('#source').textContent(),clause);assert.equal(await editor.locator('#event-title').inputValue(),'họp thiết kế');assert.equal(await editor.locator('#date').inputValue(),'2026-12-09');assert.equal(await editor.locator('#time').inputValue(),'15:30');
+ assert.equal(await editor.locator('#source').textContent(),clause);assert.equal(await editor.locator('#event-title').inputValue(),expectedTitle);assert.equal(await editor.locator('#date').inputValue(),expectedDate);assert.equal(await editor.locator('#time').inputValue(),expectedTime);
+ if(relative)assert.match(await editor.locator('#clarification').textContent(),/lúc soạn/);
+ const actionBounds=await editor.locator('#save').evaluate(el=>{const r=el.getBoundingClientRect();return{bottom:r.bottom,height:innerHeight}});assert.ok(actionBounds.bottom<=actionBounds.height,'confirm action is visible without scrolling');
  await editor.screenshot({path:path.join(out,'confirm.png')});if(recorder)await pause(4500);await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});
  if(recorder){await pause(800);recorder.stdin.write('q');await recorded;recorder=null;}
  assert.equal(main.isClosed(),true,'calendar renderer is released after durable flush');
  await ea.evaluate(({app})=>app.emit('second-instance',{},[]));main=await wait('index.html');await main.waitForFunction(()=>!!window.FRI_PREVIEW);
- const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks.length,1);assert.equal(saved.state.tasks[0].title,'họp thiết kế');
+ const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks.length,1);assert.equal(saved.state.tasks[0].title,expectedTitle);
  await ea.evaluate(({app})=>app.quit());await ea.close();ea=await launch(['--day-background']);
  await new Promise(r=>setTimeout(r,1500));
  assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL()==='app://fri/index.html')),false,'login launch does not create a calendar renderer');
  await ea.evaluate(({app})=>app.emit('second-instance',{},[]));main=await wait('index.html');await main.waitForFunction(()=>!!window.FRI_PREVIEW);
  const reloaded=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(reloaded.state.tasks[0].id,saved.state.tasks[0].id);
  assert.equal(JSON.parse(fs.readFileSync(path.join(profile,'inline-preferences.json'))).automatic,true);
- fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({at:new Date().toISOString(),scope:'Actual Windows UIA reader against isolated editable Electron fixture; not third-party messaging app',checks:['one-time-enable','real-login-registry-entry-isolated-name','no-history-read','typed-clause-no-selection','source-title-changes-during-typing','close-calendar-retains-Day','nonactivating-label','exact-highlight-start-and-end','clause-only-confirmation','durable-save','hidden-relaunch'],geometry,recorded:process.env.FRI_RECORD_TYPING==='1'},null,2));
+ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({at:new Date().toISOString(),scope:'Actual Windows UIA reader against isolated editable Electron fixture; not third-party messaging app',checks:['one-time-enable','real-login-registry-entry-isolated-name','no-history-read','typed-clause-no-selection','source-title-changes-during-typing','close-calendar-retains-Day','nonactivating-label','exact-highlight-start-and-end','clause-only-confirmation','durable-save','hidden-relaunch'],geometry,relativeDraft:relative,recorded:process.env.FRI_RECORD_TYPING==='1'},null,2));
 });

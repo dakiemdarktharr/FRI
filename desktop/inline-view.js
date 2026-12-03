@@ -21,7 +21,7 @@ if($('enable')){
 function render(data){
  current=data;
  if($('label'))$('label').textContent=data?.proposal?.language==='en'?'Add to Fri':'Thêm vào Fri';
- if($('save')&&data.proposal){const p=data.proposal;$('event-title').value=p.title;$('date').value=p.date||'';$('time').value=p.time||'';if(![...$('duration').options].some(o=>+o.value===p.duration))$('duration').add(new Option(p.duration+' phút',p.duration));$('duration').value=p.duration;$('source').textContent=p.text;$('new-confirmation').hidden=!p.requiresNewConfirmation;$('clarification').hidden=!(p.relativeDateUnresolved||p.ambiguous);$('clarification').textContent=p.relativeDateUnresolved?'Chọn ngày cụ thể cho “'+p.dateHint+'”.':p.ambiguous?'Kiểm tra lại thông tin trước khi thêm.':'';($('date').value?$('time').value?$('event-title'):$('time'):$('date')).focus();}
+ if($('save')&&data.proposal){const p=data.proposal;$('event-title').value=p.title;$('date').value=p.date||'';$('time').value=p.time||'';if(![...$('duration').options].some(o=>+o.value===p.duration))$('duration').add(new Option(p.duration+' phút',p.duration));$('duration').value=p.duration;$('source').textContent=p.text;$('new-confirmation').hidden=!p.requiresNewConfirmation;const notes=[...(p.interpretationNotes||[])];if(p.relativeDateUnresolved)notes.unshift('Chọn ngày cụ thể cho “'+p.dateHint+'”.');if(p.ambiguous)notes.unshift('Kiểm tra lại thông tin trước khi thêm.');$('clarification').hidden=!notes.length;$('clarification').textContent=notes.join(' ');($('date').value?$('time').value?$('event-title'):$('time'):$('date')).focus();}
  updateSave();
  if($('status')){
   $('status').textContent=data.enabled?(data.paused?'Đã tạm dừng':data.locked?'Đã dừng khi máy khóa':'Đang tự nhận diện trong cửa sổ bạn sử dụng'):'Đang tắt';

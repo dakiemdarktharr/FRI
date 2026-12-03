@@ -40,9 +40,25 @@ test('tracker requires changed editable control, settled composition, matching c
  assert.equal(tracker.observe(typed,31000),null);assert.equal(tracker.observe({...typed,controlId:'two'},32000),null);
  assert.equal(tracker.observe({...typed,sensitive:true},33000),null);assert.equal(tracker.observe(typed,34000),null);
 });
-test('native edits do not silently date a pasted old relative message',()=>{
- const tracker=Core.createEditTracker(),blank={controlId:'draft',text:'',caret:0,editable:true};tracker.observe(blank,0);
- const sample={...blank,text:'Hẹn họp ngày mai 10h'};sample.caret=sample.text.length;tracker.observe(sample,100);
- const p=tracker.observe(sample,1000);assert.ok(p);assert.equal(p.date,'');assert.equal(p.relativeDateUnresolved,true);
- assert.equal(Core.analyzeEdit(sample.text,{caret:-1}),null);
+test('new native draft prefills tomorrow with an explicit observation basis, never a fabricated authored date',()=>{
+ const tracker=Core.createEditTracker(),at=Date.parse(now),blank={controlId:'draft',text:'',caret:0,editable:true};tracker.observe(blank,at);
+ const sample={...blank,text:'ngày mai 10:00 hợp nhé'};sample.caret=sample.text.length;tracker.observe(sample,at+100);
+ const p=tracker.observe(sample,at+1000);assert.ok(p);assert.equal(p.date,'2026-12-04');assert.equal(p.time,'10:00');assert.equal(p.title,'Họp');
+ assert.equal(p.sourceTimestamp,'');assert.equal(p.dateBasis,'draft-observed');assert.equal(p.interpretationNotes.length,2);
+ assert.equal(p.text,sample.text);assert.deepEqual(p.sourceSpan,{start:0,end:sample.text.length});assert.equal(Core.analyzeEdit(sample.text,{caret:-1}),null);
+});
+test('old draft and idle draft edits never silently acquire a new relative date',()=>{
+ const tracker=Core.createEditTracker(),at=Date.parse(now),sample={controlId:'draft',text:'Hẹn họp ngày mai 10h',editable:true};sample.caret=sample.text.length;
+ tracker.observe(sample,at);assert.equal(tracker.observe(sample,at+1000),null);
+ sample.text+=' nhé';sample.caret=sample.text.length;tracker.observe(sample,at+1100);
+ const p=tracker.observe(sample,at+2000);assert.ok(p);assert.equal(p.date,'');assert.equal(p.dateBasis,'');
+ tracker.reset();tracker.observe({...sample,text:'',caret:0},at);tracker.observe(sample,at+100);
+ sample.text+=' nha';sample.caret=sample.text.length;tracker.observe(sample,at+31000);
+ assert.equal(tracker.observe(sample,at+32000).date,'');
+});
+test('chat negation and cancellation after the date do not become appointment suggestions',()=>{
+ for(const text of ['ngày mai 10:00 không họp nhé','ngày mai 10:00 chưa họp nhé','ngày mai 10:00 hủy họp nhé','Tomorrow at 10 am I cannot meet','Tomorrow at 10 am no meeting'])assert.equal(parse(text),null,text);
+ assert.ok(parse('Ngày mai 10:00 đừng quên họp nhé'));
+ assert.equal(parse('Ngày mai 10:00 hợp đồng nhé').title,'hợp đồng');
+ assert.equal(parse('Ngày mai 10:00 họp nhé').title,'họp');
 });

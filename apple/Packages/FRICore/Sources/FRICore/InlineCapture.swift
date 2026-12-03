@@ -13,6 +13,8 @@ public struct InlineCaptureProposal: Codable, Sendable {
     public let language: String
     public let span: Span
     public let sourceSpan: Span?
+    public let dateBasis: String?
+    public let interpretationNotes: [String]?
     public var appointment: Appointment {
         var item = Appointment()
         item.title = title; item.date = date; item.time = time

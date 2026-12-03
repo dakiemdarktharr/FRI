@@ -6,3 +6,5 @@
 @media(pointer:coarse){button{min-height:44px}input,select{font-size:17px;min-height:44px}}
 @media(forced-colors:active){.inline-chip{border:1px solid CanvasText}.underline{background:LinkText}.day-orb{border:1px solid CanvasText}button.primary{border:1px solid ButtonText}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.inline-editor-body{height:100vh;overflow:hidden}.panel.inline-editor-panel{padding:0;height:100vh;display:flex;flex-direction:column;gap:0}.editor-scroll{min-height:0;flex:1;overflow:auto;padding:22px;display:grid;gap:14px;align-content:start}.inline-editor-panel>.actions{flex:none;padding:12px 22px;border-top:1px solid var(--inline-line);background:var(--inline-surface)}.inline-editor-panel #success{flex-basis:100%;margin:0}

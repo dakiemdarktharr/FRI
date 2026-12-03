@@ -1,6 +1,6 @@
 # Rebuild Fri trên macOS và iOS
 
-Đây là điểm bắt đầu cho Codex trên Mac. **Bản hiện tại: 0.13.0 build 15 — Day nhận diện lời hẹn đang gõ, mẫu Nhãn nhỏ.** Ưu tiên [hướng dẫn Day mới](docs/apple/21-DAY-TYPING-REBUILD.md) và [nghiên cứu/phạm vi đã kiểm chứng](docs/day-typing-research.md). Các đoạn 0.11/0.12 dưới đây mô tả mốc kế thừa, không thay thế source hiện tại.
+Đây là điểm bắt đầu cho Codex trên Mac. **Bản hiện tại: 0.13.0 build 16 — Day nhận diện lời hẹn đang gõ, mẫu Nhãn nhỏ.** Ưu tiên [hướng dẫn Day mới](docs/apple/21-DAY-TYPING-REBUILD.md) và [nghiên cứu/phạm vi đã kiểm chứng](docs/day-typing-research.md). Các đoạn 0.11/0.12 dưới đây mô tả mốc kế thừa, không thay thế source hiện tại.
 
 Lịch sử: source 0.11.0 build 13 bổ sung các thay đổi sau lần Mac rebuild 0.10.4 build 12. Đọc [hợp đồng 0.11.0](docs/apple/19-0110-REBUILD.md) để giữ các tính năng kế thừa. [Receipt build 12](docs/apple/verification/mac-0.10.4-build12.md) là bằng chứng của bản cũ. Bản 0.12.0 đã có build Mac universal và iOS Simulator từ runner Mac; trạng thái test và giới hạn UI hiện tại nằm trong biên bản Day.
 
@@ -18,7 +18,7 @@ Lịch sử: source 0.11.0 build 13 bổ sung các thay đổi sau lần Mac reb
 
 ## Prompt để giao cho Codex trên Mac
 
-> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md, docs/apple/21-DAY-TYPING-REBUILD.md và docs/day-typing-research.md. Checkout đúng commit của branch codex/day-typing-20261203, giữ thay đổi local và dữ liệu. Rebuild native 0.13.0 build 15 bằng project.yml/XcodeGen. Xác minh AX chỉ đọc ô đang sửa sau opt-in, UTF-16 range gốc, nhãn không cướp focus, IME/pause/lock, Close/Cmd-Q/Dock Quit giữ Day, dừng riêng và login/logout, rồi lưu transaction. Kiểm tra ứng dụng thật từng adapter, không suy từ fixture. Test Share trên iPhone/iPad, group/keychain, duplicate/overlap, chữ lớn/VoiceOver. Giữ tính năng kế thừa và các thiết kế đã duyệt. Ghi PASS/FAIL/NOT RUN theo thiết bị/SHA kèm ảnh/video/log. Không sửa video/slide cũ, bundle ID/App Group/Keychain hoặc xóa dữ liệu. Build CI không thay thế TCC/overlay/Share thật.
+> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md, docs/apple/21-DAY-TYPING-REBUILD.md và docs/day-typing-research.md. Checkout đúng commit của branch codex/day-typing-20261203, giữ thay đổi local và dữ liệu. Rebuild native 0.13.0 build 16 bằng project.yml/XcodeGen. Xác minh AX chỉ đọc ô đang sửa sau opt-in, UTF-16 range gốc, nhãn không cướp focus, IME/pause/lock, Close/Cmd-Q/Dock Quit giữ Day, dừng riêng và login/logout, rồi lưu transaction. Kiểm tra ứng dụng thật từng adapter, không suy từ fixture. Test Share trên iPhone/iPad, group/keychain, duplicate/overlap, chữ lớn/VoiceOver. Giữ tính năng kế thừa và các thiết kế đã duyệt. Ghi PASS/FAIL/NOT RUN theo thiết bị/SHA kèm ảnh/video/log. Không sửa video/slide cũ, bundle ID/App Group/Keychain hoặc xóa dữ liệu. Build CI không thay thế TCC/overlay/Share thật.
 
 ## Đọc theo thứ tự
 

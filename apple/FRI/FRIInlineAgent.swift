@@ -191,8 +191,10 @@ import ServiceManagement
         }.font(.system(size:13)).padding(3).background(.background,in:RoundedRectangle(cornerRadius:9)).overlay(RoundedRectangle(cornerRadius:9).stroke(.secondary.opacity(0.3),lineWidth:1)))
         position(panel,above:rect,area:display.visibleFrame); chip=panel; panel.orderFrontRegardless()
         for rect in rects {
-            let line = NSPanel(contentRect:NSRect(x:rect.minX,y:rect.minY-2,width:rect.width,height:2),styleMask:[.nonactivatingPanel,.borderless],backing:.buffered,defer:false)
-            line.backgroundColor = .systemTeal; line.level = .floating; line.ignoresMouseEvents = true; line.hidesOnDeactivate = false; line.hasShadow = false
+            let line = NSPanel(contentRect:NSRect(x:rect.minX,y:rect.minY-1,width:rect.width,height:rect.height+2),styleMask:[.nonactivatingPanel,.borderless],backing:.buffered,defer:false)
+            line.backgroundColor = .clear; line.isOpaque = false; line.level = .floating; line.ignoresMouseEvents = true; line.hidesOnDeactivate = false; line.hasShadow = false
+            line.contentView = NSHostingView(rootView: RoundedRectangle(cornerRadius:3).fill(Color(nsColor:.systemTeal).opacity(0.16))
+                .overlay(alignment:.bottom) { Rectangle().fill(Color(nsColor:.systemTeal)).frame(height:2) }.accessibilityHidden(true))
             underlines.append(line); line.orderFrontRegardless()
         }
     }

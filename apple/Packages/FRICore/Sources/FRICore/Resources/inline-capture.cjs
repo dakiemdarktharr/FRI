@@ -10,12 +10,16 @@
   const plain=fold(text),matches=[...plain.matchAll(new RegExp(temporal))];
   if(!matches.length)return null;
   const intent=Intent.classify(text);
-  if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:khong (?:co|can|con) (?:lich|hen|hop|gap)|(?:don't|do not|won't|will not) (?:meet|call|schedule)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;
+  if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:(?:khong|chua|dung|cho)(?: (?:co|can|con|the|muon))? (?:lich|hen|hop|gap|goi)|(?:don't|do not|won't|will not|can't|cannot|not) (?:meet(?:ing)?|call(?:ing)?|schedule)|(?:huy|cancel) (?:hen|hop|lich|meeting|appointment)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;
   if(/^(?:>|[“"']|trich dan|quoted|old message|tin cu)/.test(plain))return null;
   // Only freshly typed text has a known authored timestamp. OCR/displayed text
   // can be old; its relative date must be chosen explicitly in the editor.
   const sourceTimestamp=options.sourceTimestamp||(options.typed===true?new Date(options.now??Date.now()).toISOString():'');
-  const source=Intent.extract(text,{sourceTimestamp});
+  // A newly composed native draft has an observed reference time, not a proven
+  // authored timestamp. Prefill its review date, explicitly label that basis,
+  // and keep it separate from dates established by trusted browser input.
+  const draftObservedAt=!sourceTimestamp&&options.draftObservedAt||'';
+  const source=Intent.extract(text,{sourceTimestamp:sourceTimestamp||draftObservedAt});
   if(!source)return null;
   let title=text;
   for(const match of matches.slice().reverse()){
@@ -28,14 +32,22 @@
    .replace(/^(?:sang|vào|lúc|ngày|at|on|for|to)\s+/i,'').replace(/\b(?:nhé|nha)\s*[.!?]?$/i,'')
    .replace(/\s+/g,' ').replace(/^[\s,;:.?!-]+|[\s,;:.?!-]+$/g,'').trim().replace(/\s+(?:(?:lúc|vào|ngày|at|on)\s*)+$/i,'').trim();
   if(!title||title.length<3||!/\p{L}/u.test(title))return null;
+  const interpretationNotes=[];
+  // Correct only this narrow meeting typo in the draft title. Do not rewrite
+  // the source or change legitimate words such as “hợp đồng” and “hợp lý”.
+  if(/^(?:hợp$|hợp\s+(?:nhóm|team|lớp|dự án|thiết kế)(?:\s|$))/i.test(title)){
+   title=title.replace(/^hợp(?=\s|$)/i,'Họp');interpretationNotes.push('Day hiểu “hợp” là “họp” trong lời hẹn này.');
+  }
   const meaningful=/\b(?:lich|hen|hop|hoc|lam|gap|nop|deadline|bai|di|an|goi|meeting|meet|call|review|finish|submit|appointment|schedule|project|work|study|class|lunch|dinner|coffee|exam|interview|dentist)\b/.test(plain);
   if(!meaningful&&!/\d{1,2}(?::[0-5]\d|h)|\b\d{1,2}\s*(?:am|pm)\b/.test(plain))return null;
   const first=matches[0],start=first.index,end=text.length;
   const ambiguous=intent.operation==='unknown'||source.operation==='unknown'||/\b(?:maybe|perhaps|co the|du kien|chua chot)\b/.test(plain);
   const date=source.date||source.dueDate||'',time=source.time||source.dueTime||'';
+  const dateBasis=draftObservedAt&&date&&matches.some(m=>!/^\d/.test(m[0]))?'draft-observed':'';
+  if(dateBasis)interpretationNotes.push('Ngày tương đối được tính từ lúc soạn bản nháp này. Kiểm tra ngày trước khi thêm.');
   return {version:1,text,title:title.slice(0,160),date,time,duration:source.duration>0&&source.duration<=1440?source.duration:30,
    kind:'schedule',operation:intent.operation,requiresNewConfirmation:intent.operation==='update',ambiguous,
-   sourceTimestamp,relativeDateUnresolved:!date&&matches.some(m=>!/^\d/.test(m[0])),
+   sourceTimestamp,draftObservedAt,dateBasis,interpretationNotes,relativeDateUnresolved:!date&&matches.some(m=>!/^\d/.test(m[0])),
    dateHint:matches.filter(m=>!/^(?:\d{1,2}(?::|h|\s*(?:am|pm)))/.test(m[0])).map(m=>text.slice(m.index,m.index+m[0].length)).join(' · '),
    span:{start,end},language:/[ăâđêôơưĂÂĐÊÔƠƯ]|\b(?:lich|hen|thu|ngay|gio|lam|hop)\b/.test(plain)||/[À-ỹ]/.test(text)?'vi':'en'};
  }
@@ -120,12 +132,12 @@
    // Never carve a positive-looking fragment out of a cancellation, quotation,
    // conditional, or retrospective sentence.
    if(!action.test(plain)||/\b(?:neu|if|gia su|vi du|for example|yesterday|hom qua|da hop|da gap|already met|used to|chua chot)\b/.test(plain)||Intent.classify(raw).operation==='cancel')continue;
-   let item=analyze(raw,{sourceTimestamp:options.sourceTimestamp,typed:options.typed===true,now:options.now});
+   let item=analyze(raw,{sourceTimestamp:options.sourceTimestamp,draftObservedAt:options.draftObservedAt,typed:options.typed===true,now:options.now});
    if(!item||item.ambiguous)continue;
    // Discard a greeting before an explicit scheduling command, but retain the
    // complete event clause (including a title that precedes its date).
    const greeting=plain.match(/^(?:(?:hi|hello|hey|chao|cam on|thanks|ok|okay|vang|uhm)\b[\s,!:]*)+/);
-   if(greeting){start+=mapped.starts[greeting[0].length]??raw.length;raw=value.slice(start,end);item=analyze(raw,{sourceTimestamp:options.sourceTimestamp,typed:options.typed===true,now:options.now});if(!item)continue}
+   if(greeting){start+=mapped.starts[greeting[0].length]??raw.length;raw=value.slice(start,end);item=analyze(raw,{sourceTimestamp:options.sourceTimestamp,draftObservedAt:options.draftObservedAt,typed:options.typed===true,now:options.now});if(!item)continue}
    // Multiple appointments joined without a hard boundary need disambiguation;
    // do not combine the first date with the second event's title.
    if(/\b(?:va|and)\s+(?:hen|hop|gap|meeting|meet|call|review)\b/.test(fold(raw)))continue;
@@ -143,15 +155,20 @@
   let state=null;
   return {reset(){state=null},observe(sample,now=Date.now()){
    if(!sample||!sample.editable||sample.sensitive||typeof sample.text!=='string'||sample.text.length>12000||!sample.controlId){state=null;return null}
-   if(!state||state.id!==sample.controlId){state={id:sample.controlId,text:sample.text,change:null,at:now};return null}
+   if(!state||state.id!==sample.controlId){state={id:sample.controlId,text:sample.text,fresh:Array(sample.text.length).fill(false),change:null,at:now};return null}
    if(sample.text!==state.text){
-    const change=difference(state.text,sample.text);state={...state,text:sample.text,change,at:now};return null;
+    const change=difference(state.text,sample.text);
+    // Invalidate freshness after an idle gap. Editing one word in an old draft
+    // must not date the whole original message as if it was composed today.
+    if(now-state.at>expiry)state.fresh.fill(false);
+    state.fresh.splice(change.start,change.endBefore-change.start,...Array(change.end-change.start).fill(true));
+    state={...state,text:sample.text,change,at:now};return null;
    }
    if(sample.composing||!state.change||now-state.at<delay||now-state.at>expiry)return null;
-   // A changed native accessibility value is NOT proof of its authored date:
-   // pasting, autocorrect, and scripts also cause changes. Only the browser input
-   // adapter may supply a known fresh-authored timestamp for a complete clause.
-   return analyzeEdit(state.text,{caret:sample.caret,change:state.change,sourceTimestamp:sample.sourceTimestamp});
+   const options={caret:sample.caret,change:state.change,sourceTimestamp:sample.sourceTimestamp};
+   const item=analyzeEdit(state.text,options);if(!item)return null;
+   if(state.fresh.slice(item.sourceSpan.start,item.sourceSpan.end).every(Boolean))return analyzeEdit(state.text,{...options,draftObservedAt:new Date(state.at).toISOString()});
+   return item;
   }};
  }
  const api={analyze,scan,key,placement,validateDraft,addToState,analyzeEdit,editSegments,difference,createEditTracker};

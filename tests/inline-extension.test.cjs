@@ -33,6 +33,14 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  assert.match(popup.url(),/#fri-capture=/);assert.match(popup.url(),/fri-authored=/);await popup.close();
  await page.bringToFront();await page.locator('#sentence').fill('Không có lịch hẹn ngày mai 10h');
  await new Promise(r=>setTimeout(r,800));assert.equal(await find('label'),null,'negative intent does not prompt');
+ await page.locator('#sentence').fill('ngày mai 10:00 không họp nhé');
+ await new Promise(r=>setTimeout(r,800));assert.equal(await find('label'),null,'chat negation after date does not prompt');
+ await page.locator('#sentence').fill('');await page.locator('#sentence').pressSequentially('ngày mai 10:00 hợp nhé',{delay:10});await waitLabel();
+ const tint=await find('highlight');assert.ok(tint,'recognized text has a soft highlight as well as an underline');
+ const tintBox=(await cdp.send('DOM.getBoxModel',{nodeId:tint.nodeId})).model.border;
+ const textBox=await page.locator('#sentence').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom}});
+ assert.ok(Math.abs(tintBox[0]-textBox.left)<2&&Math.abs(tintBox[1]-textBox.top)<2&&Math.abs(tintBox[2]-textBox.right)<2&&Math.abs(tintBox[5]-textBox.bottom)<2,'tint covers the exact recognized text bounds');
+ await page.screenshot({path:path.join(out,'extension-chat-relative.png')});
  await page.locator('#sentence').fill('Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30');await waitLabel();
  await page.locator('#secret').focus();await new Promise(r=>setTimeout(r,800));assert.equal(await find('label'),null,'password focus hides label');
  // Rich text spans several nodes and wraps. A layout shift with no input must

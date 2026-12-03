@@ -6,9 +6,9 @@ Trạng thái 03/12/2026: người dùng đã chọn **mẫu 2 — Nhãn nhỏ**
 
 - Bật một lần; đóng lịch vẫn giữ Day ở tray/menu bar. Tự chạy khi đăng nhập theo tùy chọn đã bật; “Dừng Day và thoát hoàn toàn” kết thúc phiên. Pause và khóa màn hình xóa baseline nhận diện; tiếp tục cần thay đổi mới.
 - Mặc định đọc ô editable có con trỏ, theo dõi thay đổi và đợi ổn định. Không quét tin cũ hoặc tự tạo lịch. Câu cần có ý định hẹn và thời gian; giữ đúng ranh giới UTF-16 của chuỗi gốc.
-- Gạch dưới toàn câu hẹn đang sửa, bỏ phần chào và câu không liên quan. Nhãn vẫn nhỏ, không giành focus, cạnh đúng đoạn; chỉ click mới mở form. Nếu không xác định được geometry thì không vẽ.
+- Highlight nền teal 15% và gạch dưới 2 px toàn câu hẹn đang sửa, bỏ phần chào và câu không liên quan. Nhãn vẫn nhỏ, không giành focus, cạnh đúng đoạn; chỉ click mới mở form. Nếu không xác định được geometry thì không vẽ.
 - Browser extension đọc sự kiện nhập; Windows đọc UIA; macOS đọc AX và yêu cầu Trợ năng. Chế độ cũ “Văn bản hiển thị” được giữ riêng và có thể gồm tin cũ. iOS giữ Share extension, không tuyên bố đọc/overlay app khác.
-- Ngày tương đối từ accessibility hoặc đoạn dán thiếu mốc tác giả: form yêu cầu chọn ngày. Chỉ câu browser được gõ mới hoàn toàn mới dùng thời điểm nhập làm mốc.
+- Với câu hoàn toàn mới trong ô nhập, native điền ngày tương đối theo thời điểm soạn và ghi rõ cơ sở đó trong form; không giả làm timestamp tác giả. Sửa vài chữ trong bản nháp cũ hoặc trở lại sau thời gian hết hạn vẫn yêu cầu chọn ngày. Browser giữ mốc từ sự kiện nhập tin cậy. Lỗi gõ “hợp” chỉ được hiểu thành “họp” trong ngữ cảnh hẹp, có giải thích; không sửa chữ nguồn.
 - Windows hiển thị khả năng của ô đang dùng trong cài đặt. Docs/Sheets canvas hiện chưa đạt; không mô tả là hỗ trợ mọi ứng dụng. Xem [nghiên cứu, nguồn và trạng thái kiểm chứng](day-typing-research.md).
 
 Các mục lịch sử 0.12 bên dưới mô tả chế độ đọc văn bản hiển thị; hợp đồng 0.13 phía trên thay thế hành vi mặc định và Quit.
@@ -16,7 +16,7 @@ Các mục lịch sử 0.12 bên dưới mô tả chế độ đọc văn bản 
 ## Thiết kế đã chọn và hướng dẫn triển khai
 
 - Nhãn một dòng “Thêm vào Fri” / “Add to Fri”, Day mark 20 px, nền sáng/tối có viền rõ; chữ 13 px, chiều cao 36–42 px trên desktop, tối thiểu 44 px khi dùng cảm ứng. Bo nhãn 9–11 px, không dùng hiệu ứng kính làm giảm độ đọc.
-- Gạch dưới 2 px theo bounding rectangles của văn bản. Nhãn đặt trên cụm với khoảng cách 8 px; chuyển xuống dưới và kẹp vào work area khi sát mép. Không vẽ highlight nếu không có tọa độ đáng tin.
+- Nền highlight teal 15% cùng gạch dưới 2 px theo bounding rectangles của văn bản. Nhãn đặt trên cụm với khoảng cách 8 px; chuyển xuống dưới và kẹp vào work area khi sát mép. Không vẽ highlight nếu không có tọa độ đáng tin.
 - Xuất hiện không giành focus. Nhãn có nút bỏ qua; chỉ mở editor sau click. Editor có tên, ngày, giờ, thời lượng, xác nhận câu đổi lịch và xác nhận trùng giờ. Không tự lưu nội dung nguồn vào ghi chú.
 - Windows dùng cửa sổ editor riêng; web dùng dialog của app; macOS dùng NSPanel + SwiftUI controls; iOS dùng Share extension và form native. Không mô phỏng overlay toàn hệ thống trên iOS.
 - Font hệ thống trên Apple; Be Vietnam Pro đã có của FRI trên Electron/web. Màu theo vai trò semantic, focus ring rõ, hỗ trợ forced colors và reduced motion. Không thêm animation vào nhãn để tránh làm phân tán khi gõ.

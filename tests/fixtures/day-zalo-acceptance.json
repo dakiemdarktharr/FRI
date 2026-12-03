@@ -1,0 +1,221 @@
+[
+  {
+    "id": "vi-en-0",
+    "expected": "suggestion",
+    "draft": "ngày mai 10:00 hợp nhé",
+    "clause": "ngày mai 10:00 hợp nhé",
+    "reviewFields": {
+      "title": "Họp",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30
+    },
+    "save": true
+  },
+  {
+    "id": "identical-after-save",
+    "expected": "suggestion",
+    "draft": "ngày mai 10:00 hợp nhé",
+    "clause": "ngày mai 10:00 hợp nhé",
+    "reviewFields": {
+      "title": "Họp",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30
+    },
+    "save": true
+  },
+  {
+    "id": "identical-dismiss-label",
+    "expected": "suggestion",
+    "draft": "ngày mai 10:00 hợp nhé",
+    "clause": "ngày mai 10:00 hợp nhé",
+    "save": false,
+    "dismiss": true
+  },
+  {
+    "id": "identical-after-dismiss",
+    "expected": "suggestion",
+    "draft": "ngày mai 10:00 hợp nhé",
+    "clause": "ngày mai 10:00 hợp nhé",
+    "reviewFields": {
+      "title": "Họp",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30
+    },
+    "save": false
+  },
+  {
+    "id": "vi-en-2",
+    "expected": "suggestion",
+    "draft": "Chiều mai 3h họp team",
+    "clause": "Chiều mai 3h họp team",
+    "reviewFields": {
+      "title": "họp team",
+      "date": "2026-12-04",
+      "time": "15:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-3",
+    "expected": "suggestion",
+    "draft": "Tối nay 8h gọi cho An",
+    "clause": "Tối nay 8h gọi cho An",
+    "reviewFields": {
+      "title": "gọi cho An",
+      "date": "2026-12-03",
+      "time": "20:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-8",
+    "expected": "suggestion",
+    "draft": "Lịch khám ngày 18 tháng 12 năm 2026 lúc 9h",
+    "clause": "Lịch khám ngày 18 tháng 12 năm 2026 lúc 9h",
+    "reviewFields": {
+      "title": "khám",
+      "date": "2026-12-18",
+      "time": "09:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-10",
+    "expected": "suggestion",
+    "draft": "Hẹn họp ngày 18/12 lúc 10:00",
+    "clause": "Hẹn họp ngày 18/12 lúc 10:00",
+    "reviewFields": {
+      "title": "họp",
+      "date": "2026-12-18",
+      "time": "10:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-12",
+    "expected": "suggestion",
+    "draft": "Thứ hai tuần sau 10h họp nhóm",
+    "clause": "Thứ hai tuần sau 10h họp nhóm",
+    "reviewFields": {
+      "title": "họp nhóm",
+      "date": "2026-12-07",
+      "time": "10:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-16",
+    "expected": "suggestion",
+    "draft": "Schedule a meeting tomorrow at 10 am",
+    "clause": "Schedule a meeting tomorrow at 10 am",
+    "reviewFields": {
+      "title": "meeting",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-17",
+    "expected": "suggestion",
+    "draft": "Please schedule an appointment on December 18, 2026 at 9:30 am",
+    "clause": "Please schedule an appointment on December 18, 2026 at 9:30 am",
+    "reviewFields": {
+      "title": "appointment",
+      "date": "2026-12-18",
+      "time": "09:30",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-18",
+    "expected": "suggestion",
+    "draft": "Meeting on 18 December 2026 at 2 pm",
+    "clause": "Meeting on 18 December 2026 at 2 pm",
+    "reviewFields": {
+      "title": "Meeting",
+      "date": "2026-12-18",
+      "time": "14:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-23",
+    "expected": "suggestion",
+    "draft": "Review prototype on Monday next week at 09:00",
+    "clause": "Review prototype on Monday next week at 09:00",
+    "reviewFields": {
+      "title": "Review prototype",
+      "date": "2026-12-07",
+      "time": "09:00",
+      "duration": 30
+    }
+  },
+  {
+    "id": "vi-en-26",
+    "expected": "suggestion",
+    "draft": "Meeting tomorrow from 10am to 11am",
+    "clause": "Meeting tomorrow from 10am to 11am",
+    "reviewFields": {
+      "title": "Meeting",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 60
+    }
+  },
+  {
+    "id": "vi-en-27",
+    "expected": "suggestion",
+    "draft": "Meeting tomorrow at 10:00 for 45 minutes",
+    "clause": "Meeting tomorrow at 10:00 for 45 minutes",
+    "reviewFields": {
+      "title": "Meeting",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 45
+    }
+  },
+  {
+    "id": "withheld-0",
+    "expected": "none",
+    "draft": "ngày mai 10:00 không họp nhé"
+  },
+  {
+    "id": "withheld-2",
+    "expected": "none",
+    "draft": "Không cần lên lịch ngày mai 10h"
+  },
+  {
+    "id": "withheld-6",
+    "expected": "none",
+    "draft": "Cuộc hẹn ngày mai 10h đã bị hủy"
+  },
+  {
+    "id": "withheld-8",
+    "expected": "none",
+    "draft": "Meeting tomorrow at 10 am cancelled"
+  },
+  {
+    "id": "withheld-10",
+    "expected": "none",
+    "draft": "Tomorrow at 10 am I cannot meet"
+  },
+  {
+    "id": "withheld-15",
+    "expected": "none",
+    "draft": "Meet tomorrow at 10 am or 11 am"
+  },
+  {
+    "id": "withheld-18",
+    "expected": "none",
+    "draft": "Nếu họp ngày mai 10h thì tôi sẽ đi"
+  },
+  {
+    "id": "withheld-20",
+    "expected": "none",
+    "draft": "Maybe meet tomorrow at 10 am"
+  }
+]

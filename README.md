@@ -1,170 +1,150 @@
+**Website tải ứng dụng: [getfri.vercel.app](https://getfri.vercel.app/)**
+
+**Nếu khởi chạy từ mã nguồn gặp lỗi, hãy tải bộ cài Windows tại website trên để tiếp tục trải nghiệm và chấm sản phẩm.** Có thể mở [FRI trên trình duyệt](https://getfri.vercel.app/app/) để thử lịch và nhập nguồn; nhận diện trong Zalo cần ứng dụng Windows đã bật Day.
+
 # FRI — trợ lý AI quản lý thời gian
 
-Mã nguồn FRI cho MoMo Tech Contest 2026, phiên bản **0.13.2 — Day nhận diện lời hẹn đang gõ**, ngày 03/12/2026. FRI giúp người học chuyển lịch học, lời hẹn và deadline thành kế hoạch có thể kiểm tra, sửa và hoàn tác. Lịch được lưu trên thiết bị; nhận diện Việt/English chạy cục bộ. Day gợi ý câu đang sửa trong ô được hỗ trợ, người dùng xác nhận trước khi lưu. Các ZIP 0.11/0.12 đã đóng băng được giữ nguyên; bản này phát triển trên nhánh riêng.
+**MoMo Tech Contest 2026 · Mã nguồn ứng dụng 0.13.2 · Bàn giao 03/12/2026.**
 
-**Chạy bản web theo mục 1 để nghiệm thu nhanh. Không cần tài khoản hoặc API key.** ZIP này là gói mã nguồn; commit chính xác nằm trong `CONTEST-SOURCE.json` ở cùng cấp README. Thư viện được cài lại từ các lockfile. Video demo dự thi, slide thuyết trình, bộ cài và dữ liệu cá nhân không nằm trong gói. Video tại `website/assets/` là tài nguyên website và được giữ để build đầy đủ.
+FRI giúp sinh viên đưa lịch học, bài nhóm, deadline và lời hẹn rời rạc vào một kế hoạch có thể kiểm tra, sửa và hoàn tác. Điểm mới của **Day**: khi người dùng gõ một lời hẹn Việt/Anh trong ô được hỗ trợ, FRI highlight đúng đoạn, hiện nhãn nhỏ và cho xác nhận thêm lịch. Đóng hết cửa sổ lịch vẫn giữ Day chạy nền.
 
-## 1. Cách chạy bản web
+Gói này chứa **source ứng dụng** Windows/Electron, macOS/iOS native, Android alpha và tiện ích trình duyệt, kèm tài nguyên, lockfile, kiểm thử và hướng dẫn rebuild. **Không chứa mã website giới thiệu, video, slide, bộ cài, dependency đã cài hoặc dữ liệu cá nhân.** Thư mục `preview/` là giao diện dùng chung để build app desktop nên vẫn được giữ. SHA chính xác nằm trong `CONTEST-SOURCE.json` ở gốc ZIP.
 
-Cần **Node.js 24 LTS kèm npm**, trình duyệt hiện đại và Internet cho lần cài thư viện. Giải nén ZIP vào thư mục riêng, mở terminal tại thư mục chứa README này, rồi chạy lần lượt trên Windows PowerShell hoặc terminal macOS/Linux:
+## 1. Cách chạy ứng dụng từ mã nguồn
 
-```sh
-npm ci --prefix preview
-npm ci --prefix website
-node preview/build.mjs
-node website/build.mjs
-node scripts/serve-candidate.cjs
-```
+Đường nghiệm thu ưu tiên: **Windows 11 x64**, Node.js **24 LTS kèm npm**, Internet cho lần tải thư viện. Không cần tài khoản FRI hoặc API key cho lịch, Day nhận diện cục bộ và OCR.
 
-Mở **http://127.0.0.1:4173/app/** để dùng lịch hoặc **http://127.0.0.1:4173/** để xem website. Giữ terminal đang chạy; nhấn `Ctrl+C` để dừng. Nếu cổng 4173 đang dùng, đặt biến môi trường `FRI_LOCAL_PORT` thành cổng khác trước lệnh cuối. Không mở app trực tiếp bằng `file://`.
-
-`website/public/` là kết quả build, gồm HTML, JS, WASM và dữ liệu OCR phục vụ từ máy này. Không cần dịch vụ AI trả phí cho luồng chính. Thời tiết, bản đồ, Spotify và OpenAI là các tích hợp tùy chọn cần mạng/thiết lập riêng; các lệnh trên không tự bật chúng.
-
-### Luồng thử khoảng 5 phút
-
-1. Chọn **New → Schedule**, nhập tên và giờ của một lịch trong tương lai rồi xác nhận. Kiểm tra lịch ở ngày tương ứng, hoàn thành một việc và xem tiến độ ngày.
-2. Vào **Sources**, nhập văn bản rõ ngày/giờ hoặc ICS/CSV/JSON. Sự kiện mới đủ thông tin có thể được thêm tự động; dữ liệu thiếu, trùng hoặc xung đột cần xem lại. Dùng dữ liệu tự tạo, không cần lịch cá nhân.
-3. Nhập ảnh lịch. OCR chạy cục bộ; xem kết quả và **xác nhận từng tên sự kiện** trước khi thêm. Có [fixture OCR](tests/fixtures/momo-ai/README.md) để thử. Ngày cũ không được tự thêm thành lịch mới.
-4. Thử bản cập nhật/hủy từ cùng nguồn: xem thay đổi trước khi áp dụng và dùng **Undo**. Khi chưa xác định được lịch đích, FRI giữ lại để kiểm tra.
-5. Xuất backup, thử khôi phục qua luồng xem trước, rồi tải lại trang để kiểm tra lịch đã lưu. Dùng profile thử nghiệm; không xóa dữ liệu trình duyệt thật để thử.
-
-Web PDF/Word cần xuất thành ảnh trang hoặc dán văn bản. Desktop có bộ đọc PDF chứa văn bản và DOCX. Xem [nhập nguồn](docs/smart-import.md) và [quyền riêng tư](docs/privacy.md).
-
-### Day · Nhãn nhỏ
-
-Biên bản chạy thật và giới hạn theo ứng dụng: [Day 0.13.2 — Zalo thật](docs/day-0132-verification.md). Mục tiêu là ô chat/email nói chung; chưa có bằng chứng hỗ trợ mọi dịch vụ và iOS không cho overlay nền xuyên app.
-
-- Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản** để dán và kiểm tra câu. [Tiện ích Chrome/Edge](extension/README.md) nhận diện câu đang gõ trong input/textarea/contenteditable sau khi cấp quyền site một lần; riêng website FRI không đọc các ứng dụng khác. Lịch web và desktop chưa tự đồng bộ.
-- Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri… → Bật nhận diện tự động**. UI Automation đọc ô đang gõ, không cần chọn lại hoặc bôi đen. Close lịch giải phóng renderer sau lưu, giữ Day ở tray. Pause ngừng đọc; “Dừng Day và thoát hoàn toàn” kết thúc phiên. Một lần bật có tùy chọn chạy nền khi đăng nhập. Chỉ xác nhận mới lưu; có thể bỏ qua ứng dụng. Thiếu geometry thì không highlight. OCR chỉ dùng trong chế độ riêng “Văn bản hiển thị”.
-- macOS/iOS: xem [rebuild 0.13.2](docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md). Mac dùng Trợ năng cho ô đang gõ; iOS dùng Share extension, không có overlay xuyên ứng dụng. Bằng chứng build và bằng chứng chạy UI được báo riêng.
-- Thiết kế được người dùng chọn: [Nhãn nhỏ theo Apple Design](docs/inline-capture-design.md). Không tự sửa lịch cũ khi câu nói “đổi lịch”; phải xác nhận tạo một lịch mới. Các khung giờ chồng nhau và lịch trùng được kiểm tra khi ghi vào kho.
-
-## 2. Chạy và build Windows desktop
-
-Cần Windows x64, Node.js 24 và Internet để tải Electron/phụ thuộc. Tại thư mục gốc:
+Giải nén ZIP vào một thư mục riêng. Mở PowerShell tại thư mục chứa README này, chạy lần lượt:
 
 ```sh
 npm ci --prefix preview
 npm ci --prefix desktop
+node preview/build.mjs
 node desktop/node_modules/electron/install.js
 npm start --prefix desktop
 ```
 
-Lệnh start chuẩn bị giao diện rồi mở Electron. Tạo bộ cài cục bộ bằng:
+Giữ terminal đang chạy trong lúc thử. Lệnh build tạo giao diện từ source; lệnh start chuẩn bị UI rồi mở Electron. Không cần thư mục `website/`. Nếu tải Electron bị gián đoạn, chạy lại lệnh `node desktop/node_modules/electron/install.js`. Nếu chưa thể chạy, dùng bộ cài tại website ở đầu README.
+
+Để tự tạo bộ cài Windows sau các bước trên:
 
 ```sh
 npm run dist --prefix desktop
 ```
 
-Kết quả ở `dist/`; script dùng `--publish never`. Build development chưa có chứng thư ký Windows. Widget, kết nối nguồn được cấp quyền và các tích hợp native cần thử trên hệ điều hành tương ứng.
+Bộ cài nằm trong `dist/`; script không tự publish. Bản preview Windows chưa có chứng thư ký số. Khi thử nghiệm, dùng dữ liệu tổng hợp và giữ nguyên kho lịch đang dùng.
 
-## 3. Mã nguồn Apple và Android
+## 2. Luồng để ban tổ chức thử trong khoảng 5 phút
 
-**Apple:** source Swift hiện nhắm **0.13.2 build 18**, gồm macOS/iOS, WidgetKit và Share extension. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
+| Bước | Thao tác | Kết quả cần thấy |
+| --- | --- | --- |
+| 1. Lịch cơ bản | Tạo một lịch hoặc deadline trong tương lai; mở lại và sửa | Lịch xuất hiện đúng ngày, thay đổi được lưu |
+| 2. Bật Day một lần | **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri… → Bật nhận diện tự động**, rồi đóng mọi cửa sổ lịch | Day vẫn ở tray; không cần để cửa sổ FRI mở |
+| 3. Gõ lời hẹn Việt | Trong ô soạn thảo Zalo, gõ `ngày mai 10:00 hợp nhé` hoặc `Chiều mai 3h họp team`; không cần gửi | Highlight đoạn hẹn và nhãn nhỏ; bấm nhãn thấy ngày/giờ, chiều 3h là 15:00 |
+| 4. Gõ lại và thử tiếng Anh | Bỏ qua, xóa rồi gõ lại cùng câu; tiếp tục với `Schedule a meeting tomorrow at 10 am` | Cùng câu hoặc câu khác đều được gợi ý lại sau khi người dùng nhập mới |
+| 5. Xác nhận và kiểm tra trùng | Thêm lịch, mở FRI kiểm tra; nhập và xác nhận lại cùng lịch | Chỉ lưu sau xác nhận; không tạo hai bản của cùng lịch |
+| 6. Nhập nguồn và khôi phục | Trong **Sources**, nhập văn bản/ICS/CSV/JSON hoặc ảnh lịch; xuất backup và thử xem trước khôi phục | Có bước xem lại dữ kiện thiếu/xung đột; OCR cần xác nhận tên; backup có kiểm tra trước khi ghi |
 
-```sh
-node apple/Tools/rebuild-handoff.cjs check
-bash apple/Tools/rebuild-on-mac.sh doctor
-```
+Day chỉ xử lý ô đang được chỉnh sửa sau khi bật nhận diện. Chỉ focus vào bản nháp cũ không được coi là một lời hẹn vừa gõ. Câu hủy, phủ định hoặc chưa chốt không được tự chuyển thành lịch mới. Với nguồn có cập nhật/hủy, FRI đối chiếu danh tính và revision; thao tác mơ hồ cần xem lại. Riêng nhãn Day không tự sửa lịch cũ bằng câu “đổi lịch”.
 
-Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.13.2 build 18](docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md). CI tạo Mac universal ad-hoc và iOS Simulator có Share extension; xem trạng thái kiểm chứng trong [nghiên cứu Day](docs/day-typing-research.md). App Group, Keychain, signing/notarization và kiểm thử trên thiết bị thật cần cấu hình của chủ dự án. [Receipt 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md) được giữ làm lịch sử. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
+Có thể bật chạy nền khi đăng nhập. **Pause** ngừng đọc; **Dừng Day và thoát hoàn toàn** kết thúc Day. Việc đóng cửa sổ lịch giữ Day ở tray là hành vi có chủ đích.
 
-**Android:** giữ toàn bộ [source và hướng dẫn](mobile/README.md) ở mốc **0.5.0 alpha**, hiện tạm dừng phát triển. Không coi Android là bản có đủ tính năng 0.11.0. Cấu hình SDK và kiểm thử nằm trong `mobile/`.
+## 3. Tính năng và bằng chứng thực tế
+
+- **Từ lời hẹn tới lịch:** nhận diện Việt/Anh cục bộ, đúng ranh giới câu và thời gian, nhãn nhỏ không giành focus, form sửa/xác nhận, chống trùng và kiểm tra giờ chồng nhau.
+- **Từ nguồn tới kế hoạch:** OCR lịch bằng Tesseract, nhập dữ liệu lịch, review nguồn và xử lý create/update/cancel có kiểm tra chứng cứ; giữ Undo cho thay đổi có hỗ trợ.
+- **Quản lý mỗi ngày:** lịch, deadline, planner, tìm kiếm, tiến độ, widget và nhắc việc theo nền tảng.
+- **Giữ quyền kiểm soát:** lưu trên thiết bị, backup/khôi phục có kiểm tra; không gửi nội dung gõ tới cloud trong chế độ Day cục bộ.
+
+| Đã kiểm chứng cho Day 0.13.2 | Kết quả / bằng chứng |
+| --- | --- |
+| Zalo Windows 26.11.20 với executable lấy trực tiếp từ installer | **23/23 ca chính + 2 ca demo đạt**, bắt đầu với 0 cửa sổ lịch; gồm Việt/Anh, nhập lặp, bỏ qua/lưu/hủy, nhiều dòng và dữ kiện chưa chốt |
+| Tốc độ highlight trong 15 ca có gợi ý | Trung vị **500 ms**, p95 **512 ms**, từ lúc Day quan sát thay đổi cuối tới khi hiện highlight; chưa gồm tối đa 200 ms polling trước quan sát và compositor |
+| Parser / theo dõi thao tác sửa | **284 test đạt**, gồm biến thể dấu, Unicode, ngày/giờ, phủ định, câu lặp và thay node |
+| Core / storage / updater | **24 test đạt** |
+| Installer, giao diện và chạy nền | Kiểm tra khởi động/đóng cửa sổ, lưu/mở lại, chống trùng, light/dark, chữ 100%/200%, reduced motion và OCR fixture |
+
+Xem [biên bản đầy đủ](docs/day-0132-verification.md), [receipt Zalo](docs/verification/day-0132-2026-12-03/zalo-installer.json), [số đo tốc độ](docs/verification/day-0132-2026-12-03/latency.json) và [ma trận câu thử](tests/fixtures/day-zalo-acceptance.json). Ngày kỳ vọng trong ma trận live được ghi theo 03/12/2026; khi chạy ngày khác phải đổi kỳ vọng ngày tương đối.
+
+Các kết quả trên không phải cam kết đúng 100% mọi câu tự do hoặc mọi ứng dụng. Discord/Gmail/Instagram chưa có acceptance trực tiếp; canvas Google Docs/Sheets chưa đạt highlight. Mac cần thử AX/TCC và IME thật; iOS dùng Share extension, không có overlay đọc xuyên app. Lịch web và desktop chưa tự đồng bộ. Không có nghiên cứu người dùng chứng minh mức tiết kiệm thời gian.
 
 ## 4. Công nghệ và cấu trúc mã nguồn
 
-| Thành phần | Công nghệ / vai trò |
+| Thư mục | Công nghệ / vai trò |
 | --- | --- |
-| `preview/` | JavaScript, HTML/CSS, React 19, esbuild; lịch, planner, chuẩn hóa nguồn, review/Undo, backup và lưu trữ trình duyệt |
-| `website/` | Website tĩnh và app web; Tesseract.js 7 + WASM, model OCR Anh/Việt phục vụ cục bộ |
-| `desktop/` | Electron 45, Node.js, electron-builder; lưu trữ, cửa sổ nguồn, đọc tài liệu và widget native |
-| `apple/` | Swift 6, SwiftUI/AppKit, EventKit, Vision, WidgetKit; FRICore/FRIDesign và test native |
-| `mobile/` | React Native/Expo, Kotlin, Compose, Room và Glance; Android alpha |
-| `integrations/`, `brand/` | Tích hợp dịch vụ, palette, font, icon, âm thanh và thiết kế dùng chung |
-| `tests/` | Playwright, axe-core, fixture tổng hợp và dữ liệu OCR có nguồn/giấy phép |
-| `scripts/`, `docs/` | Công cụ chạy/build/đóng gói, kiến trúc, kiểm thử và receipt native đã commit |
+| `desktop/` | Electron 45, Node.js, UI Automation Windows, lưu trữ native, cửa sổ Day, widget, bộ đọc PDF/DOCX và đóng gói |
+| `preview/`, `index.html` | JavaScript, HTML/CSS, React 19, esbuild; giao diện và core dùng để build ứng dụng desktop |
+| `apple/` | Swift 6, SwiftUI/AppKit, EventKit, Vision, WidgetKit, Share extension; macOS/iOS **0.13.2 build 18** |
+| `mobile/` | React Native/Expo, Kotlin, Compose, Room, Glance; Android **0.5.0 alpha**, hiện tạm dừng |
+| `extension/` | Tiện ích Chrome/Edge MV3; nhận diện ở site đã được cấp quyền, chuyển sang form FRI |
+| `integrations/`, `brand/` | Adapter, palette, font, icon, âm thanh và tài nguyên dùng chung |
+| `tests/`, `scripts/`, `docs/` | Kiểm thử, fixture, đóng gói, kiến trúc và bằng chứng |
 
-Không có backend hoặc tài khoản đăng nhập bắt buộc cho lịch/OCR cục bộ. Day tạo gợi ý từ lịch hiện có; adapter OpenAI ở desktop chỉ bật sau khi người dùng cấu hình và đồng ý. Xem [Day và thiết lập tùy chọn](docs/day-ai.md). Mock adapter kiểm chứng luồng dữ liệu/quyền, không chứng minh chất lượng model cloud.
+OCR dùng Tesseract.js và model Anh/Việt có sẵn. Nhận diện lời hẹn dùng parser/rules cục bộ cùng kiểm tra trạng thái và thời gian; không mô tả nó là LLM hiểu mọi hội thoại. OpenAI là adapter tùy chọn chỉ bật khi người dùng cấu hình và đồng ý. Thời tiết, bản đồ, Spotify cũng là tích hợp tùy chọn, không cần cho luồng chấm chính. Xem [Day](docs/day-ai.md), [nhập nguồn](docs/smart-import.md), [quyền riêng tư](docs/privacy.md).
+
+**Mac/iOS:** giao source và [package cho Codex trên máy Mac](apple/Handoff/day-0.13.2/README.md), gồm prompt, lệnh và acceptance. Bắt đầu từ [CODEX-APPLE-REBUILD.md](CODEX-APPLE-REBUILD.md). Cần Mac, full Xcode, XcodeGen, Node.js 22+ và Python 3; target tối thiểu macOS 14 / iOS 17. Gói bàn giao này không cập nhật installer Mac/iOS.
+**Android:** [hướng dẫn riêng](mobile/README.md); không coi alpha 0.5.0 là bản có đủ tính năng Day mới.
 
 ## 5. Tài sản có sẵn, dữ liệu và quyền sử dụng
 
-FRI kế thừa baseline **`880660a01173df44c346d6562c68e22ed83d8915`**, có trước đợt triển khai ngày 02/12/2026: lịch/planner, clients Electron/Swift, Android alpha, widget, website, brand, media và test. Đợt này bổ sung typed intent, xử lý cập nhật/hủy/revision/Undo, bảo vệ lưu trữ/backup, xác nhận OCR, kiểm tra clipping và bằng chứng chạy. Không khai báo toàn bộ sản phẩm kế thừa là được tạo mới trong đợt này.
+FRI kế thừa baseline `880660a01173df44c346d6562c68e22ed83d8915`, có trước đợt triển khai 02/12/2026: lịch/planner, Electron/Swift, Android alpha, widget, brand và test. Đợt này bổ sung xử lý ý định/vòng đời nguồn, bảo vệ lưu trữ, Day gợi ý khi gõ và bằng chứng chạy thật. Không khai báo toàn bộ baseline là được tạo mới trong đợt này.
 
-| Tài sản / dữ liệu | Nguồn, phạm vi và cơ sở sử dụng |
+| Tài sản / dữ liệu | Nguồn và quyền sử dụng |
 | --- | --- |
-| Mã FRI, logo, icon, minh họa, bản quay UI | Tài sản của chủ dự án trong repository `dakiemdarktharr/FRI`. Package ghi `private`/`UNLICENSED`; nộp source không tự cấp giấy phép mã nguồn mở cho mã gốc FRI |
-| Be Vietnam Pro | SIL Open Font License; giữ [OFL](brand/fonts/be-vietnam-pro/OFL.txt) và [thông tin font/brand](brand/README.md) |
-| Video biển của website | “Waves Breaking at the Beach Shore”, Maor Attias, Pexels 5193615; [nguồn, giấy phép, biến đổi](website/assets/NOTICE.md). Không coi là video quay mới của đội |
-| Video website ghi UI FRI | Tài nguyên có sẵn; walkthrough dùng lịch tổng hợp, không quay màn hình/cửa sổ cá nhân. Không phải bằng chứng nghiệm thu candidate mới |
-| Model OCR | `@tesseract.js-data/eng` và `/vie` 1.0.0, bộ `4.0.0_best_int` từ naptha/tessdata; không huấn luyện riêng. Model/giấy phép được cài khi build |
-| Corpus OCR chính | 48 ảnh tổng hợp (32 development, 16 held-out), không dùng lịch/email/cookie riêng tư. Biến dạng mô phỏng không phải ảnh điện thoại thật; [fixture và manifest](tests/fixtures/momo-ai/README.md) |
-| Ba ảnh công khai bổ sung | Class schedule — lenarc; SRT timetable — Jr8825 (CC BY-SA 3.0); Example Family Timetable — Anh Nguyen BB (CC0 1.0). Giữ nguyên ảnh, URL, tác giả, hash, giấy phép tại [bản kê nguồn](tests/fixtures/momo-ai/public-source-checks/README.md) |
+| Mã FRI, logo, icon, minh họa và bản quay UI | Tài sản của chủ dự án trong repository `dakiemdarktharr/FRI`; package `private`/`UNLICENSED`, việc nộp source không tự cấp giấy phép mã nguồn mở cho mã FRI |
+| Be Vietnam Pro | SIL Open Font License; giữ [OFL](brand/fonts/be-vietnam-pro/OFL.txt) và [hướng dẫn brand](brand/README.md) |
+| Model OCR Anh/Việt | `@tesseract.js-data/eng`, `/vie` 1.0.0, `4.0.0_best_int` từ naptha/tessdata; không huấn luyện riêng, tải theo lockfile |
+| Corpus OCR | 48 ảnh tổng hợp: 32 development, 16 held-out; [fixture và manifest](tests/fixtures/momo-ai/README.md); biến dạng mô phỏng không phải ảnh điện thoại thật |
+| Ba ảnh công khai bổ sung | Class schedule — lenarc; SRT timetable — Jr8825 (CC BY-SA 3.0); Example Family Timetable — Anh Nguyen BB (CC0 1.0); [nguồn, giấy phép và hash](tests/fixtures/momo-ai/public-source-checks/README.md) |
+| Câu và lịch dùng trong test Day | Dữ liệu tổng hợp; không dùng lịch, cookie hay tin nhắn cá nhân làm benchmark |
 
-Không đưa dữ liệu người dùng, cookie, khóa API, profile trình duyệt hoặc tài liệu doanh nghiệp riêng tư vào ZIP. Ba ảnh công khai được tách khỏi corpus 32/16. Chưa có nghiên cứu người dùng thật chứng minh tiết kiệm thời gian hoặc hiệu quả học tập.
-
-Repository đã có nguồn công khai trước lần đóng gói này. Lịch sử commit không tự chứng minh điều kiện tham dự; chủ dự án chịu trách nhiệm xác nhận quyền sở hữu/quyền dùng và điều kiện tài sản có sẵn theo thể lệ. [Bản khai báo chi tiết](docs/momo-assets-declaration.md) ghi rõ phạm vi kế thừa.
+Website và các video của website không nằm trong ZIP ứng dụng này. Các giấy phép/khai báo kế thừa được giữ trong [bản khai báo tài sản](docs/momo-assets-declaration.md). Chủ dự án chịu trách nhiệm xác nhận quyền sở hữu/quyền dùng và điều kiện dự thi; lịch sử commit không tự chứng minh điều kiện tham dự.
 
 ## 6. Thư viện mã nguồn mở
 
-Phiên bản chính xác và phụ thuộc gián tiếp nằm trong `package-lock.json` của từng thành phần. Dùng `npm ci` để tái tạo. Giữ giấy phép khi phân phối; xem [third-party notices](preview/THIRD-PARTY-NOTICES.txt) và [giấy phép desktop](docs/licenses/).
+Phiên bản chính xác, dependency gián tiếp nằm trong lockfile từng thành phần. Dùng `npm ci`; giữ [third-party notices](preview/THIRD-PARTY-NOTICES.txt) và [giấy phép desktop](docs/licenses/).
 
-| Thư viện chính | Phiên bản | Giấy phép / vai trò |
-| --- | --- | --- |
-| React / React DOM | 19.3.1 | MIT; UI |
-| Three.js / React Three Fiber / ShaderGradient / camera-controls / esbuild | Theo lockfile `preview/` | MIT; đồ họa/build; attribution trong notices |
-| ical.js | 2.2.1 | MPL-2.0; lịch ICS |
-| Tesseract.js / WASM core | 7.0.0 | Apache-2.0; OCR |
-| Tesseract data eng/vie | 1.0.0 | MIT theo package; giữ upstream attribution |
-| Electron / electron-builder / electron-updater | 45.4.1 / 26.18.0 / 6.8.11 | MIT; runtime/đóng gói/cập nhật |
-| electron-liquid-glass / Koffi / Leaflet | 0.3.0 / 3.3.8 / 1.9.4 | MIT / MIT / BSD-2-Clause |
-| PDF.js / Mammoth | 6.5.438 / 1.13.0 | Apache-2.0 / BSD-2-Clause; đọc tài liệu |
-| Playwright / axe-core | Theo lockfile `tests/` | Apache-2.0 / MPL-2.0; kiểm thử |
-| fflate | Vendored trong Apple resources | MIT; LICENSE cạnh mã |
-| React Native/Expo và thư viện Android | Theo lockfile/cấu hình `mobile/` | Source alpha có sẵn; README và notice của từng package |
+| Thư viện | Giấy phép / vai trò |
+| --- | --- |
+| React / React DOM 19.3.1; esbuild; Three.js; React Three Fiber; ShaderGradient; camera-controls | MIT; giao diện, đồ họa và build |
+| Electron 45.4.1; electron-builder 26.18.0; electron-updater 6.8.11 | MIT; runtime và đóng gói/cập nhật |
+| Tesseract.js / WASM core 7.0.0 | Apache-2.0; OCR; model eng/vie theo notice của package |
+| ical.js 2.2.1 | MPL-2.0; đọc ICS |
+| PDF.js 6.5.438; Mammoth 1.13.0 | Apache-2.0 / BSD-2-Clause; PDF/DOCX |
+| electron-liquid-glass; Koffi; Leaflet | MIT / MIT / BSD-2-Clause; tích hợp native/bản đồ |
+| Playwright; axe-core | Apache-2.0 / MPL-2.0; kiểm thử |
+| fflate; React Native/Expo và thư viện Android | Notice cạnh source vendored và các package tương ứng |
 
 ## 7. Công cụ AI đã dùng
 
-**OpenAI Codex và các agent hỗ trợ ở các vòng triển khai trước** được dùng để đọc repository, phân tích lỗi, viết/sửa code, tạo fixture, chạy test và soạn tài liệu. Workflow `agency-agents`, hướng dẫn biên tập `Turnitout Humanizer` và `frontend-slides` hỗ trợ theo phạm vi tương ứng. Không sử dụng hoặc tuyên bố có proprietary Turnitout engine. Slide/video dự thi được xử lý riêng, không nằm trong ZIP này.
+OpenAI Codex và các agent hỗ trợ ở những vòng trước được dùng để phân tích, viết/sửa code, tạo fixture, chạy test và soạn tài liệu. Hướng dẫn `agency-agents`, `apple-design`, `Turnitout Humanizer` và `frontend-slides` được dùng theo phạm vi công việc; không dùng proprietary Turnitout engine. Video/slide dự thi được bàn giao riêng.
 
-Trong sản phẩm, Tesseract là đường AI/OCR local có chạy thật; OpenAI là tích hợp tùy chọn. Đợt triển khai này không dùng tài khoản AWS/Kiro tài trợ, không cấp phát Colab, không huấn luyện model và không gọi hosted inference có phí. Đội chịu trách nhiệm kiểm tra code/nội dung có AI hỗ trợ, không dùng kết quả AI thay bằng chứng kiểm thử.
+Trong sản phẩm, Tesseract là OCR local chạy thật; adapter OpenAI là tùy chọn. Không dùng AWS/Kiro tài trợ, cấp phát Colab, huấn luyện model hoặc gọi hosted inference có phí trong đợt này. Đội chịu trách nhiệm kiểm tra code/nội dung có AI hỗ trợ; kết quả sinh ra không thay thế bằng chứng chạy.
 
-## 8. Kiểm thử và phạm vi đã xác minh
+## 8. Chạy lại kiểm thử và đóng gói
 
-Sau khi build web ở mục 1:
+Sau các bước build ở mục 1:
 
 ```sh
 npm ci --prefix tests
-npm exec --prefix tests -- playwright install chromium webkit
-node --test --test-concurrency=1 preview/source-safety.test.cjs preview/source-lifecycle.test.cjs preview/source-actions.test.cjs preview/backup.test.cjs preview/browser-store.test.cjs
+node --test preview/inline-capture.test.cjs preview/inline-edit.test.cjs preview/inline-message-corpus.test.cjs
+node --test desktop/core.test.cjs desktop/storage-durability.test.cjs desktop/updates.test.cjs
+node --test desktop/inline-ui.integration.test.cjs
 node apple/Tools/rebuild-handoff.cjs check
 node apple/Tools/verify-shared-source-bridge.cjs
 node apple/Tools/verify-native-sources.cjs
-node website/verify-product.cjs
-node website/verify-source-lifecycle.cjs
-node website/verify-recovery.cjs
-node website/verify-native-source-review.cjs
 ```
 
-Test trình duyệt dùng profile/nguồn tổng hợp riêng, ghi kết quả vào `output/` hoặc `test-results/`. Mặc định chạy Chromium; đặt biến môi trường `FRI_BROWSER=webkit` theo cú pháp shell rồi chạy lại bốn lệnh cuối để thử WebKit. Kiểm tra Apple portable đối chiếu source/resources và hợp đồng, không chạy Xcode.
+Kiểm thử UI dùng profile riêng. Kiểm tra Apple portable đối chiếu source/resources, không thay thế chạy Xcode và thiết bị thật. Cách chạy lại Zalo có trong biên bản Day; không dùng lịch thật để thử.
 
-Runtime kế thừa commit `6824b006a779ea000b0fe7405218bfa6632396fb`, nơi đã sửa clipping sidebar, viewport thấp, file input và form hẹp. Các receipt bàn giao trước ghi 635 kiểm tra layout, 82 kiểm tra safety/lifecycle/storage và 9 kiểm tra Windows đã cài. ZIP hiện tại được kiểm tra lại sau giải nén; receipt `source-reproduction.json` và SHA-256 nằm cạnh ZIP ở thư mục bàn giao, không cần tải vào ô mã nguồn. Output lịch sử không được sao chép vào source ZIP.
-
-Kiểm thử Day 0.13: `node --test preview/inline-capture.test.cjs preview/inline-edit.test.cjs tests/inline-capture.test.cjs tests/inline-extension.test.cjs`; Windows: `node --test desktop/inline-lifecycle.integration.test.cjs` và `node --test desktop/inline-typing.integration.test.cjs`. Phép thử typing cần cửa sổ thử ở foreground, dùng kho riêng và đăng ký startup với tên riêng rồi dọn entry đó.
-
-Giới hạn: OCR có thể mất dấu/tên; ngày tương đối thiếu timestamp cần chọn ngày cụ thể. Docs/Sheets thực ở cấu hình đã thử chưa có highlight; không tuyên bố hỗ trợ mọi app. TCC macOS, Share trên iPhone/iPad và ký/notarization cần bằng chứng riêng. Theo dõi [nghiên cứu và phạm vi 0.13](docs/day-typing-research.md), [hướng dẫn Apple 0.13](docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md); [biên bản Day 0.12](docs/inline-capture-verification.md) là lịch sử. Xem [phạm vi candidate](docs/momo-candidate-2026-12-02.md). Link `output/` trong tài liệu lịch sử chỉ kết quả các vòng trước, không phải file bị thiếu để build.
-
-## 9. Đóng lại đúng một ZIP mã nguồn
-
-[Yêu cầu README của cuộc thi](https://techday.momo.vn/topic.html): cách chạy, công nghệ, tài sản có sẵn, thư viện mã nguồn mở và công cụ AI đã dùng. Ô mã nguồn theo giới hạn được cung cấp cho đợt bàn giao này nhận **01 ZIP, tối đa 100 MB**. Script áp ngưỡng chặt **100.000.000 byte**.
-
-Với checkout Git, commit đầy đủ rồi chạy (cần Python 3.11+):
+Để đóng lại từ checkout Git đã commit đầy đủ, cần Python 3.11+:
 
 ```sh
-python scripts/package-source-submission.py create --output ../fri-source-submission
-python scripts/package-source-submission.py verify --output ../fri-source-submission
-python scripts/verify-source-submission.py --delivery ../fri-source-submission --extraction ../fri-source-clean-check
+python scripts/package-source-submission.py create --output ../fri-app-source-submission
+python scripts/package-source-submission.py verify --output ../fri-app-source-submission
+python scripts/verify-source-submission.py --delivery ../fri-app-source-submission --extraction ../fri-app-source-clean-check
 ```
 
-Hai thư mục đích phải chưa tồn tại. Công cụ lấy tất cả file đã commit, loại riêng `artifacts/` và `output/` (bộ cài/kết quả sinh ra), từ chối secret/profile/dependency cài sẵn, kiểm tra CRC/SHA-256, resource symlink và link README. Nó giữ source, lockfile, fixture, giấy phép, media cần để build; không render/sửa video hay slide. ZIP có README ngay ở gốc và `CONTEST-SOURCE.json` để xác định commit khi không còn `.git`.
+Hai thư mục đích phải chưa tồn tại. Script lấy source app đã commit, loại website và output, kiểm tra CRC/SHA-256 từng tệp, resource link và link README; ngưỡng **100.000.000 byte**. Sau giải nén sạch, verifier cài dependency, build giao diện và app Windows, kiểm tra IPC/lưu mở lại/form bằng executable vừa tạo.
 
-**Tải trực tiếp duy nhất `FRI-MoMo-2026-source.zip` vào mục Mã nguồn của Form.** Không nén thêm thư mục bàn giao bên ngoài. Tạo ZIP/kiểm thử không đồng nghĩa đã gửi Form, deploy hoặc phát hành sản phẩm.
+**Nộp Form: chỉ tải lên `FRI-MoMo-2026-source.zip`**, có README ngay ở gốc. Manifest, SHA-256, receipt `source-reproduction.json`, bộ cài và demo nằm cạnh ZIP để đối chiếu, không cần tải vào ô mã nguồn. Chưa nộp Form thay người dùng.

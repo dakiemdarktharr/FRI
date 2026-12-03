@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "run": "https://github.com/dakiemdarktharr/FRI/actions/runs/47117975252",
+  "sourceCommit": "b42df3c63a76159cbbe14746c0e33c6aa475efcd",
+  "version": "0.13.2",
+  "build": 18,
+  "runner": "macos-15-intel",
+  "tests": {
+    "XCTest": 5,
+    "SwiftTesting": 83,
+    "failures": 0
+  },
+  "builds": {
+    "macOS": "PASS; arm64 + x86_64, ad-hoc, codesign verification",
+    "iOSSimulator": "PASS; arm64 + x86_64, Share extension directory checked"
+  },
+  "logSHA256": "826e94a93b64fabcb06dfbb8198ff8b144b992a0362e37cb26674186ebddb097",
+  "distribution": "Not updated or published per user scope; guidance package only",
+  "deviceUI": "NOT RUN; AX/TCC, IME, real Zalo on Mac and Share on iPhone/iPad remain native acceptance",
+  "previousRun": {
+    "id": 47114876403,
+    "result": "No runner acquired; capacity failure before any code step"
+  }
+}

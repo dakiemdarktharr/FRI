@@ -10,12 +10,12 @@
   "windows": "0.13.2",
   "android": "0.5.0 (new development paused by user)",
   "nativeBaseline": "0.10.4 build 12; source automation 0.10.0, sound feedback 0.10.1, opaque workspace 0.10.2, sidebar 0.10.3 and widget composition 0.10.4; Release builds and iOS Simulator PASS, Mac UI suite has recorded failures; Developer ID, notarization and physical-device gates pending",
-  "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Resource links hash resolved target content and record their checkout-relative target path. Refresh intentionally after reviewing reference changes.",
+  "hashPolicy": "Binary bytes for images/fonts; CRLF normalized to LF for text. Resource links hash resolved target content and record their checkout-relative target path. Refresh intentionally after reviewing reference changes. Marketing website references are outside the application-only handoff.",
   "files": [
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "f28890c69676579815ffe92f5925b348e55028e754f2a6c059f8d6fa03f7b264"
+      "sha256": "1bc963732bc5273220502fab958fe04979ea34d98e50a45e087687b6f9a3e137"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -253,6 +253,21 @@
       "sha256": "85f246db197367b7e5a86125933f7f165238b87fb3e64e31fe8d65a518a8f1a8"
     },
     {
+      "path": "apple/Handoff/day-0.13.2/PROMPT-CODEX-MAC.md",
+      "mode": "utf8-lf",
+      "sha256": "01ba7224990182f05c0cc42f77b775dff7affea3c124cb27c404659c6f5de86d"
+    },
+    {
+      "path": "apple/Handoff/day-0.13.2/README.md",
+      "mode": "utf8-lf",
+      "sha256": "942fcfd20673c9306c54ba6499019b68ac1f68779b66aa88243bf540874c1d94"
+    },
+    {
+      "path": "apple/Handoff/day-0.13.2/acceptance.json",
+      "mode": "utf8-lf",
+      "sha256": "e63c4ecc60c5d5b4777f267b0eb583df77a79a26272ce91dd9bb160fcfe49469"
+    },
+    {
       "path": "apple/Handoff/design-tokens.json",
       "mode": "utf8-lf",
       "sha256": "e12ff2dde4e69a61dd3948a08f8e270794a68c199b97fc44079b198916578980"
@@ -410,7 +425,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "b0466672611c8ffa2446693fdb322e11fbdc4ee92d4a3f55b96b9397c800c86e"
+      "sha256": "041bdbf256e99479606cf895367883be6bebb4bc1324bca66b7310acd167e33f"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -865,7 +880,7 @@
     {
       "path": "docs/day-0132-verification.md",
       "mode": "utf8-lf",
-      "sha256": "3eb722adfe60c8ed4bb04273d97b343edaf4a720e8093e7a2408ae10e59dec98"
+      "sha256": "8e998182a86f9adf00760c5947cf7228af13fa9ad6295d85ae843ca4b8355f53"
     },
     {
       "path": "docs/day-typing-research.md",
@@ -1421,26 +1436,6 @@
       "path": "tests/fixtures/schedules/manifest.json",
       "mode": "utf8-lf",
       "sha256": "cc3b67681fcdbaccdd7e3ea27afc16ec0f31e4e0e378dcaa7e61f4e8fc1a126d"
-    },
-    {
-      "path": "website/app.js",
-      "mode": "utf8-lf",
-      "sha256": "727d9bc84a7211b3b34726eee48bec276cf69116338180f3c3b6cb7eaf67ead3"
-    },
-    {
-      "path": "website/design.css",
-      "mode": "utf8-lf",
-      "sha256": "da35db3abf9db34fd0dc584359df5b599f3ad9dd3758c1288e5ff9cdcfbbf544"
-    },
-    {
-      "path": "website/verify-layout.cjs",
-      "mode": "utf8-lf",
-      "sha256": "b2eeaadfccf98b2a1947ea8fcb1cb38498aba563fc4dafbaaf384d8732202f65"
-    },
-    {
-      "path": "website/verify-native-source-review.cjs",
-      "mode": "utf8-lf",
-      "sha256": "a1e205fc77902671a088fef6b0731f13f08e48d479e3a7ed2ea7d843a982f3cc"
     }
   ]
 }

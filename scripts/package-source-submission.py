@@ -1,7 +1,8 @@
 """One committed-source ZIP for the MoMo Form, with a strict 100,000,000-byte cap.
 
 No installers, generated evidence, contest film/slides, dependencies or profiles.
-Website media and all other committed build inputs remain byte-identical.
+Application sources and their build inputs remain byte-identical. The marketing
+website and its media are excluded from this application-only submission.
 """
 from pathlib import Path, PurePosixPath
 import argparse
@@ -22,26 +23,35 @@ pkg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pkg)
 MAX_BYTES = 100_000_000
 ARCHIVE = 'FRI-MoMo-2026-source.zip'
-WEBSITE_MEDIA = {
-    'website/assets/fri-film.mp4', 'website/assets/fri-film-mobile.mp4',
-    'website/assets/ocean-loop.mp4', 'website/assets/widget-walkthrough.mp4',
-    'website/assets/widget-walkthrough.webm',
+EXCLUDED_ROOTS = {'artifacts', 'output', 'website'}
+EXCLUDED_FILES = {
+    'FRI-website.html', 'Dockerfile', 'compose.yaml', '.dockerignore',
+    '.github/workflows/web.yml', '.github/workflows/production-smoke.yml',
+    'scripts/serve-candidate.cjs', 'tests/inline-capture.test.cjs',
+    'tests/inline-extension.test.cjs', 'tests/verify-inline-deployment.cjs',
 }
 REQUIRED = {
     'README.md', 'CONTEST-SOURCE.json', 'preview/build.mjs',
-    'preview/package-lock.json', 'website/build.mjs', 'website/package-lock.json',
+    'index.html', 'preview/package-lock.json',
     'desktop/main.cjs', 'desktop/package-lock.json', 'tests/package-lock.json',
+    'desktop/prepare.cjs', 'desktop/scripts/dist.cjs', 'desktop/scripts/prepare-build-dependencies.cjs',
     'mobile/package-lock.json', 'apple/FRI.xcodeproj/project.pbxproj',
     'apple/Packages/FRICore/Package.swift', 'apple/Handoff/manifest.json',
-    'scripts/serve-candidate.cjs', 'preview/THIRD-PARTY-NOTICES.txt',
-    'brand/fonts/be-vietnam-pro/OFL.txt', 'website/assets/NOTICE.md',
+    'preview/THIRD-PARTY-NOTICES.txt', 'brand/fonts/be-vietnam-pro/OFL.txt',
     'docs/inline-capture-design.md', 'docs/inline-capture-verification.md',
     'preview/inline-capture.cjs', 'desktop/inline-reader.ps1',
     'extension/manifest.json', 'extension/README.md',
     'apple/Share/ShareViewController.swift', 'apple/Shared/FRIInlineEditor.swift',
     'apple/FRI/FRIEditAccessibility.swift', 'preview/inline-edit.test.cjs',
     'docs/day-typing-research.md', 'docs/apple/21-DAY-TYPING-REBUILD.md',
-} | WEBSITE_MEDIA
+    'docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md',
+    'apple/Handoff/day-0.13.2/README.md', 'apple/Handoff/day-0.13.2/PROMPT-CODEX-MAC.md',
+    'tests/fixtures/day-message-corpus.json', 'tests/fixtures/day-zalo-acceptance.json',
+}
+
+
+def excluded_path(name):
+    return PurePosixPath(name).parts[0].lower() in EXCLUDED_ROOTS or name in EXCLUDED_FILES
 
 
 def allowed_path(name):
@@ -49,12 +59,12 @@ def allowed_path(name):
     if not name or name != PurePosixPath(name).as_posix():
         raise ValueError('Non-canonical archive path: ' + name)
     p = PurePosixPath(name.lower())
-    if p.parts[0] in {'artifacts', 'output'} or any(part in pkg.PRIVATE_DIRS for part in p.parts):
-        raise ValueError('Generated/private directory: ' + name)
+    if excluded_path(name) or any(part in pkg.PRIVATE_DIRS for part in p.parts):
+        raise ValueError('Website, generated or private input excluded: ' + name)
     if p.suffix in {'.zip', '.exe', '.msi', '.dmg', '.apk', '.ipa', '.ppt', '.pptx', '.odp', '.key'}:
         raise ValueError('Installer, archive or presentation: ' + name)
-    if p.suffix in {'.mp4', '.webm', '.mov', '.mkv', '.avi'} and name not in WEBSITE_MEDIA:
-        raise ValueError('Only required website video resources are allowed: ' + name)
+    if p.suffix in {'.mp4', '.webm', '.mov', '.mkv', '.avi'}:
+        raise ValueError('Videos are outside the application source submission: ' + name)
     if ('slides' in p.name or 'presentation' in p.name) and p.suffix in {'.pdf', '.html'}:
         raise ValueError('Contest slides: ' + name)
 
@@ -132,11 +142,16 @@ def verify(output):
         provenance = json.loads(z.read('CONTEST-SOURCE.json'))
         if provenance['sourceCommit'] != manifest['sourceCommit']:
             raise ValueError('Source provenance does not match receipt')
+        if provenance.get('sourceScope') != 'application-only' or manifest.get('sourceScope') != 'application-only':
+            raise ValueError('Expected the application-only source package')
+        if provenance['excludedTrackedFiles'] != manifest['excludedTrackedFiles']:
+            raise ValueError('Excluded source inventory differs')
     result = {
         'status': 'PASS', 'at': pkg.now(), 'sourceCommit': manifest['sourceCommit'],
         'file': ARCHIVE, 'bytes': size, 'maxBytes': MAX_BYTES,
         'sha256': manifest['sha256'], 'files': len(expected), 'symlinks': symlinks,
-        'readmeLinksChecked': len(links), 'websiteVideosKept': sorted(WEBSITE_MEDIA),
+        'readmeLinksChecked': len(links), 'sourceScope': 'application-only',
+        'websiteIncluded': False, 'videoFilesIncluded': 0,
         'allIncludedGitBlobsByteIdentical': True,
         'excludedTrackedFiles': manifest['excludedTrackedFiles'],
         'scope': 'CRC, SHA-256 of every entry, manifest, paths, resource links, root README links; recognizable credential patterns only, not a full security audit.',
@@ -164,7 +179,7 @@ def create(output):
         name = name.decode()
         if kind != b'blob':
             raise ValueError('Submodule content requires explicit inclusion: ' + name)
-        if name.startswith(('artifacts/', 'output/')):
+        if excluded_path(name):
             excluded.append(name)
         else:
             committed.add(name)
@@ -173,7 +188,8 @@ def create(output):
     entries = {}
     with zipfile.ZipFile(output / ARCHIVE, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for mode, name, data in pkg.committed_blobs(head):
-            pkg.add(z, name, data, entries, 'committed-source', mode)
+            if name in committed:
+                pkg.add(z, name, data, entries, 'committed-source', mode)
         if set(entries) != committed:
             raise ValueError('Committed source coverage differs')
         provenance = {
@@ -181,15 +197,16 @@ def create(output):
             'candidateVersion': json.loads(pkg.git('show', head + ':desktop/package.json'))['version'], 'artifactSourceCommit': head,
             'previousFrozenSourceCommit': '215a09199dba25e2a472cbc018c6f6bc65b85491',
             'verificationDocument': 'docs/day-0132-verification.md',
-            'kind': 'source-only-form-upload', 'sizeLimitBytes': MAX_BYTES,
-            'exclusions': ['artifacts/: built installers', 'output/: generated evidence and contest demo/slides'],
-            'websiteBuildMediaIncluded': True, 'mediaEdited': False,
+            'kind': 'source-only-form-upload', 'sourceScope': 'application-only', 'sizeLimitBytes': MAX_BYTES,
+            'exclusions': ['artifacts/: built installers', 'output/: generated evidence and contest demo/slides', 'website/: marketing site and media', 'website-only entry points, deployment and browser checks'],
+            'excludedTrackedFiles': sorted(excluded),
+            'sharedDesktopRendererIncluded': True, 'websiteBuildMediaIncluded': False, 'mediaEdited': False,
             'nativeUIRequiresSeparateEvidence': True, 'published': False, 'submitted': False,
         }
         pkg.add(z, 'CONTEST-SOURCE.json', (json.dumps(provenance, ensure_ascii=False, indent=2) + '\n').encode(), entries, 'provenance')
     archive = output / ARCHIVE
     manifest = {
-        'schema': 1, 'createdAt': pkg.now(), 'sourceCommit': head, 'file': ARCHIVE,
+        'schema': 1, 'createdAt': pkg.now(), 'sourceScope': 'application-only', 'sourceCommit': head, 'file': ARCHIVE,
         'bytes': archive.stat().st_size, 'sha256': pkg.file_sha(archive), 'maxBytes': MAX_BYTES,
         'entries': list(entries.values()), 'committedFilesIncluded': len(committed),
         'excludedTrackedFiles': sorted(excluded),

@@ -39,7 +39,7 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
    if(matrix[matrixIndex]&&!fs.existsSync(commandFile)){
     const next=matrix[matrixIndex],digest=require('node:crypto').createHash('sha256').update(next.draft).digest('hex');
     const seen=await ea.evaluate(()=>globalThis.dayMetrics?.findLast(m=>m.phase==='edit-observed'));
-    if(seen?.digest===digest&&!seen.baseline&&seen.process==='Zalo'&&seen.at>matrixAfter&&Date.now()-seen.at>=1200){
+    if(seen?.digest===digest&&!seen.baseline&&seen.process==='Zalo'&&seen.at>matrixAfter&&Date.now()-seen.at>=1800){
      fs.writeFileSync(commandFile,JSON.stringify({action:'check',...next}));matrixIndex++;
     }
    }
@@ -56,7 +56,7 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
       if(command.expected==='suggestion'&&(!chip||!windows.some(w=>w.kind==='highlight')))throw Error('Missing suggestion or highlight');
       if(command.expected==='suggestion'){
        const metrics=await ea.evaluate(()=>globalThis.dayMetrics||[]),visible=metrics.findLast(m=>m.phase==='highlight-visible'),edit=metrics.findLast(m=>m.phase==='edit-observed'&&m.at<=(visible?.at||0));
-       if(visible&&edit&&edit.at>=armedAt)result.timing={observedEditToHighlightMs:visible.at-edit.at,editObservedAt:edit.at,highlightAt:visible.at,pollIntervalMs:200,definition:'Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency'};
+       if(visible&&edit&&edit.at>=armedAt){result.timing={observedEditToHighlightMs:visible.at-edit.at,editObservedAt:edit.at,highlightAt:visible.at,pollIntervalMs:200,definition:'Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency'};if(visible.at-edit.at>1500)throw Error('Highlight exceeded 1500 ms after observed edit');}
        const reads=metrics.filter(m=>m.phase==='read').map(m=>m.ms).sort((a,b)=>a-b);result.readerMs={samples:reads.length,min:reads[0],p50:reads[Math.floor(reads.length*.5)],p95:reads[Math.floor(reads.length*.95)],max:reads.at(-1)};
       }
       if(command.expected==='editor'&&!review)throw Error('Missing confirmation editor');
@@ -83,7 +83,7 @@ const {_electron}=require('playwright'),fs=require('node:fs'),path=require('node
        await chip.locator('#add').click();let form;
        for(let n=0;n<50&&!form;n++){form=ea.windows().find(p=>p.url().endsWith('inline-editor.html'));if(!form)await new Promise(r=>setTimeout(r,50));}
        await form.locator('#event-title').waitFor();
-       result.fields={title:await form.locator('#event-title').inputValue(),date:await form.locator('#date').inputValue(),time:await form.locator('#time').inputValue(),source:await form.locator('#source').textContent()};
+       result.fields={title:await form.locator('#event-title').inputValue(),date:await form.locator('#date').inputValue(),time:await form.locator('#time').inputValue(),duration:Number(await form.locator('#duration').inputValue()),source:await form.locator('#source').textContent()};
        for(const [key,value]of Object.entries(command.reviewFields))if(result.fields[key]!==value)throw Error('Incorrect '+key+': '+result.fields[key]);
        if(command.save){await form.locator('#save').click();await form.locator('#success').waitFor({state:'visible'});result.saved=true;result.successText=await form.locator('#success').textContent();}else await form.locator('#cancel').click();
       }

@@ -1,4 +1,4 @@
-"""Packaging boundaries: keep build media; reject leaked/presentation/unsafe input."""
+"""Application source boundaries: no website, media, profiles or unsafe paths."""
 import importlib.util
 from pathlib import Path
 import unittest
@@ -11,10 +11,16 @@ spec.loader.exec_module(submission)
 
 
 class SubmissionTests(unittest.TestCase):
-    def test_website_resources_remain_and_contest_media_cannot_slip_in(self):
-        submission.check_paths(submission.WEBSITE_MEDIA | {'docs/fri_design_guidebook.pdf', 'apple/UITests/Fixtures/import-text.pdf'})
-        for name in ['FRI-0.11.0-demo.mp4', 'FRI-0.11.0-slides.pdf', 'pitch.pptx', 'delivery.zip', 'app.exe', 'app.dmg', 'output/movie.html']:
+    def test_website_and_contest_media_cannot_slip_in(self):
+        submission.check_paths({'docs/fri_design_guidebook.pdf', 'apple/UITests/Fixtures/import-text.pdf'})
+        for name in ['website/assets/ocean-loop.mp4', 'website/build.mjs', 'FRI-website.html', 'FRI-0.11.0-demo.mp4', 'FRI-0.11.0-slides.pdf', 'pitch.pptx', 'delivery.zip', 'app.exe', 'app.dmg', 'output/movie.html']:
             with self.subTest(name=name), self.assertRaises(ValueError):
+                submission.allowed_path(name)
+
+    def test_shared_application_inputs_stay_included(self):
+        for name in ['preview/build.mjs', 'preview/app.js', 'index.html', 'desktop/main.cjs', 'apple/project.yml', 'mobile/package.json', 'extension/content.js', 'brand/fri-mark.svg', 'integrations/spotify.cjs']:
+            with self.subTest(name=name):
+                self.assertFalse(submission.excluded_path(name))
                 submission.allowed_path(name)
 
     def test_portable_paths_prevent_traversal_and_case_collisions(self):

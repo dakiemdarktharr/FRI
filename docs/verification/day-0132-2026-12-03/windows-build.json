@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "50cb9c7078b22e34abcdd8863e3ac3745877774d",
+  "version": "0.13.2",
+  "file": "FRI-0.13.2-win-x64.exe",
+  "bytes": 139308376,
+  "sha256": "664201fb25d8c4e75da1cbebf40d40815a8b05059fec56c36741f791e062d6bb",
+  "asarSHA256": "6cde5dcdf2d9126370ddaec0e61ea2bb1865808b52f8f3c3dbaa5ba150b7acb2",
+  "extractedDirectlyFromInstaller": true,
+  "7zipCRC": "Everything is Ok; self-extracting prefix/tail warning expected",
+  "signed": false
+}

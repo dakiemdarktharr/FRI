@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-03T13:25:27.861Z",
+  "friPid": 52148,
+  "sourcePid": 8708,
+  "initialFriWindows": 0,
+  "externalForcedAccessibility": false,
+  "physicalNodeChanged": true,
+  "stableEditorSession": true,
+  "geometry": {
+    "x": 162.8515625,
+    "width": 216.6015625
+  },
+  "overlay": {
+    "x": 221,
+    "y": 243,
+    "width": 216,
+    "height": 39
+  },
+  "repeatedTimings": [
+    806,
+    806,
+    808
+  ],
+  "checks": [
+    "enable-once",
+    "close-all-FRI-windows",
+    "separate-source-process",
+    "editor-remount-per-input",
+    "exact-current-node-only-geometry",
+    "no-focus-steal",
+    "confirm-save-without-calendar",
+    "repeat-identical-after-save",
+    "different-message-after-cancel",
+    "repeat-identical-after-cancel",
+    "different-parent-resets-baseline",
+    "old-draft-not-a-suggestion",
+    "reopen-keeps-event"
+  ],
+  "windowsRuntimeCommit": "50cb9c7078b22e34abcdd8863e3ac3745877774d"
+}

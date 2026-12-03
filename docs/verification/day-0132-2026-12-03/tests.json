@@ -1,0 +1,11 @@
+{
+  "parserAndEditTests": 284,
+  "coreStorageUpdaterTests": 24,
+  "webChromiumWebKitTests": 4,
+  "installedMV3Tests": 1,
+  "extractedInstallerSuites": 4,
+  "sourcePackagingTests": 6,
+  "allListedTests": "PASS",
+  "liveZaloChecks": 25,
+  "scope": "See each receipt for exact boundaries; no universal-language/app accuracy claim"
+}

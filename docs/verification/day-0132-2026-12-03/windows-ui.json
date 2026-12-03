@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-03T13:23:45.993Z",
+  "scope": "Actual packaged HTML in isolated Electron windows. Visual/layout checks; no third-party source or save transaction.",
+  "rows": [
+    {
+      "theme": "light",
+      "zoom": 1,
+      "width": 624,
+      "height": 635,
+      "overflow": false,
+      "saveTop": 589.5,
+      "saveBottom": 623,
+      "animation": "none"
+    },
+    {
+      "theme": "light",
+      "zoom": 2,
+      "width": 312,
+      "height": 317,
+      "overflow": false,
+      "saveTop": 263.5,
+      "saveBottom": 305.5,
+      "animation": "none"
+    },
+    {
+      "theme": "dark",
+      "zoom": 1,
+      "width": 624,
+      "height": 635,
+      "overflow": false,
+      "saveTop": 589.5,
+      "saveBottom": 623,
+      "animation": "none"
+    },
+    {
+      "theme": "dark",
+      "zoom": 2,
+      "width": 312,
+      "height": 317,
+      "overflow": false,
+      "saveTop": 263.5,
+      "saveBottom": 305.5,
+      "animation": "none"
+    }
+  ],
+  "settingsZoom": [
+    1,
+    2
+  ],
+  "windowsRuntimeCommit": "50cb9c7078b22e34abcdd8863e3ac3745877774d"
+}

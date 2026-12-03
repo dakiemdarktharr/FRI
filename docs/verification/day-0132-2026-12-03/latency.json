@@ -1,0 +1,27 @@
+{
+  "scope": "23 real Zalo acceptance cases on extracted NSIS; 15 positive suggestions and 8 withheld cases",
+  "measuredSuggestions": 15,
+  "minMs": 430,
+  "medianMs": 500,
+  "p95Ms": 512,
+  "maxMs": 512,
+  "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to 200 ms polling before observation and OS display compositor latency",
+  "samplesMs": [
+    430,
+    433,
+    488,
+    489,
+    492,
+    495,
+    495,
+    500,
+    501,
+    506,
+    510,
+    510,
+    511,
+    511,
+    512
+  ],
+  "testModeOnlyMetrics": true
+}

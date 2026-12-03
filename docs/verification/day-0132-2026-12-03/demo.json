@@ -1,0 +1,26 @@
+{
+  "file": "FRI-Day-Zalo-0.13.2-demo.mp4",
+  "bytes": 260044,
+  "sha256": "435a9e1e64979fb6c0217bfc6f150175c80f877e5a850bfc493724d922fac46c",
+  "seconds": 30.5,
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "audioStreams": 0,
+  "source": "Actual Zalo 26.11.20 composer and NSIS 0.13.2 FRI confirmation",
+  "edits": [
+    "Crop out chat history",
+    "Cut idle gaps between real interactions",
+    "Neutral padding and scaling",
+    "Hold real saved frame for 1.5 seconds"
+  ],
+  "sequence": [
+    "Vietnamese exact clause",
+    "dismiss label",
+    "retype identical text",
+    "different English appointment",
+    "confirm and durable save"
+  ],
+  "noFabricatedUI": true,
+  "inSourceZip": false
+}

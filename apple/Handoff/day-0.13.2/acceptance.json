@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "target": "0.13.2 build 18",
+  "kind": "template-not-execution-evidence",
+  "sourceCommit": null,
+  "host": {"os": null, "xcode": null, "device": null, "sourceApp": null},
+  "cases": [
+    {"id": "mac-no-calendar-windows", "expected": "Opt in once; Close, Cmd-Q and Dock Quit keep Day; separate Stop ends it", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-vietnamese-english", "expected": "VI/EN title, time, date, exact UTF-16 clause and multi-line geometry", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-repeat-after-dismiss-cancel-save", "expected": "Clear and retype identical/different text always offers again; duplicate confirmation stores once", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-rich-editor-remount-focus", "expected": "Fresh typing survives remount/focus-return; old draft and other conversation do not become fresh", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-ime-nfd-emoji", "expected": "No premature proposal during composition; correct final text and range", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-retina-scroll-monitors", "expected": "Highlight follows valid bounds or disappears; never guessed/stale placement", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-hold-and-latency", "expected": "Stable proposal survives >30s; measure observation-to-visible and keystroke-to-visible separately", "status": "NOT RUN", "evidence": []},
+    {"id": "mac-tcc-pause-lock-login", "expected": "Grant/revoke and pause/lock are respected, no password/history capture, login setting persists", "status": "NOT RUN", "evidence": []},
+    {"id": "native-ui-accessibility", "expected": "Light/dark, large text, reduced motion, no decorative subtext/clipping, visible Save, VoiceOver labels", "status": "NOT RUN", "evidence": []},
+    {"id": "ios-share-real-device", "expected": "VI/EN review, relative-date evidence, cancel, duplicate/overlap, durable shared store on iPhone/iPad", "status": "NOT RUN", "evidence": []},
+    {"id": "inherited-features", "expected": "Planner, sources/update/cancel/Undo, backup, widgets and migration retain existing behavior", "status": "NOT RUN", "evidence": []}
+  ],
+  "artifacts": []
+}

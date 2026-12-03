@@ -1,5 +1,7 @@
 # Rebuild Fri trên macOS và iOS
 
+**Package bàn giao hiện tại:** [Day 0.13.2 cho Codex trên Mac](apple/Handoff/day-0.13.2/README.md), gồm prompt, lệnh và acceptance chưa chạy trên thiết bị thật. Source ZIP chỉ chứa ứng dụng, không cần website để rebuild. Theo phạm vi bàn giao mới, không cập nhật installer macOS/iOS ở máy Windows.
+
 Đây là điểm bắt đầu cho Codex trên Mac. **Bản hiện tại: 0.13.2 build 18 — Day nhận diện lời hẹn đang gõ, mẫu Nhãn nhỏ.** Ưu tiên [hướng dẫn Day mới](docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md) và [nghiên cứu/phạm vi đã kiểm chứng](docs/day-typing-research.md). Các đoạn 0.11/0.12 dưới đây mô tả mốc kế thừa, không thay thế source hiện tại.
 
 Lịch sử: source 0.11.0 build 13 bổ sung các thay đổi sau lần Mac rebuild 0.10.4 build 12. Đọc [hợp đồng 0.11.0](docs/apple/19-0110-REBUILD.md) để giữ các tính năng kế thừa. [Receipt build 12](docs/apple/verification/mac-0.10.4-build12.md) là bằng chứng của bản cũ. Bản 0.12.0 đã có build Mac universal và iOS Simulator từ runner Mac; trạng thái test và giới hạn UI hiện tại nằm trong biên bản Day.

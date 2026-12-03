@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-03T13:23:39.310Z",
+  "checks": [
+    "pending-encrypted-write-before-close",
+    "zero-calendar-renderers-after-close",
+    "Day-process-survives",
+    "reopen-keeps-event",
+    "hidden-login-without-renderer",
+    "background-second-instance-stays-hidden",
+    "explicit-quit-terminates"
+  ],
+  "scope": "Isolated Windows profile; monitoring paused, no foreground interaction",
+  "windowsRuntimeCommit": "50cb9c7078b22e34abcdd8863e3ac3745877774d"
+}

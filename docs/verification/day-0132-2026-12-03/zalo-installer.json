@@ -1,0 +1,1730 @@
+{
+  "at": "2026-12-03T13:26:34.466Z",
+  "pid": 22588,
+  "executablePath": "output/installer-0132-unpack/FRI.exe",
+  "scope": "Live third-party typing; zero FRI BrowserWindows before detection; isolated calendar",
+  "events": [
+    {
+      "at": "2026-12-03T13:26:35.250Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:04.680Z",
+      "windows": [
+        {
+          "id": 3,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 2,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:07.358Z",
+      "windows": [
+        {
+          "id": 4,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:08.122Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:09.200Z",
+      "windows": [
+        {
+          "id": 6,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 5,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:10.992Z",
+      "windows": [
+        {
+          "id": 7,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:11.711Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:13.544Z",
+      "windows": [
+        {
+          "id": 9,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 8,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:15.086Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:18.304Z",
+      "windows": [
+        {
+          "id": 11,
+          "visible": false,
+          "kind": "other"
+        },
+        {
+          "id": 10,
+          "visible": false,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:18.670Z",
+      "windows": [
+        {
+          "id": 11,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 10,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:20.398Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:22.191Z",
+      "windows": [
+        {
+          "id": 14,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 13,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:24.291Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:26.084Z",
+      "windows": [
+        {
+          "id": 17,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 16,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:28.154Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:32.812Z",
+      "windows": [
+        {
+          "id": 20,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 19,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:34.878Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:40.610Z",
+      "windows": [
+        {
+          "id": 23,
+          "visible": false,
+          "kind": "highlight"
+        },
+        {
+          "id": 22,
+          "visible": false,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:40.975Z",
+      "windows": [
+        {
+          "id": 23,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 22,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:42.760Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:27:57.117Z",
+      "windows": [
+        {
+          "id": 26,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 25,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:27:59.266Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:28:00.697Z",
+      "windows": [
+        {
+          "id": 29,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 28,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:02.813Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:28:06.036Z",
+      "windows": [
+        {
+          "id": 32,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 31,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:07.801Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:28:09.603Z",
+      "windows": [
+        {
+          "id": 35,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 34,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:11.714Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:28:13.512Z",
+      "windows": [
+        {
+          "id": 38,
+          "visible": false,
+          "kind": "other"
+        },
+        {
+          "id": 37,
+          "visible": false,
+          "kind": "other"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:13.871Z",
+      "windows": [
+        {
+          "id": 38,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 37,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:15.644Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:28:19.231Z",
+      "windows": [
+        {
+          "id": 41,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 40,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:21.353Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:28:23.869Z",
+      "windows": [
+        {
+          "id": 44,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 43,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:28:26.024Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:31:27.599Z",
+      "windows": [
+        {
+          "id": 48,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 47,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:32:06.676Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:32:12.389Z",
+      "windows": [
+        {
+          "id": 50,
+          "visible": false,
+          "kind": "other"
+        },
+        {
+          "id": 49,
+          "visible": false,
+          "kind": "other"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:32:12.756Z",
+      "windows": [
+        {
+          "id": 50,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 49,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:32:44.138Z",
+      "windows": []
+    },
+    {
+      "at": "2026-12-03T13:32:44.858Z",
+      "windows": [
+        {
+          "id": 52,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 51,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:33:08.874Z",
+      "windows": [
+        {
+          "id": 53,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T13:35:19.331Z",
+      "windows": []
+    }
+  ],
+  "initialWindows": 0,
+  "zeroWindowsAt": "2026-12-03T13:26:34.883Z",
+  "cases": [
+    {
+      "id": "vi-en-0",
+      "at": "2026-12-03T13:27:06.113Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 3,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 2,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 488,
+        "editObservedAt": 1796304424086,
+        "highlightAt": 1796304424574,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 153,
+        "min": 7,
+        "p50": 9,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21744",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 22,
+        "length": 22,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            158,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 158,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Họp",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "duration": 30,
+        "source": "ngày mai 10:00 hợp nhé"
+      },
+      "saved": true,
+      "successText": "Đã thêm vào Fri."
+    },
+    {
+      "id": "identical-after-save",
+      "at": "2026-12-03T13:27:10.278Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 6,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 5,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 506,
+        "editObservedAt": 1796304428475,
+        "highlightAt": 1796304428981,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 167,
+        "min": 7,
+        "p50": 9,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21750",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 22,
+        "length": 22,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            158,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 158,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Họp",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "duration": 30,
+        "source": "ngày mai 10:00 hợp nhé"
+      },
+      "saved": true,
+      "successText": "Lịch này đã có trong Fri."
+    },
+    {
+      "id": "identical-dismiss-label",
+      "at": "2026-12-03T13:27:14.620Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 9,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 8,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 500,
+        "editObservedAt": 1796304432734,
+        "highlightAt": 1796304433234,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 183,
+        "min": 7,
+        "p50": 10,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21754",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 22,
+        "length": 22,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            158,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 158,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "dismissed": true
+    },
+    {
+      "id": "identical-after-dismiss",
+      "at": "2026-12-03T13:27:19.749Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 11,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 10,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 495,
+        "editObservedAt": 1796304437816,
+        "highlightAt": 1796304438311,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 208,
+        "min": 7,
+        "p50": 10,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21758",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 22,
+        "length": 22,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            158,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 158,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Họp",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "duration": 30,
+        "source": "ngày mai 10:00 hợp nhé"
+      }
+    },
+    {
+      "id": "vi-en-2",
+      "at": "2026-12-03T13:27:23.640Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 14,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 13,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 433,
+        "editObservedAt": 1796304441528,
+        "highlightAt": 1796304441961,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 226,
+        "min": 7,
+        "p50": 12,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21762",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 21,
+        "length": 21,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            156,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 156,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "họp team",
+        "date": "2026-12-04",
+        "time": "15:00",
+        "duration": 30,
+        "source": "Chiều mai 3h họp team"
+      }
+    },
+    {
+      "id": "vi-en-3",
+      "at": "2026-12-03T13:27:27.519Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 17,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 16,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 492,
+        "editObservedAt": 1796304445514,
+        "highlightAt": 1796304446006,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 244,
+        "min": 7,
+        "p50": 13,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21766",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 21,
+        "length": 21,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            145,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 145,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "gọi cho An",
+        "date": "2026-12-03",
+        "time": "20:00",
+        "duration": 30,
+        "source": "Tối nay 8h gọi cho An"
+      }
+    },
+    {
+      "id": "vi-en-8",
+      "at": "2026-12-03T13:27:34.246Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 20,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 19,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 501,
+        "editObservedAt": 1796304452187,
+        "highlightAt": 1796304452688,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 277,
+        "min": 7,
+        "p50": 13,
+        "p95": 19,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21770",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 42,
+        "length": 42,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            297,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 297,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "khám",
+        "date": "2026-12-18",
+        "time": "09:00",
+        "duration": 30,
+        "source": "Lịch khám ngày 18 tháng 12 năm 2026 lúc 9h"
+      }
+    },
+    {
+      "id": "vi-en-10",
+      "at": "2026-12-03T13:27:42.045Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 23,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 22,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 489,
+        "editObservedAt": 1796304460124,
+        "highlightAt": 1796304460613,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 314,
+        "min": 7,
+        "p50": 13,
+        "p95": 20,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21774",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 28,
+        "length": 28,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            194,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 194,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "họp",
+        "date": "2026-12-18",
+        "time": "10:00",
+        "duration": 30,
+        "source": "Hẹn họp ngày 18/12 lúc 10:00"
+      }
+    },
+    {
+      "id": "vi-en-12",
+      "at": "2026-12-03T13:27:58.556Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 26,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 25,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 430,
+        "editObservedAt": 1796304476433,
+        "highlightAt": 1796304476863,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 394,
+        "min": 7,
+        "p50": 13,
+        "p95": 25,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21778",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 29,
+        "length": 29,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            209,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 209,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "họp nhóm",
+        "date": "2026-12-07",
+        "time": "10:00",
+        "duration": 30,
+        "source": "Thứ hai tuần sau 10h họp nhóm"
+      }
+    },
+    {
+      "id": "vi-en-16",
+      "at": "2026-12-03T13:28:02.130Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 29,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 28,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 510,
+        "editObservedAt": 1796304480000,
+        "highlightAt": 1796304480510,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 411,
+        "min": 7,
+        "p50": 13,
+        "p95": 25,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21782",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 36,
+        "length": 36,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            264,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 264,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "meeting",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "duration": 30,
+        "source": "Schedule a meeting tomorrow at 10 am"
+      }
+    },
+    {
+      "id": "vi-en-17",
+      "at": "2026-12-03T13:28:07.114Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 32,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 31,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 511,
+        "editObservedAt": 1796304485302,
+        "highlightAt": 1796304485813,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 434,
+        "min": 7,
+        "p50": 14,
+        "p95": 26,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21786",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 62,
+        "length": 62,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            910,
+            444,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 910,
+          "width": 444,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "appointment",
+        "date": "2026-12-18",
+        "time": "09:30",
+        "duration": 30,
+        "source": "Please schedule an appointment on December 18, 2026 at 9:30 am"
+      }
+    },
+    {
+      "id": "vi-en-18",
+      "at": "2026-12-03T13:28:11.047Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 35,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 34,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 511,
+        "editObservedAt": 1796304488975,
+        "highlightAt": 1796304489486,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 453,
+        "min": 7,
+        "p50": 14,
+        "p95": 26,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21790",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 35,
+        "length": 35,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            261,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 261,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Meeting",
+        "date": "2026-12-18",
+        "time": "14:00",
+        "duration": 30,
+        "source": "Meeting on 18 December 2026 at 2 pm"
+      }
+    },
+    {
+      "id": "vi-en-23",
+      "at": "2026-12-03T13:28:14.953Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 38,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 37,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 512,
+        "editObservedAt": 1796304493040,
+        "highlightAt": 1796304493552,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 471,
+        "min": 7,
+        "p50": 14,
+        "p95": 26,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21794",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 45,
+        "length": 45,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            327,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 327,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Review prototype",
+        "date": "2026-12-07",
+        "time": "09:00",
+        "duration": 30,
+        "source": "Review prototype on Monday next week at 09:00"
+      }
+    },
+    {
+      "id": "vi-en-26",
+      "at": "2026-12-03T13:28:20.668Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 41,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 40,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 495,
+        "editObservedAt": 1796304498612,
+        "highlightAt": 1796304499107,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 498,
+        "min": 7,
+        "p50": 14,
+        "p95": 30,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21798",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 34,
+        "length": 34,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            256,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 256,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Meeting",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "duration": 60,
+        "source": "Meeting tomorrow from 10am to 11am"
+      }
+    },
+    {
+      "id": "vi-en-27",
+      "at": "2026-12-03T13:28:25.303Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 44,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 43,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 510,
+        "editObservedAt": 1796304503230,
+        "highlightAt": 1796304503740,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 520,
+        "min": 7,
+        "p50": 14,
+        "p95": 34,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21802",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 40,
+        "length": 40,
+        "rangeStart": 0,
+        "rects": [
+          [
+            832,
+            940,
+            284,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 832,
+          "y": 940,
+          "width": 284,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 174,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      },
+      "fields": {
+        "title": "Meeting",
+        "date": "2026-12-04",
+        "time": "10:00",
+        "duration": 45,
+        "source": "Meeting tomorrow at 10:00 for 45 minutes"
+      }
+    },
+    {
+      "id": "withheld-0",
+      "at": "2026-12-03T13:28:29.989Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21806",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 28,
+        "length": 28
+      }
+    },
+    {
+      "id": "withheld-2",
+      "at": "2026-12-03T13:28:34.660Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21810",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 31,
+        "length": 31
+      }
+    },
+    {
+      "id": "withheld-6",
+      "at": "2026-12-03T13:28:38.632Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21814",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 31,
+        "length": 31
+      }
+    },
+    {
+      "id": "withheld-8",
+      "at": "2026-12-03T13:28:43.681Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21818",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 35,
+        "length": 35
+      }
+    },
+    {
+      "id": "withheld-10",
+      "at": "2026-12-03T13:28:48.721Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21822",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 31,
+        "length": 31
+      }
+    },
+    {
+      "id": "withheld-15",
+      "at": "2026-12-03T13:28:55.545Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21826",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 31,
+        "length": 31
+      }
+    },
+    {
+      "id": "withheld-18",
+      "at": "2026-12-03T13:29:02.376Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21830",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 34,
+        "length": 34
+      }
+    },
+    {
+      "id": "withheld-20",
+      "at": "2026-12-03T13:29:07.049Z",
+      "expected": "none",
+      "pass": true,
+      "windows": [],
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21834",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 28,
+        "length": 28
+      }
+    },
+    {
+      "id": "demo-identical-after-long-pause",
+      "at": "2026-12-03T13:32:35.694Z",
+      "expected": "suggestion",
+      "pass": true,
+      "windows": [
+        {
+          "id": 50,
+          "visible": true,
+          "kind": "highlight"
+        },
+        {
+          "id": 49,
+          "visible": true,
+          "kind": "suggestion"
+        }
+      ],
+      "timing": {
+        "observedEditToHighlightMs": 446,
+        "editObservedAt": 1796304732004,
+        "highlightAt": 1796304732450,
+        "pollIntervalMs": 200,
+        "definition": "Latest changed focused text observed by Day to native highlight shown; excludes up to one poll before observation and display compositor latency"
+      },
+      "readerMs": {
+        "samples": 1753,
+        "min": 7,
+        "p50": 14,
+        "p95": 29,
+        "max": 671
+      },
+      "source": {
+        "process": "Zalo",
+        "controlId": "9104:42.8258758.4.4.1.21852",
+        "editSessionId": "9104:4656472:editor:42.8258758.4.4.1.11441:50026:richInput",
+        "caret": 32,
+        "length": 32,
+        "rangeStart": 10,
+        "rects": [
+          [
+            904,
+            940,
+            157,
+            21
+          ]
+        ]
+      },
+      "highlight": {
+        "bounds": {
+          "x": 904,
+          "y": 940,
+          "width": 157,
+          "height": 39
+        },
+        "focusable": false
+      },
+      "ui": {
+        "width": 194,
+        "height": 52,
+        "overflow": false,
+        "animation": "day-hint-in"
+      }
+    },
+    {
+      "id": "demo-english-form",
+      "at": "2026-12-03T13:34:01.619Z",
+      "expected": "editor",
+      "pass": true,
+      "windows": [
+        {
+          "id": 53,
+          "visible": true,
+          "kind": "confirmation"
+        }
+      ],
+      "ui": {
+        "width": 392,
+        "height": 521,
+        "overflow": false,
+        "animation": "day-review-in"
+      },
+      "fields": {
+        "title": "review",
+        "date": "2026-12-04",
+        "time": "16:00",
+        "source": "Schedule a review tomorrow at 4 pm"
+      },
+      "saveVisible": true
+    }
+  ],
+  "confirmedAt": "2026-12-03T13:27:07.362Z",
+  "saved": [
+    {
+      "title": "Họp",
+      "date": "2026-12-04",
+      "time": "10:00",
+      "duration": 30,
+      "id": "76655aa4-b317-4f88-89c2-ff489ca226e8",
+      "kind": "schedule",
+      "category": "Personal",
+      "location": "",
+      "notes": "",
+      "done": false,
+      "sourceType": "inline",
+      "sourceLabel": "Day"
+    },
+    {
+      "title": "review",
+      "date": "2026-12-04",
+      "time": "16:00",
+      "duration": 30,
+      "id": "c4ec7dba-5e30-4194-a226-e31f1ddcb588",
+      "kind": "schedule",
+      "category": "Personal",
+      "location": "",
+      "notes": "",
+      "done": false,
+      "sourceType": "inline",
+      "sourceLabel": "Day"
+    }
+  ],
+  "endedAt": "2026-12-03T13:36:49.943Z",
+  "windowsRuntimeCommit": "50cb9c7078b22e34abcdd8863e3ac3745877774d"
+}

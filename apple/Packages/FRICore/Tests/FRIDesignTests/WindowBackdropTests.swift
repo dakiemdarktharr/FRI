@@ -48,12 +48,17 @@ struct WindowBackdropTests {
         }
         let view = NSHostingView(rootView: content(true))
         host.contentView = view
+        // SwiftUI defers mounting representables in a window never ordered on screen.
+        // Exercise the visible-window lifecycle rather than only an unattached layout.
+        host.orderFront(nil)
+        defer { host.close() }
         func settle() async throws {
             view.layoutSubtreeIfNeeded()
             try await Task.sleep(for: .milliseconds(100))
             view.layoutSubtreeIfNeeded()
         }
         try await settle()
+        print("Backdrop host: visible=\(host.isVisible), reduceTransparency=\(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency), increasedContrast=\(NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)")
         #expect(!host.isOpaque && host.backgroundColor == .clear)
         for _ in 0..<3 {
             view.rootView = content(false)

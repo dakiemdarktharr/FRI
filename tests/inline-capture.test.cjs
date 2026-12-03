@@ -35,3 +35,15 @@ test('small-label form: 320–1440 px, actual theme and larger text, relative da
   }
  }finally{await browser.close()}
 });
+test('landing page Day section fits mobile and desktop and opens a real draft',async()=>{
+ const browser=await chromium.launch();try{
+  for(const width of [390,1440]){
+   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await page.goto(url.replace('/app/','/'),{waitUntil:'domcontentloaded'});await page.keyboard.press('Escape');await page.locator('#intro').waitFor({state:'hidden'});
+   const section=page.locator('#day-inline');await section.scrollIntoViewIfNeeded();
+   const bounds=await section.evaluate(el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:el.scrollWidth,client:el.clientWidth}});
+   assert.ok(bounds.left>=0&&bounds.right<=bounds.viewport+1&&bounds.scroll<=bounds.client+1,JSON.stringify(bounds));
+   await section.screenshot({path:path.join(__dirname,`test-results/inline/landing-${width}.png`)});
+   await section.getByRole('link',{name:'Try a sentence'}).click();await page.locator('.inline-small-label').click();assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-09');await page.close();
+  }
+ }finally{await browser.close()}
+});

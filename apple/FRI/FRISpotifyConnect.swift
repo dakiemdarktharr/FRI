@@ -170,7 +170,7 @@ final class FRISpotifyConnect {
         }
     }
 
-    private func withAccess<T>(_ send: (String) async throws -> T) async throws -> T {
+    private func withAccess<T: Sendable>(_ send: (String) async throws -> T) async throws -> T {
         let current = generation
         let access = try await accessToken()
         try Task.checkCancellation()

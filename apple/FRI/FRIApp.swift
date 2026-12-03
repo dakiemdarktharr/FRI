@@ -2,7 +2,7 @@ import CryptoKit
 import FRICore
 import FRIDesign
 import SwiftUI
-import UserNotifications
+@preconcurrency import UserNotifications
 import WidgetKit
 
 @main
@@ -757,10 +757,9 @@ private final class FRIAppointmentsNotification: NSObject, UNUserNotificationCen
     static let shared = FRIAppointmentsNotification()
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification,
-                                            withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
+                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         // Keep the same private heads-up while the user is working inside FRI.
-        completionHandler(notification.request.identifier.hasPrefix("fri.appointment.") ? [.banner, .list, .sound] : [])
+        notification.request.identifier.hasPrefix("fri.appointment.") ? [.banner, .list, .sound] : []
     }
 
     static func reconcile(_ plans: [ReminderPlan], soundEnabled: Bool) async -> String? {

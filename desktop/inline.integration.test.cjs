@@ -2,30 +2,31 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {_electron}=require('../tests/node_modules/playwright');
 const out=path.resolve(__dirname,'test-results/inline-native');
-test('Windows: selected-window OCR, anchored label, durable save, close-to-background and pause', {skip:process.platform!=='win32',timeout:120000},async t=>{
+test('Windows: automatic foreground OCR without selection, anchored label, durable save and pause', {skip:process.platform!=='win32',timeout:120000},async t=>{
  fs.mkdirSync(out,{recursive:true});const profile=fs.mkdtempSync(path.join(out,'profile-'));fs.writeFileSync(path.join(profile,'usage-guide-read'),'isolated test');
  const env={...process.env,FRI_TEST_MODE:'1',FRI_TEST_USER_DATA:profile};delete env.ELECTRON_RUN_AS_NODE;
- const ea=await _electron.launch({executablePath:process.env.FRI_TEST_EXE||require('electron'),args:process.env.FRI_TEST_EXE?[]:[__dirname],env});t.after(()=>ea.close());
- const main=await ea.firstWindow();await main.waitForFunction(()=>!!window.FRI_PREVIEW);
+ const waitWindow=async(ea,name)=>{for(let i=0;i<160;i++){const p=ea.windows().find(p=>p.url().endsWith(name));if(p)return p;await new Promise(r=>setTimeout(r,250))}throw Error('Window did not open: '+name)};
+ const ea=await _electron.launch({executablePath:process.env.FRI_TEST_EXE||require('electron'),args:process.env.FRI_TEST_EXE?[]:[__dirname],env});t.after(async()=>{try{await ea.evaluate(({app})=>app.exit(0))}catch{}try{await ea.close()}catch{}});
+ console.log('Native test: launched');const main=await ea.firstWindow();await main.waitForFunction(()=>!!window.FRI_PREVIEW);
  await ea.evaluate(async({BrowserWindow})=>{
   const source=new BrowserWindow({width:1000,height:600,x:80,y:80,title:'Day test canvas',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
   await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<title>Day test canvas</title><body style="margin:0;background:white"><canvas id="source" width="1000" height="560"></canvas><script>const c=document.getElementById("source").getContext("2d");c.fillStyle="white";c.fillRect(0,0,1000,560);c.fillStyle="#172f35";c.font="28px Arial";c.fillText("Meet design team on 12/12/2026 at 3 pm",55,230);</script>'));
  });
- await main.getByRole('button',{name:'Sửa',exact:true}).click();await main.getByRole('menuitem',{name:'Công cụ lập kế hoạch',exact:true}).click();await main.getByRole('menuitem',{name:'Day bên ngoài Fri…',exact:true}).click();
- let settings=ea.windows().find(p=>p.url().endsWith('inline-settings.html'));if(!settings)settings=await ea.waitForEvent('window',{predicate:p=>p.url().endsWith('inline-settings.html')});
- await settings.locator('#windows option').filter({hasText:'Day test canvas'}).waitFor({state:'attached'});await settings.locator('#windows').selectOption({label:'Day test canvas'});await settings.locator('#ocr').check();await settings.locator('#enable').click();await settings.locator('#status').filter({hasText:'Đang bật'}).waitFor();
- await main.getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
+ console.log('Native test: fixture opened');await main.getByRole('button',{name:'Sửa',exact:true}).click();await main.getByRole('menuitem',{name:'Công cụ lập kế hoạch',exact:true}).click();await main.getByRole('menuitem',{name:'Day bên ngoài Fri…',exact:true}).click();
+ const settings=await waitWindow(ea,'inline-settings.html');
+ await settings.locator('#enable').click();await settings.locator('#status').filter({hasText:'Đang tự nhận diện'}).waitFor();
+ console.log('Native test: source enabled');await ea.evaluate(({BrowserWindow})=>{BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html').close()});console.log('Native test: main closed');
  assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='app://fri/index.html').isVisible()),false);
  await ea.evaluate(({BrowserWindow})=>{const source=BrowserWindow.getAllWindows().find(w=>w.title==='Day test canvas');source.show();source.focus()});
- let chip=ea.windows().find(p=>p.url().endsWith('inline-chip.html'));if(!chip)chip=await ea.waitForEvent('window',{predicate:p=>p.url().endsWith('inline-chip.html'),timeout:45000});
- await chip.locator('#label').filter({hasText:'Add to Fri'}).waitFor();
+ const chip=await waitWindow(ea,'inline-chip.html');
+ console.log('Native test: chip opened');await chip.locator('#label').filter({hasText:'Add to Fri'}).waitFor();
  assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-chip.html')).isAlwaysOnTop()),true);
  await chip.screenshot({path:path.join(out,'label.png')});await chip.locator('#add').click();
- let editor=ea.windows().find(p=>p.url().endsWith('inline-editor.html'));if(!editor)editor=await ea.waitForEvent('window',{predicate:p=>p.url().endsWith('inline-editor.html')});
- await editor.locator('#time').filter({visible:true}).waitFor();assert.equal(await editor.locator('#date').inputValue(),'2026-12-12');assert.equal(await editor.locator('#time').inputValue(),'15:00');
+ const editor=await waitWindow(ea,'inline-editor.html');
+ await editor.locator('#time').waitFor();assert.equal(await editor.locator('#date').inputValue(),'2026-12-12');assert.equal(await editor.locator('#time').inputValue(),'15:00');
  await assert.rejects(editor.evaluate(()=>window.friInline.call('enable',{id:'window:0:0'})),/Action unavailable/);
  await editor.screenshot({path:path.join(out,'editor.png')});await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});await main.waitForFunction(()=>window.FRI_PREVIEW.getState().tasks.length===1);
  const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks[0].time,'15:00');
  await settings.locator('#pause').click();await settings.locator('#status').filter({hasText:'Đã tạm dừng'}).waitFor();assert.equal(ea.windows().some(p=>p.url().endsWith('inline-chip.html')),false);
- fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({scope:'Real Electron window capture + local Tesseract, controlled canvas fixture. Not Google Docs/Sheets.',date:new Date().toISOString(),saved:saved.state.tasks.map(({title,date,time})=>({title,date,time})),checks:['foreground-window-grant','English-OCR','native-topmost-label','explicit-editor','encrypted-store','close-keeps-helper','pause','untrusted-action-denied']},null,2));
+ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({scope:'Real Electron window capture + local Tesseract, controlled canvas fixture. Not Google Docs/Sheets.',date:new Date().toISOString(),saved:saved.state.tasks.map(({title,date,time})=>({title,date,time})),checks:['one-time-opt-in','automatic-foreground-no-selection','English-OCR','native-topmost-label','explicit-editor','encrypted-store','close-keeps-helper','pause','untrusted-action-denied']},null,2));
 });

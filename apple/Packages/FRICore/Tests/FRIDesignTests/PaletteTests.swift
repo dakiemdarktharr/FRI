@@ -42,9 +42,12 @@ import Testing
 private func contrast(_ first: String, _ second: String) -> Double {
     func luminance(_ hex: String) -> Double {
         let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
-        let channels = [Double((value >> 16) & 255), Double((value >> 8) & 255), Double(value & 255)]
-            .map { $0 / 255 }
-            .map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        let red = Double((value >> 16) & 255) / 255.0
+        let green = Double((value >> 8) & 255) / 255.0
+        let blue = Double(value & 255) / 255.0
+        let channels: [Double] = [red, green, blue].map { channel in
+            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
         return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
     }
     let values = [luminance(first), luminance(second)].sorted(by: >)

@@ -21,17 +21,10 @@ final class FRISoundFeedback {
         #if os(iOS)
         let center = NotificationCenter.default
         let session = AVAudioSession.sharedInstance()
-        if #available(iOS 27.0, *) {
-            sessionObservers.append(center.addObserver(forName: AVAudioSession.didBecomeInactiveNotification,
-                                                       object: session, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.stop() }
-            })
-        } else {
-            sessionObservers.append(center.addObserver(forName: AVAudioSession.interruptionNotification,
-                                                       object: session, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.stop() }
-            })
-        }
+        sessionObservers.append(center.addObserver(forName: AVAudioSession.interruptionNotification,
+                                                   object: session, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.stop() }
+        })
         sessionObservers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification,
                                                    object: session, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.stop() }

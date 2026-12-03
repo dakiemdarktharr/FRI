@@ -2,14 +2,15 @@
 import AppKit
 import Carbon
 import FRICore
-import ScreenCaptureKit
+@preconcurrency import ScreenCaptureKit
 import SwiftUI
 import Vision
 
 @MainActor @Observable final class FRIInlineAgent {
-    private(set) var windows: [SCWindow] = []
     private(set) var selected: SCWindow?
     private(set) var enabled = false
+    private(set) var paused = false
+    private(set) var excluded = UserDefaults.standard.stringArray(forKey: "FRI.Day.excluded") ?? []
     private(set) var status = "Đang tắt"
     private var loop: Task<Void, Never>?
     private var recognizer: InlineCaptureRecognition?
@@ -36,26 +37,25 @@ import Vision
         for (name, value) in [("com.apple.screenIsLocked",true),("com.apple.screenIsUnlocked",false)] {
             lockObservers.append(DistributedNotificationCenter.default().addObserver(forName:Notification.Name(name),object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(value) } })
         }
+        if UserDefaults.standard.bool(forKey: "FRI.Day.automatic") {
+            Task { [weak self] in
+                await self?.start(askPermission:false)
+                if UserDefaults.standard.bool(forKey:"FRI.Day.paused") { self?.pause() }
+            }
+        }
     }
     private func setSuspended(_ value: Bool) { suspended=value; generation += 1; hideHint() }
     func shutdown() {
-        stop()
+        stop(persist:false)
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }; workspaceObservers.removeAll()
         lockObservers.forEach { DistributedNotificationCenter.default().removeObserver($0) }; lockObservers.removeAll()
     }
 
-    func refresh(ask: Bool = false) async {
-        guard CGPreflightScreenCaptureAccess() || (ask && CGRequestScreenCaptureAccess()) else { status = "Cho phép Ghi màn hình để chọn cửa sổ."; return }
-        do {
-            let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-            windows = content.windows.filter { w in
-                guard w.windowLayer == 0, let name = w.title, !name.isEmpty, w.owningApplication?.processID != ProcessInfo.processInfo.processIdentifier else { return false }
-                return name.range(of: #"password|mật khẩu|sign.?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|codex|chatgpt"#, options: [.regularExpression, .caseInsensitive]) == nil
-            }
-        } catch { status = "Không đọc được danh sách cửa sổ." }
-    }
-    func select(_ window: SCWindow) {
-        stop(); selected = window; enabled = true; status = "Đang bật cho " + (window.title ?? "cửa sổ đã chọn")
+    func start(askPermission: Bool = true) async {
+        guard CGPreflightScreenCaptureAccess() || (askPermission && CGRequestScreenCaptureAccess()) else { status = "Cho phép Ghi màn hình để Day tự nhận diện trong cửa sổ bạn dùng."; return }
+        loop?.cancel(); generation += 1; enabled = true; paused = false
+        UserDefaults.standard.set(true,forKey:"FRI.Day.automatic")
+        status = "Đang tự nhận diện trong cửa sổ bạn sử dụng"
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
@@ -64,12 +64,18 @@ import Vision
             }
         }
     }
-    func pause() { enabled = false; generation += 1; hideHint(); status = "Đã tạm dừng" }
-    func resume() { if let selected { select(selected) } }
-    func stop() { loop?.cancel(); loop = nil; enabled = false; selected = nil; generation += 1; hideHint(); dismissed.removeAll(); status = "Đang tắt" }
+    func pause() { paused = true; generation += 1; hideHint(); UserDefaults.standard.set(true,forKey:"FRI.Day.paused"); status = "Đã tạm dừng" }
+    func resume() { paused = false; generation += 1; UserDefaults.standard.set(false,forKey:"FRI.Day.paused"); status = "Đang tự nhận diện trong cửa sổ bạn sử dụng" }
+    func stop(persist: Bool = true) { loop?.cancel(); loop = nil; enabled = false; paused = false; selected = nil; generation += 1; hideHint(); dismissed.removeAll(); status = "Đang tắt"; if persist { UserDefaults.standard.set(false,forKey:"FRI.Day.automatic"); UserDefaults.standard.set(false,forKey:"FRI.Day.paused") } }
+    func excludeCurrentApp() {
+        guard let id = selected?.owningApplication?.bundleIdentifier, !id.isEmpty else { return }
+        if !excluded.contains(id) { excluded.append(id) }
+        UserDefaults.standard.set(excluded,forKey:"FRI.Day.excluded"); generation += 1; hideHint()
+    }
+    func clearExclusions() { excluded=[]; UserDefaults.standard.removeObject(forKey:"FRI.Day.excluded") }
     private func hideHint() { chip?.orderOut(nil); chip = nil; underline?.orderOut(nil); underline = nil; proposal = nil; lastText = "" }
     private func current(_ source: SCWindow) -> Bool {
-        guard enabled, !suspended, !IsSecureEventInputEnabled(), CGPreflightScreenCaptureAccess(),
+        guard enabled, !paused, !suspended, !IsSecureEventInputEnabled(), CGPreflightScreenCaptureAccess(),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == source.owningApplication?.processID else { return false }
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
         guard let front = info?.first(where: { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == source.owningApplication?.processID }) else { return false }
@@ -77,14 +83,21 @@ import Vision
     }
     private func sample() async {
         guard editor == nil else { return }
-        guard let selected, current(selected) else { hideHint(); return }
+        guard enabled, !paused, !suspended, !IsSecureEventInputEnabled(), CGPreflightScreenCaptureAccess(),
+              let frontApp = NSWorkspace.shared.frontmostApplication,
+              frontApp.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              !excluded.contains(frontApp.bundleIdentifier ?? "") else { hideHint(); return }
         let epoch = generation
         do {
-            // Re-fetch the same identity to keep geometry valid after moving/resizing.
+            // Automatically follow the foreground window after one-time opt-in.
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-            guard let source = content.windows.first(where: { $0.windowID == selected.windowID && $0.title == selected.title && $0.owningApplication?.processID == selected.owningApplication?.processID }), current(source), epoch == generation else { hideHint(); return }
+            guard let source = content.windows.first(where: { $0.windowLayer == 0 && $0.owningApplication?.processID == frontApp.processIdentifier && current($0) }), epoch == generation,
+                  let name=source.title, !name.isEmpty,
+                  (name+" "+(frontApp.localizedName ?? "")).range(of:#"password|mật khẩu|sign.?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|codex|chatgpt|incognito|inprivate|private browsing"#,options:[.regularExpression,.caseInsensitive]) == nil else { hideHint(); return }
+            selected=source
             let config = SCStreamConfiguration(); config.capturesAudio = false; config.showsCursor = false; config.ignoreShadowsSingleWindow = true
-            config.width = min(1600, Int(source.frame.width * 1.5)); config.height = Int(source.frame.height * CGFloat(config.width) / source.frame.width)
+            let scale=min(1.5,1600/max(source.frame.width,source.frame.height))
+            config.width = max(1,Int(source.frame.width*scale)); config.height = max(1,Int(source.frame.height*scale))
             let image = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: source), configuration: config)
             let rows = try await Task.detached(priority: .utility) {
                 let request = VNRecognizeTextRequest(); request.recognitionLevel = .accurate; request.usesLanguageCorrection = true
@@ -92,16 +105,26 @@ import Vision
                 try VNImageRequestHandler(cgImage: image).perform([request])
                 return (request.results ?? []).compactMap { observation -> InlineOCRRow? in
                     guard let text = observation.topCandidates(1).first, text.confidence >= 0.55 else { return nil }
-                    return InlineOCRRow(text: text.string, rect: observation.boundingBox)
+                    var words: [InlineOCRWord] = []
+                    text.string.enumerateSubstrings(in:text.string.startIndex..<text.string.endIndex,options:.byWords) { _,range,_,_ in
+                        if let box=try? text.boundingBox(for:range) {
+                            let offset=NSRange(range,in:text.string)
+                            words.append(InlineOCRWord(start:offset.location,end:offset.location+offset.length,rect:box.boundingBox))
+                        }
+                    }
+                    return InlineOCRRow(text: text.string, words: words)
                 }
             }.value
             guard !Task.isCancelled, epoch == generation, current(source) else { hideHint(); return }
             if recognizer == nil { recognizer = try InlineCaptureRecognition() }
             guard let row = rows.first(where: { !dismissed.contains($0.text) && recognizer?.analyze($0.text) != nil }), let item = recognizer?.analyze(row.text) else { hideHint(); return }
+            let words=row.words.filter { $0.end > item.span.start && $0.start < item.span.end }
+            guard let first=words.first else { hideHint(); return }
+            let box=words.dropFirst().reduce(first.rect) { $0.union($1.rect) }
             let top = NSScreen.screens.first?.frame.maxY ?? 0
-            let rect = NSRect(x: source.frame.minX + row.rect.minX * source.frame.width,
-                y: top - source.frame.maxY + row.rect.minY * source.frame.height,
-                width: row.rect.width * source.frame.width, height: row.rect.height * source.frame.height)
+            let rect = NSRect(x: source.frame.minX + box.minX * source.frame.width,
+                y: top - source.frame.maxY + box.minY * source.frame.height,
+                width: box.width * source.frame.width, height: box.height * source.frame.height)
             show(item, at: rect)
         } catch { hideHint(); status = "Nguồn tạm dừng. Kiểm tra cửa sổ và quyền." }
     }
@@ -138,7 +161,8 @@ import Vision
         editor=panel; NSApp.activate(ignoringOtherApps:true); panel.makeKeyAndOrderFront(nil)
     }
 }
-private struct InlineOCRRow: Sendable { let text: String; let rect: CGRect }
+private struct InlineOCRWord: Sendable { let start: Int; let end: Int; let rect: CGRect }
+private struct InlineOCRRow: Sendable { let text: String; let words: [InlineOCRWord] }
 private final class InlineEditorPanel: NSPanel {
     var onClose: (() -> Void)?
     override func close() { onClose?(); super.close() }
@@ -148,15 +172,17 @@ struct FRIInlineAgentSettings: View {
     var body: some View {
         Form {
             Text("Day · Nhãn nhỏ").font(.title2.bold())
-            Text("Chọn một cửa sổ để nhận diện Việt / English trên máy. Gợi ý chỉ xuất hiện khi cửa sổ đó ở phía trước. Ảnh không được lưu hoặc gửi đi.")
+            Text("Bật một lần để Day tự nhận diện lời hẹn Việt / English trong cửa sổ bạn dùng. Không cần bôi đen hay chọn cửa sổ. Lịch chỉ được tạo khi bạn xác nhận. Ảnh xử lý trên máy, không lưu và không gửi đi.")
             Text(agent.status).foregroundStyle(.secondary)
-            Button("Chọn cửa sổ…") { Task { await agent.refresh(ask:true) } }
-            ForEach(agent.windows,id:\.windowID) { window in Button(window.title ?? "Cửa sổ") { agent.select(window) } }
-            if agent.selected != nil {
-                Button(agent.enabled ? "Tạm dừng" : "Tiếp tục") { if agent.enabled { agent.pause() } else { agent.resume() } }
-                Button("Quên cửa sổ") { agent.stop() }
+            if agent.enabled {
+                Button(agent.paused ? "Tiếp tục" : "Tạm dừng") { if agent.paused { agent.resume() } else { agent.pause() } }
+                Button("Tắt nhận diện tự động") { agent.stop() }
+                if let name=agent.selected?.owningApplication?.applicationName { Button("Bỏ qua ứng dụng \(name)") { agent.excludeCurrentApp() } }
+            } else {
+                Button("Bật nhận diện tự động…") { Task { await agent.start() } }
             }
-            Text("Đóng lịch vẫn giữ Day ở thanh menu. Thoát Fri để tắt hoàn toàn. Sau khi mở lại Fri, chọn lại cửa sổ để bật.").font(.callout)
+            if !agent.excluded.isEmpty { Button("Đặt lại ứng dụng đã bỏ qua") { agent.clearExclusions() } }
+            Text("Đóng lịch vẫn giữ Day ở thanh menu. Tạm dừng bất cứ lúc nào; thoát Fri để tắt hoàn toàn. Day dừng khi máy khóa hoặc bật nhập mật khẩu an toàn.").font(.callout)
         }.formStyle(.grouped).frame(minWidth:380,minHeight:400)
     }
 }

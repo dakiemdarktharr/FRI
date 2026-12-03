@@ -18,8 +18,8 @@ async function createInlineOCR(cacheRoot){
   const output=[];
   for(const block of data.blocks||[])for(const paragraph of block.paragraphs||[])for(const line of paragraph.lines||[]){
    if(line.confidence<55)continue;const item=Core.analyze(line.text);if(!item)continue;
-   let offset=0;const used=[];
-   for(const word of line.words||[]){const i=line.text.indexOf(word.text,offset);if(i>=0){if(i+word.text.length>item.span.start)used.push(word);offset=i+word.text.length}}
+   let offset=0;const used=[];const lineText=line.text.normalize('NFC').trim();
+   for(const word of line.words||[]){const i=lineText.indexOf(word.text.normalize('NFC'),offset);if(i>=0){if(i+word.text.length>item.span.start&&i<item.span.end)used.push(word);offset=i+word.text.length}}
    const bounds=used.length?{x0:Math.min(...used.map(w=>w.bbox.x0)),x1:Math.max(...used.map(w=>w.bbox.x1)),y0:Math.min(...used.map(w=>w.bbox.y0)),y1:Math.max(...used.map(w=>w.bbox.y1))}:line.bbox;
    output.push({item,bounds});
   }

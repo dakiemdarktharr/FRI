@@ -3,7 +3,7 @@ import AppKit
 import CryptoKit
 import FRICore
 import OSLog
-import ScreenCaptureKit
+@preconcurrency import ScreenCaptureKit
 import ServiceManagement
 import SwiftUI
 import Vision

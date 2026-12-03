@@ -1,6 +1,6 @@
 import FRICore
 import FRIDesign
-import MapKit
+@preconcurrency import MapKit
 import SwiftUI
 
 struct FRIServicesView: View {

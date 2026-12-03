@@ -10,7 +10,7 @@
   const plain=fold(text),matches=[...plain.matchAll(new RegExp(temporal))];
   if(!matches.length)return null;
   const intent=Intent.classify(text);
-  if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:khong (?:co|can|con) (?:lich|hen)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;
+  if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:khong (?:co|can|con) (?:lich|hen|hop|gap)|(?:don't|do not|won't|will not) (?:meet|call|schedule)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;
   if(/^(?:>|[“"']|trich dan|quoted|old message|tin cu)/.test(plain))return null;
   // Only freshly typed text has a known authored timestamp. OCR/displayed text
   // can be old; its relative date must be chosen explicitly in the editor.
@@ -18,7 +18,10 @@
   const source=Intent.extract(text,{sourceTimestamp});
   if(!source)return null;
   let title=text;
-  for(const match of matches.slice().reverse())title=title.slice(0,match.index)+' '+title.slice(match.index+match[0].length);
+  for(const match of matches.slice().reverse()){
+   const before=title.slice(0,match.index).replace(/(?:\b(?:at|on|from|to)|(?:ngày|lúc|vào|từ|đến))\s*$/i,'');
+   title=before+' '+title.slice(match.index+match[0].length);
+  }
   title=title.replace(/\b(?:at|on|from|to)\s*(?=$|[,.])/gi,' ').replace(/(?:lúc|vào|sang|ngày)\s*(?=$|[,.;])/gi,' ')
    .replace(/^(?:(?:hay|hãy|mình|chúng ta|we|let['’]s|please)\s+)*(?:(?:đổi|dời|chuyển)(?:\s+sang)?|reschedule|move)\s*/i,'')
    .replace(/^(?:(?:hãy|nhớ|vui lòng|please)\s+)*(?:(?:thêm|tạo|đặt|lên)\s+)?(?:lịch|hẹn|thời gian)\s*[:：]?\s*/i,'')
@@ -28,13 +31,28 @@
   const meaningful=/\b(?:lich|hen|hop|hoc|lam|gap|nop|deadline|bai|di|an|goi|meeting|meet|call|review|finish|submit|appointment|schedule|project|work|study|class|lunch|dinner|coffee|exam|interview|dentist)\b/.test(plain);
   if(!meaningful&&!/\d{1,2}(?::[0-5]\d|h)|\b\d{1,2}\s*(?:am|pm)\b/.test(plain))return null;
   const first=matches[0],start=first.index,end=text.length;
-  const ambiguous=intent.operation==='unknown'||/\b(?:maybe|perhaps|co the|du kien|chua chot)\b/.test(plain);
+  const ambiguous=intent.operation==='unknown'||source.operation==='unknown'||/\b(?:maybe|perhaps|co the|du kien|chua chot)\b/.test(plain);
   const date=source.date||source.dueDate||'',time=source.time||source.dueTime||'';
   return {version:1,text,title:title.slice(0,160),date,time,duration:source.duration>0&&source.duration<=1440?source.duration:30,
    kind:'schedule',operation:intent.operation,requiresNewConfirmation:intent.operation==='update',ambiguous,
    sourceTimestamp,relativeDateUnresolved:!date&&matches.some(m=>!/^\d/.test(m[0])),
    dateHint:matches.filter(m=>!/^(?:\d{1,2}(?::|h|\s*(?:am|pm)))/.test(m[0])).map(m=>text.slice(m.index,m.index+m[0].length)).join(' · '),
    span:{start,end},language:/[ăâđêôơưĂÂĐÊÔƠƯ]|\b(?:lich|hen|thu|ngay|gio|lam|hop)\b/.test(plain)||/[À-ỹ]/.test(text)?'vi':'en'};
+ }
+ // Visible documents may contain many unrelated rows. Do not merge their dates
+ // and titles into one appointment, or underline the rest of the document.
+ function scan(value,options={}){
+  if(typeof value!=='string'||value.length>12000)return [];
+  const rows=value.split(/\r?\n|[;!?]\s+/).map(s=>s.trim()).filter(Boolean),result=[];
+  for(let i=0;i<rows.length;i++){
+   const item=analyze(rows[i],options);
+   if(item){result.push(item);continue}
+   if(i+1<rows.length&&!analyze(rows[i+1],options)&&!new RegExp(temporal).test(fold(rows[i]))&&/\b(?:lich|hen|hop|hoc|gap|meeting|meet|call|review|appointment|schedule|class|interview)\b/.test(fold(rows[i]))){
+    const paired=analyze(rows[i]+'\n'+rows[i+1],options);
+    if(paired){result.push(paired);i++}
+   }
+  }
+  return result.filter((p,i,a)=>a.findIndex(q=>key(q)===key(p))===i).slice(0,24);
  }
  function key(item){return fold(item.text).replace(/\s+/g,' ').trim()}
  function placement(anchor,size,area){
@@ -65,6 +83,6 @@
   if(Array.isArray(state.finished))state.finished=state.finished.filter(day=>day!==clean.date);
   return {state,id,duplicate:false};
  }
- const api={analyze,key,placement,validateDraft,addToState};
+ const api={analyze,scan,key,placement,validateDraft,addToState};
  if(typeof module==='object')module.exports=api;else root.FriInlineCapture=api;
 })(typeof window==='undefined'?globalThis:window);

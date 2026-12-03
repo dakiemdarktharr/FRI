@@ -30,7 +30,7 @@
     {
       "path": "apple/FRI/FRIApp.swift",
       "mode": "utf8-lf",
-      "sha256": "da794a9a5b32b22b1ec66f75418008e141be597c399ae4fffeaa2bc752cef541"
+      "sha256": "56fb2b9a874220b73f3547f3e6a70a621472a75206d2dc7016d9583d227cb2da"
     },
     {
       "path": "apple/FRI/FRIImportView.swift",
@@ -40,7 +40,7 @@
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
       "mode": "utf8-lf",
-      "sha256": "288128276c301d48306e491d4cc93e9ccfbdc3be4d58d049766f4b541e90ba47"
+      "sha256": "0e929567d435ff5c700e2c66379ed449d20391961f5546e5e6fa016e078c6fe8"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
@@ -285,7 +285,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/InlineCapture.swift",
       "mode": "utf8-lf",
-      "sha256": "37bbee58737f84b0aaf4b008f3ef8ad926fc3327b20384f4adfb93fc9ea2babf"
+      "sha256": "c0d4c29a21105f99803fb93d351bbf78814190fc1bd9153458137b520a702634"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/backup.cjs",
@@ -306,7 +306,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "02500cee79477052a8838b8cb0b684f4c077d395cf68c5350562407f45fad31e"
+      "sha256": "15dd8d7925d4fa96eb01cafaa85380bc458fcebe53fcec40c0a7d8367d862fe3"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js",
@@ -349,7 +349,7 @@
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/InlineCaptureTests.swift",
       "mode": "utf8-lf",
-      "sha256": "decfb13bcc7e06c4ca50d239223f299468fcb1b18b8c331c8bb6a740ab701dd1"
+      "sha256": "dace567786d8d347642bcc35245f082c055269e12fb692fa95b57b1000bbd801"
     },
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/NativeSourceTests.swift",
@@ -514,7 +514,7 @@
     {
       "path": "desktop/inline-assistant.cjs",
       "mode": "utf8-lf",
-      "sha256": "d0402d96c9ec136af5f4f5bf85ff596e7c8e70abae001cb27de7bdfd61c99c10"
+      "sha256": "1ed8350ec3e8ce3259f54950827066198d6fc7d1b8da2a61ef5188e44d8dd7a2"
     },
     {
       "path": "desktop/inline.css",
@@ -939,7 +939,7 @@
     {
       "path": "preview/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "02500cee79477052a8838b8cb0b684f4c077d395cf68c5350562407f45fad31e"
+      "sha256": "15dd8d7925d4fa96eb01cafaa85380bc458fcebe53fcec40c0a7d8367d862fe3"
     },
     {
       "path": "preview/inline-web.css",

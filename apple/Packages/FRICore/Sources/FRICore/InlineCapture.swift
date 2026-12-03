@@ -2,6 +2,7 @@ import Foundation
 import JavaScriptCore
 
 public struct InlineCaptureProposal: Codable, Sendable {
+    public struct Span: Codable, Sendable { public let start: Int; public let end: Int }
     public let text: String
     public let title: String
     public let date: String
@@ -10,6 +11,7 @@ public struct InlineCaptureProposal: Codable, Sendable {
     public let requiresNewConfirmation: Bool
     public let relativeDateUnresolved: Bool
     public let language: String
+    public let span: Span
     public var appointment: Appointment {
         var item = Appointment()
         item.title = title; item.date = date; item.time = time

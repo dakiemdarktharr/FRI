@@ -35,3 +35,12 @@ test('anchored label flips and clamps at all screen edges, including negative mo
   const p=Core.placement(a,{width:220,height:42},area);assert.ok(p.x>=area.x&&p.x+p.width<=area.x+area.width);assert.ok(p.y>=area.y&&p.y+p.height<=area.y+area.height);
  }
 });
+test('automatic visible-text scanning keeps unrelated appointments and highlight ranges separate',()=>{
+ const text='Nội dung tài liệu\nHẹn họp thiết kế ngày 09/12/2026 lúc 15h30\nMeet design team on 10/12/2026 at 3 pm\nKhông cần họp ngày mai 10h\nDo not meet tomorrow at 10am';
+ const rows=Core.scan(text);
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows.map(p=>[p.title,p.date,p.time]),[['họp thiết kế','2026-12-09','15:30'],['Meet design team','2026-12-10','15:00']]);
+ assert.equal(rows[0].text.slice(rows[0].span.start,rows[0].span.end),'09/12/2026 lúc 15h30');
+ assert.equal(rows[1].text.slice(rows[1].span.start,rows[1].span.end),'10/12/2026 at 3 pm');
+ assert.deepEqual(Core.scan('Từ khóa: lịch, hẹn, thời gian'),[]);
+});

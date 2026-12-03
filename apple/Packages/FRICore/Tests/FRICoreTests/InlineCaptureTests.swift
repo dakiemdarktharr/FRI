@@ -2,7 +2,7 @@ import XCTest
 @testable import FRICore
 
 @MainActor final class InlineCaptureTests: XCTestCase {
-    func testSharedRecognizerDoesNotAnchorHistoricalRelativeDateToToday() throws {
+    func testSharedRecognizerDoesNotAnchorHistoricalRelativeDateToToday() async throws {
         let reader = try InlineCaptureRecognition()
         let item = try XCTUnwrap(reader.analyze("hay đổi sang thứ 2 làm tiếp bài này"))
         XCTAssertEqual(item.date, "")
@@ -11,7 +11,7 @@ import XCTest
         XCTAssertTrue(item.relativeDateUnresolved)
         XCTAssertNil(reader.analyze("Không có lịch hẹn ngày mai."))
     }
-    func testDuplicateAndOverlapUseCurrentState() throws {
+    func testDuplicateAndOverlapUseCurrentState() async throws {
         let reader = try InlineCaptureRecognition()
         let proposal = try XCTUnwrap(reader.analyze("Hẹn họp nhóm ngày 07/12/2026 lúc 14h30"))
         XCTAssertEqual(proposal.title,"họp nhóm")

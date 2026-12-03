@@ -1,12 +1,12 @@
 # Android 0.5.0 palette / Spotify verification
 
-2026-11-29. TypeScript and lint passed. ARM64 release build and Kotlin unit checks are recorded in [the release receipt](../../docs/palette-spotify-release.md). This update adds canonical palette tokens to React Native and Compose/Glance, per-user Spotify Client ID, PKCE and Keystore credentials, album art and playback-device controls. No Android device was connected for this pass; new native UI, launcher behavior and real Spotify sign-in remain device-verification gates. Historical emulator results below do not verify 0.5.0. APKs retain the local alpha signing key, not a Play Store signing claim.
+2026-11-29. TypeScript and lint passed. ARM64 release build and Kotlin unit checks are recorded in [the release receipt](https://github.com/dakiemdarktharr/FRI/blob/archive/pre-main-cleanup-20261203/docs/palette-spotify-release.md). This update adds canonical palette tokens to React Native and Compose/Glance, per-user Spotify Client ID, PKCE and Keystore credentials, album art and playback-device controls. No Android device was connected for this pass; new native UI, launcher behavior and real Spotify sign-in remain device-verification gates. Historical emulator results below do not verify 0.5.0. APKs retain the local alpha signing key, not a Play Store signing claim.
 
 ## Previous releases
 
 # Android verification · 0.4.0 local alpha
 
-2026-11-27. See [first-plan release receipt](../../docs/first-plan-release.md). Existing app data and widget ID 4 survived installation over 0.3.0. New sample and actual Android text Share were reviewed, supplied a duration and saved through the production editor. Release APK on the API 35 Pixel Launcher was used for widget pin, drag, resize and completion checks; ARM64 is build-only. Final launcher evidence distinguishes All-calendars completion from a Work-only empty day; removing new instance 6 retained existing instance 4.
+2026-11-27. See [first-plan release receipt](https://github.com/dakiemdarktharr/FRI/blob/archive/pre-main-cleanup-20261203/docs/first-plan-release.md). Existing app data and widget ID 4 survived installation over 0.3.0. New sample and actual Android text Share were reviewed, supplied a duration and saved through the production editor. Release APK on the API 35 Pixel Launcher was used for widget pin, drag, resize and completion checks; ARM64 is build-only. Final launcher evidence distinguishes All-calendars completion from a Work-only empty day; removing new instance 6 retained existing instance 4.
 
 ## Historical 0.3.0 receipt
 
@@ -14,13 +14,13 @@
 
 2026-11-25. Explicit text/image Share, offline Vietnamese OCR and reviewed calendar saves. Inter typography and simplified controls follow Fri's Cloud / Ink / Teal design. Four instrumentation tests, nine Kotlin unit tests, four parser/handoff tests and lint/typecheck passed. A real Google Photos share sheet supplied image access; repeated shares were verified after fixing duplicate token reads during route mounting. Text review/save and duplicate rejection ran on API 35 x86_64. ARM64 was built, not executed.
 
-See [build 4 receipt](../../docs/build4-windows-android-verification.md) for scope, commands and artifacts. Existing alpha data was preserved through install-over-old. APKs retain the local debug signing key; this is not a store release.
+See [build 4 receipt](https://github.com/dakiemdarktharr/FRI/blob/archive/pre-main-cleanup-20261203/docs/build4-windows-android-verification.md) for scope, commands and artifacts. Existing alpha data was preserved through install-over-old. APKs retain the local debug signing key; this is not a store release.
 
 ## Historical 0.2.0 receipt
 
 # Android verification · 0.2.0 local alpha
 
-2026-11-24. Cloud/Ink/Teal light/dark feed, updated native widget/editor surfaces and accessible status-bar/accent contrast. Built optimized ARM64 and x86_64 APKs with the existing local debug signing key. Installed over 0.1.0 without clearing Room data; existing appointments/preferences survived. Lint/typecheck and two Room instrumentation tests passed. API 35 Pixel Launcher ran hidden on Windows: pin from native editor, move, resize 3×2 → 5×4, Done and Remove were verified through native input and UI Automator. Progress appeared at larger size; text remained 16 sp. Screenshots/receipts are in ignored test-results/cloud. APK sizes/checksums are in [desktop release receipt](../../docs/release-verification-0.7.0.md).
+2026-11-24. Cloud/Ink/Teal light/dark feed, updated native widget/editor surfaces and accessible status-bar/accent contrast. Built optimized ARM64 and x86_64 APKs with the existing local debug signing key. Installed over 0.1.0 without clearing Room data; existing appointments/preferences survived. Lint/typecheck and two Room instrumentation tests passed. API 35 Pixel Launcher ran hidden on Windows: pin from native editor, move, resize 3×2 → 5×4, Done and Remove were verified through native input and UI Automator. Progress appeared at larger size; text remained 16 sp. Screenshots/receipts are in ignored test-results/cloud. APK sizes/checksums are in [desktop release receipt](https://github.com/dakiemdarktharr/FRI/blob/archive/pre-main-cleanup-20261203/docs/release-verification-0.7.0.md).
 
 This does not establish ARM64 device, alternate-launcher or Android source-intake/provider parity. Earlier lifecycle evidence below remains scoped to 0.1.0.
 

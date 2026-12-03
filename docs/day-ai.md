@@ -1,6 +1,6 @@
 # Day — proactive calendar assistant
 
-Integrated into `main` for desktop 0.6.0; the original `experiment/day-openai-luna` branch is retained. This desktop release is not a hosted AI contest submission. See [release verification](release-verification-0.6.0.md) for current checks and distribution limits.
+Integrated into `main` for desktop 0.6.0; the original `experiment/day-openai-luna` branch is retained. This desktop release is not a hosted AI contest submission. See [release verification](https://github.com/dakiemdarktharr/FRI/blob/archive/pre-main-cleanup-20261203/docs/release-verification-0.6.0.md) for current checks and distribution limits.
 
 ## Selected behavior
 

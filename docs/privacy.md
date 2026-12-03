@@ -47,4 +47,4 @@ Web không hứa nhắc khi tab đóng. Xuất ICS có VALARM rồi nhập vào 
 
 Windows chỉ thử nhắc khi FRI đang chạy và quyền cho phép. Ledger mã hóa tránh lặp sau relaunch/restore; ưu tiên không lặp có thể làm mất một lần nhắc nếu crash ngay sau khi ghi nhận trước lúc hệ điều hành nhận. Không có SLA cho sleep, khóa máy hoặc app đã đóng.
 
-Chẩn đoán tối thiểu lưu tối đa 30 mã lỗi/thời điểm trong sessionStorage, không có telemetry tự động. Xuất sao lưu trước khi xóa lịch hoặc dữ liệu trang. Không xóa kho bị hỏng để “sửa lỗi”; xem [runbook phục hồi](momo-candidate-2026-12-02.md). Gate Apple và giới hạn native được ghi riêng; kiểm thử trên Windows không chứng nhận macOS/iOS.
+Chẩn đoán tối thiểu lưu tối đa 30 mã lỗi/thời điểm trong sessionStorage, không có telemetry tự động. Xuất sao lưu trước khi xóa lịch hoặc dữ liệu trang. Không xóa kho bị hỏng để “sửa lỗi”; xem [runbook phục hồi](https://github.com/dakiemdarktharr/FRI/blob/archive/pre-main-cleanup-20261203/docs/momo-candidate-2026-12-02.md). Gate Apple và giới hạn native được ghi riêng; kiểm thử trên Windows không chứng nhận macOS/iOS.

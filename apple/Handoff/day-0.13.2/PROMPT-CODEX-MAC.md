@@ -1,6 +1,6 @@
 # Prompt cho Codex trên máy Mac
 
-Tiếp tục FRI Day 0.13.2 build 18 từ đúng commit của bản bàn giao trên branch `codex/day-typing-20261203` hoặc `CONTEST-SOURCE.json`. Đọc AGENTS.md nếu có, CODEX-APPLE-REBUILD.md, apple/Handoff/day-0.13.2/README.md, docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md, docs/day-0131-design.md và docs/day-0132-verification.md. Bảo vệ thay đổi local, dữ liệu, bundle ID, App Group, Keychain, widget, Share và các tính năng đã có từ lần Mac rebuild cuối.
+Tiếp tục FRI Day 0.13.2 build 18 từ đúng commit của bản bàn giao trên branch `main` hoặc `CONTEST-SOURCE.json`. Đọc AGENTS.md nếu có, CODEX-APPLE-REBUILD.md, apple/Handoff/day-0.13.2/README.md, docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md, docs/day-0131-design.md và docs/day-0132-verification.md. Bảo vệ thay đổi local, dữ liệu, bundle ID, App Group, Keychain, widget, Share và các tính năng đã có từ lần Mac rebuild cuối.
 
 Mục tiêu: khởi tạo Day một lần; Close/Cmd-Q/Dock Quit của lịch vẫn giữ helper/tray, có Dừng Day riêng và tùy chọn login. Khi người dùng gõ mới lời hẹn Việt/Anh trong ô được hỗ trợ, highlight đúng câu và hiện nhãn nhỏ; không cần bôi đen/copy. Sau bỏ qua, hủy hoặc lưu, xóa rồi gõ lại cùng câu hay câu khác đều phải được gợi ý. Xác nhận lại cùng lịch không được tạo trùng. Thiếu chứng cứ ngày/giờ không tự đoán để lưu.
 

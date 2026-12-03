@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-03",
+  "archiveTag": "archive/pre-main-cleanup-20261203",
+  "archiveCommit": "3966b32b14b43b8239cbd55475c4716a79f38f83",
+  "mainBefore": "d229869ae6752a86146b89b6d608b3cfc15f157c",
+  "allFormerBranchTipsAlreadyInArchiveHistory": true,
+  "formerBranches": [
+    {
+      "branch": "origin/codex/advertising-clarity",
+      "sha": "1a2a7eab37eed718bec25e5315c7a782f2070612"
+    },
+    {
+      "branch": "origin/codex/cloud-feed-intake",
+      "sha": "c7349b7ac37595c83273a0f78d0c299f962ca9a1"
+    },
+    {
+      "branch": "origin/codex/day-typing-20261203",
+      "sha": "3966b32b14b43b8239cbd55475c4716a79f38f83"
+    },
+    {
+      "branch": "origin/codex/first-plan-release",
+      "sha": "e18634a180656eddac391982ba496828b081e0c3"
+    },
+    {
+      "branch": "origin/codex/fri-brand-widgets-android",
+      "sha": "f90cf250d6ac198b3dbeb6e863f42ffe1d8f49a2"
+    },
+    {
+      "branch": "origin/codex/inline-capture-20261203",
+      "sha": "9c54f865eac3a17a269db75aafdfd963ce306d97"
+    },
+    {
+      "branch": "origin/codex/sidebar-0103",
+      "sha": "c8e3886b1f4bdff29319254e69eeac9a7b0b51bd"
+    },
+    {
+      "branch": "origin/codex/smart-import-planner",
+      "sha": "2db7febc9fb30ab84374889d5f8920fb0f31df1c"
+    },
+    {
+      "branch": "origin/codex/sound-feedback",
+      "sha": "ffff3d2fc3a0d0e3c35f9b9d4ee6e81afb4e0c1a"
+    },
+    {
+      "branch": "origin/codex/source-automation-sidebar",
+      "sha": "0f52956ae22b9c5c9f7c1a8b1f07a44e8987a5c5"
+    },
+    {
+      "branch": "origin/codex/web-desktop-release",
+      "sha": "bb9b5ae61fe155188dff41a5ddd482f861247be4"
+    },
+    {
+      "branch": "origin/codex/windows-android-build4",
+      "sha": "6c59b0c26af229b41e38208e7b696b417a9015b3"
+    },
+    {
+      "branch": "origin/codex/windows-widgets-apple-handoff",
+      "sha": "03dc63edaf9a38c604b57177e0b433b5e6146382"
+    },
+    {
+      "branch": "origin/macos",
+      "sha": "db6eb59f823becd73f80cec7b908cae7902433b0"
+    }
+  ],
+  "legacyFilesRemovedFromHead": [
+    "docs/advertising-readiness.md",
+    "docs/appearance-081.md",
+    "docs/apple-handoff.md",
+    "docs/build4-windows-android-verification.md",
+    "docs/cloud-feed-redesign.md",
+    "docs/first-plan-release.md",
+    "docs/huong-dan-su-dung-0.7.0-build-7.md",
+    "docs/liquid-glass-research.md",
+    "docs/macos-download-repair.md",
+    "docs/momo-candidate-2026-12-02.md",
+    "docs/momo-complete-handoff-2026-12-02.md",
+    "docs/momo-handoff-2026-12-02.md",
+    "docs/palette-spotify-release.md",
+    "docs/release-notes-0.3.0.md",
+    "docs/release-notes-0.4.0.md",
+    "docs/release-notes-0.5.0.md",
+    "docs/release-notes-0.6.1.md",
+    "docs/release-notes-0.7.0.md",
+    "docs/release-notes-0.8.2.md",
+    "docs/release-plan.md",
+    "docs/release-verification-0.4.0.md",
+    "docs/release-verification-0.5.0.md",
+    "docs/release-verification-0.6.0.md",
+    "docs/release-verification-0.6.1.md",
+    "docs/release-verification-0.7.0.md",
+    "docs/release-verification.md",
+    "docs/thu-ky-lich-0.7.0-build-4.md",
+    "docs/thu-ky-lich-0.7.0-build-6.md",
+    "docs/web-verification-2026-11-23.md",
+    "docs/windows-candidate-2026-12-02.md",
+    "scripts/package-handoff.py",
+    "scripts/repackage-handoff.py",
+    "scripts/repackage_handoff_test.py",
+    "scripts/verify-handoff-source.py",
+    ".github/workflows/native-mac-installer.yml"
+  ],
+  "generatedFilesUntrackedButPreservedLocally": [
+    "FRI-liquid-glass.html",
+    "FRI-website.html",
+    "artifacts/macos/FRI-0.7.0-build6-mac-arm64.zip",
+    "artifacts/macos/FRI-0.7.0-build7-mac-arm64.dmg",
+    "artifacts/macos/FRI-0.7.0-build7-mac-arm64.zip",
+    "artifacts/macos/FRI-0.8.2-build8-mac-arm64.dmg",
+    "artifacts/macos/FRI-0.8.2-build8-mac-arm64.zip",
+    "artifacts/macos/development/FRI-0.9.1-build9-mac-universal-development.dmg",
+    "artifacts/macos/latest/FRI-mac-arm64.dmg"
+  ],
+  "markdownLinksRedirectedToArchive": [
+    "docs/apple/00-START-HERE.md",
+    "docs/day-ai.md",
+    "docs/desktop.md",
+    "docs/privacy.md",
+    "mobile/docs/verification.md"
+  ],
+  "policy": "Fast-forward main; preserve commit history, existing tags/releases and frozen local copies; delete only remote branch refs whose recorded tip is an ancestor of the new main.",
+  "validation": {
+    "sourcePackageBoundaryTests": 6,
+    "mobileTypecheck": "PASS; documentation links only",
+    "mobileLint": "PASS; documentation links only",
+    "nativeRuntimeChanged": false,
+    "buildRepair": "Generate renderer from sources in Vercel; include platform metadata and product-stories HTML in Docker context"
+  }
+}

@@ -5,7 +5,8 @@ RUN npm ci --prefix preview
 COPY website/package*.json website/
 RUN npm ci --prefix website
 COPY preview/ preview/
-COPY desktop/day-core.cjs desktop/calendar-state.cjs desktop/schedule-layout.cjs desktop/
+COPY desktop/day-core.cjs desktop/calendar-state.cjs desktop/schedule-layout.cjs desktop/package.json desktop/
+COPY mobile/package.json mobile/package.json
 COPY website/ website/
 COPY index.html index.html
 COPY brand/ brand/

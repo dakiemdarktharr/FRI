@@ -18,7 +18,7 @@ from urllib.parse import unquote
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location('handoff', ROOT / 'scripts/package-handoff.py')
+spec = importlib.util.spec_from_file_location('handoff', ROOT / 'scripts/source-package-common.py')
 pkg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pkg)
 MAX_BYTES = 100_000_000
@@ -32,6 +32,7 @@ EXCLUDED_FILES = {
 }
 REQUIRED = {
     'README.md', 'CONTEST-SOURCE.json', 'preview/build.mjs',
+    'scripts/source-package-common.py',
     'index.html', 'preview/package-lock.json',
     'desktop/main.cjs', 'desktop/package-lock.json', 'tests/package-lock.json',
     'desktop/prepare.cjs', 'desktop/scripts/dist.cjs', 'desktop/scripts/prepare-build-dependencies.cjs',

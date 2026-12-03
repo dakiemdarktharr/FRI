@@ -1,12 +1,5 @@
-name: Day inline Apple candidate
+name: Native Apple rebuild
 on:
-  push:
-    branches: [codex/inline-capture-20261203, codex/day-typing-20261203]
-    paths:
-      - 'apple/**'
-      - '!apple/Handoff/**'
-      - 'preview/**'
-      - '.github/workflows/day-inline-apple.yml'
   workflow_dispatch:
 permissions:
   contents: read

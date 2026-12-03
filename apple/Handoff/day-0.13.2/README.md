@@ -1,6 +1,6 @@
 # Package rebuild Day 0.13.2 / build 18
 
-Giao cho Codex trên máy Mac. Package này nằm trong repo và trong source ZIP ứng dụng; không chứa installer Mac/iOS. Source dùng chung và native nằm ở root repo, không chỉ trong thư mục package này. Dùng branch `codex/day-typing-20261203`; pin SHA bàn giao trong `CONTEST-SOURCE.json` hoặc release `v0.13.2-day-preview`, không tự đổi sang `main`.
+Giao cho Codex trên máy Mac. Package này nằm trong repo và trong source ZIP ứng dụng; không chứa installer Mac/iOS. Source dùng chung và native nằm ở root repo, không chỉ trong thư mục package này. Dùng branch `main`; pin SHA bàn giao trong `CONTEST-SOURCE.json` hoặc release `v0.13.2-day-preview`, không tự đổi sang `main`.
 
 1. Đọc [prompt](PROMPT-CODEX-MAC.md), [điểm bắt đầu](../../../CODEX-APPLE-REBUILD.md), [thay đổi build 18](../../../docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md), [thiết kế](../../../docs/day-0131-design.md), [kết quả Windows](../../../docs/day-0132-verification.md).
 2. Kiểm tra `git status`, lưu SHA và giữ dữ liệu/thay đổi đang có. Với ZIP không có Git, dùng provenance và SHA-256 cạnh ZIP. Bản app source không có `website/`; không cần tải website để build native.

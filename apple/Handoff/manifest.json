@@ -15,7 +15,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "1bc963732bc5273220502fab958fe04979ea34d98e50a45e087687b6f9a3e137"
+      "sha256": "ef859840a6952a680ba279bdd81e8607f86fe703eb1fb8c178d1b62efa395eec"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -255,12 +255,12 @@
     {
       "path": "apple/Handoff/day-0.13.2/PROMPT-CODEX-MAC.md",
       "mode": "utf8-lf",
-      "sha256": "01ba7224990182f05c0cc42f77b775dff7affea3c124cb27c404659c6f5de86d"
+      "sha256": "5bba1cd852ee24b840e89a43fa8385442a2b803097f0fedee3c460b7e8a2e2cc"
     },
     {
       "path": "apple/Handoff/day-0.13.2/README.md",
       "mode": "utf8-lf",
-      "sha256": "942fcfd20673c9306c54ba6499019b68ac1f68779b66aa88243bf540874c1d94"
+      "sha256": "09cc18d8c489772e3a8ffb22c3afb68d3094eba5bd816ebd52c8c1288ca0641a"
     },
     {
       "path": "apple/Handoff/day-0.13.2/acceptance.json",

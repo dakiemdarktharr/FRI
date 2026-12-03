@@ -4,6 +4,8 @@
 
 # FRI — trợ lý AI quản lý thời gian
 
+[Mục lục tài liệu hiện hành](docs/README.md) · Nhánh chính: **main**
+
 **MoMo Tech Contest 2026 · Mã nguồn ứng dụng 0.13.2 · Bàn giao 03/12/2026.**
 
 FRI giúp sinh viên đưa lịch học, bài nhóm, deadline và lời hẹn rời rạc vào một kế hoạch có thể kiểm tra, sửa và hoàn tác. Điểm mới của **Day**: khi người dùng gõ một lời hẹn Việt/Anh trong ô được hỗ trợ, FRI highlight đúng đoạn, hiện nhãn nhỏ và cho xác nhận thêm lịch. Đóng hết cửa sổ lịch vẫn giữ Day chạy nền.

@@ -18,3 +18,8 @@ source-sessions.json
 # Local Day provider credentials; the example contains no key.
 .env.day
 day.env
+
+# Generated bundles and legacy installers live in builds/releases, not source.
+/FRI-liquid-glass.html
+/FRI-website.html
+/artifacts/

@@ -8,7 +8,7 @@ Lịch sử: source 0.11.0 build 13 bổ sung các thay đổi sau lần Mac reb
 
 **Cập nhật thiết kế 29/11/2026:** đọc [Apple-guided redesign](docs/apple-design-redesign.md) và [ảnh đối chiếu mới](docs/apple/reference-design/README.md) trước khi chỉnh giao diện. Đây là mốc lịch sử cho thiết kế ban đầu; tiếp tục giữ mọi tính năng native đang có và dùng các hợp đồng mới bên dưới.
 
-**Source hiện tại là 0.13.2 trên branch `codex/day-typing-20261203`, đã push lên GitHub. Android dừng ở 0.5.0.** Dùng commit trong `CONTEST-SOURCE.json` của source ZIP hoặc commit bàn giao, không tự thay bằng `origin/main`. Các hợp đồng 0.10.0–0.10.4 và bộ 104 ảnh palette đã duyệt vẫn được giữ. Mac ad-hoc và iOS Simulator chỉ là bản thử, chưa phải bản ký để phân phối thiết bị.
+**Source hiện tại là 0.13.2 trên branch `main`, đã push lên GitHub. Android dừng ở 0.5.0.** Dùng commit trong `CONTEST-SOURCE.json` của source ZIP hoặc commit bàn giao, không tự thay bằng `origin/main`. Các hợp đồng 0.10.0–0.10.4 và bộ 104 ảnh palette đã duyệt vẫn được giữ. Mac ad-hoc và iOS Simulator chỉ là bản thử, chưa phải bản ký để phân phối thiết bị.
 
 **Âm thanh 0.10.1:** đọc [Sound feedback](docs/apple/15-SOUND-FEEDBACK-REBUILD.md). Giữ lựa chọn tắt âm thanh giữa mọi cửa sổ; kiểm chứng Silent/lock/Spotify trên iPhone và Mac thật trước khi phát hành.
 
@@ -20,7 +20,7 @@ Lịch sử: source 0.11.0 build 13 bổ sung các thay đổi sau lần Mac reb
 
 ## Prompt để giao cho Codex trên Mac
 
-> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md, docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md và docs/day-typing-research.md. Checkout đúng commit của branch codex/day-typing-20261203, giữ thay đổi local và dữ liệu. Rebuild native 0.13.2 build 18 bằng project.yml/XcodeGen. Xác minh AX chỉ đọc ô đang sửa sau opt-in, UTF-16 range gốc, nhãn không cướp focus, IME/pause/lock, Close/Cmd-Q/Dock Quit giữ Day, dừng riêng và login/logout, rồi lưu transaction. Kiểm tra ứng dụng thật từng adapter, không suy từ fixture. Test Share trên iPhone/iPad, group/keychain, duplicate/overlap, chữ lớn/VoiceOver. Giữ tính năng kế thừa và các thiết kế đã duyệt. Ghi PASS/FAIL/NOT RUN theo thiết bị/SHA kèm ảnh/video/log. Không sửa video/slide cũ, bundle ID/App Group/Keychain hoặc xóa dữ liệu. Build CI không thay thế TCC/overlay/Share thật.
+> Đọc AGENTS.md, CODEX-APPLE-REBUILD.md, docs/apple/23-DAY-REPEAT-SPEED-REBUILD.md và docs/day-typing-research.md. Checkout đúng commit của branch main, giữ thay đổi local và dữ liệu. Rebuild native 0.13.2 build 18 bằng project.yml/XcodeGen. Xác minh AX chỉ đọc ô đang sửa sau opt-in, UTF-16 range gốc, nhãn không cướp focus, IME/pause/lock, Close/Cmd-Q/Dock Quit giữ Day, dừng riêng và login/logout, rồi lưu transaction. Kiểm tra ứng dụng thật từng adapter, không suy từ fixture. Test Share trên iPhone/iPad, group/keychain, duplicate/overlap, chữ lớn/VoiceOver. Giữ tính năng kế thừa và các thiết kế đã duyệt. Ghi PASS/FAIL/NOT RUN theo thiết bị/SHA kèm ảnh/video/log. Không sửa video/slide cũ, bundle ID/App Group/Keychain hoặc xóa dữ liệu. Build CI không thay thế TCC/overlay/Share thật.
 
 ## Đọc theo thứ tự
 

@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "node build.mjs",
+  "buildCommand": "npm ci --prefix ../preview --no-audit --no-fund && node ../preview/build.mjs && node build.mjs",
   "outputDirectory": "public",
   "cleanUrls": true,
   "headers": [

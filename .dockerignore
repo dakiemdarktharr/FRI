@@ -5,6 +5,7 @@ desktop/*
 !desktop/day-core.cjs
 !desktop/calendar-state.cjs
 !desktop/schedule-layout.cjs
+!desktop/package.json
 tests
 preview/.build
 *.html
@@ -14,10 +15,12 @@ docs
 website/node_modules
 website/public
 !website/page.html
+!website/product-stories.html
 output/
 test-results
 
 artifacts/
-mobile/
+mobile/*
+!mobile/package.json
 .env*
 !preview/shell.html

@@ -56,15 +56,15 @@ jobs:
       - run: npm ci --prefix preview
       - run: npm run build --prefix preview
       - name: Verify preview with bounded browser concurrency
-        # Several files launch both browser engines. Limit worker files so the
-        # small hosted runner does not lose input under many simultaneous UIs.
+        # Several files launch both browser engines. Run one file at a time to
+        # give pointer/resize checks a stable budget on the small hosted runner.
         run: |
           node <<'NODE'
           const {spawnSync} = require('node:child_process');
           const script = require('./preview/package.json').scripts.test;
           if (!script.startsWith('node --test ')) throw Error('Review the preview test command');
           const files = script.slice('node --test '.length).trim().split(/\s+/);
-          const run = spawnSync(process.execPath, ['--test', '--test-concurrency=2', ...files], {
+          const run = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files], {
             cwd: 'preview', stdio: 'inherit', env: process.env
           });
           if (run.error) throw run.error;

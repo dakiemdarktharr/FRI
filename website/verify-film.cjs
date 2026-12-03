@@ -50,11 +50,16 @@ for(const [name,engine] of Object.entries({chromium,webkit}).filter(([n])=>!proc
  await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.waitForFunction(()=>document.querySelector('#brand-film').paused);
  const stopped=await p.locator('#brand-film').evaluate(v=>v.currentTime);await p.waitForTimeout(200);assert.equal(await p.locator('#brand-film').evaluate(v=>v.currentTime),stopped);
  await enter();await p.waitForFunction(()=>!document.querySelector('#brand-film').paused);
- await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});assert(await p.locator('#brand-film').evaluate(v=>v.paused));
+ await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
+ // A pending native play() can settle after visibilitychange; sync rechecks
+ // allowed() in that promise. Wait for the resulting pause, then prove it holds.
+ await p.waitForFunction(()=>document.hidden&&document.querySelector('#brand-film').paused,null,{timeout:2000});
+ const hiddenTime=await p.locator('#brand-film').evaluate(v=>v.currentTime);
+ await p.waitForTimeout(200);assert.equal(await p.locator('#brand-film').evaluate(v=>v.currentTime),hiddenTime);
  await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});await p.waitForFunction(()=>!document.querySelector('#brand-film').paused);
  await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>document.querySelector('#brand-film').paused);
  await p.locator('#motion-access').evaluate(b=>b.click());await p.waitForFunction(()=>!document.querySelector('#brand-film').paused);
- await p.locator('[data-route=pricing]').first().click();await p.waitForFunction(()=>document.querySelector('#home-page').hidden);assert(await p.locator('#brand-film').evaluate(v=>v.paused));
+ await p.locator('[data-route=pricing]').first().click();await p.waitForFunction(()=>document.querySelector('#home-page').hidden&&document.querySelector('#brand-film').paused,null,{timeout:2000});
  await p.goBack({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!document.querySelector('#home-page').hidden);
  for(const width of [320,390,768,1440]){
   await p.setViewportSize({width,height:1000});await enter();

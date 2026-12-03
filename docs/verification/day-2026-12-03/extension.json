@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-03T06:24:35.603Z",
+  "scope": "Installed MV3 extension; localhost DOM fixture; browser site-permission dialog not automated",
+  "checks": [
+    "automatic-without-selection",
+    "DOM-mutation",
+    "exact-range-position",
+    "Vi-En",
+    "explicit-click-handoff",
+    "negative-intent",
+    "password-focus"
+  ]
+}

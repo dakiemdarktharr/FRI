@@ -86,7 +86,8 @@ def reproduce(delivery, extraction):
                     time.sleep(0.1)
             else:
                 raise RuntimeError('README server did not start')
-            if build['revision'] != verified['sourceCommit'] or build['windows'] != '0.11.0':
+            expected_version = json.loads((dest / 'desktop/package.json').read_text(encoding='utf-8'))['version']
+            if build['revision'] != verified['sourceCommit'] or build['windows'] != expected_version:
                 raise ValueError('Fresh web build provenance differs')
             http_results = []
             for path in ['/', '/app/', '/ocr/tesseract.min.js', '/ocr/vie.traineddata.gz', '/ocr/eng.traineddata.gz']:
@@ -102,6 +103,10 @@ def reproduce(delivery, extraction):
             server.wait(timeout=10)
             server = None
         run(['node', '--test', '--test-concurrency=1', 'preview/source-safety.test.cjs', 'preview/source-lifecycle.test.cjs', 'preview/source-actions.test.cjs', 'preview/backup.test.cjs', 'preview/browser-store.test.cjs'])
+        run(['node', '--test', 'preview/inline-capture.test.cjs'])
+        run(['node', 'extension/build.mjs'])
+        run(['node', '--test', 'tests/inline-capture.test.cjs'])
+        run(['node', '--test', 'tests/inline-extension.test.cjs'])
         run(['node', 'apple/Tools/rebuild-handoff.cjs', 'check'])
         run(['node', 'apple/Tools/verify-shared-source-bridge.cjs'])
         run(['node', 'apple/Tools/verify-native-sources.cjs'])
@@ -125,8 +130,8 @@ def reproduce(delivery, extraction):
                         shutil.copyfile(path, target)
         submission.verify(delivery)
         result.update(status='PASS', websiteMediaUnchanged=True, frozenCorpusSHA256=frozen['corpusSha256'])
-        result['scope'] = 'Fresh npm ci; documented preview/web builds and real README server; actual OCR in Chromium and WebKit; lifecycle, restore/concurrency and native-source review UI; portable safety/storage and Apple source/resource checks.'
-        result['limits'] = ['No native Xcode execution or native Apple 0.11.0 claim.', 'No installer generation, native Windows rerun or media rendering in this source-package check.', 'No Form upload, deployment, participant contact, hosted inference or personal data.']
+        result['scope'] = 'Fresh npm ci; documented preview/web builds and real README server; actual OCR in Chromium and WebKit; Day parser, real web forms and installed MV3 extension on localhost; lifecycle, restore/concurrency and native-source review UI; portable safety/storage and Apple source/resource checks.'
+        result['limits'] = ['No native Xcode execution in this portable source-package check.', 'No installer generation, native Windows rerun or media rendering in this source-package check.', 'No Form upload, deployment, participant contact, hosted inference or personal data.']
     except Exception as error:
         result.update(status='FAIL', failure=str(error))
         raise

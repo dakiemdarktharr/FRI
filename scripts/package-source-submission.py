@@ -35,6 +35,10 @@ REQUIRED = {
     'apple/Packages/FRICore/Package.swift', 'apple/Handoff/manifest.json',
     'scripts/serve-candidate.cjs', 'preview/THIRD-PARTY-NOTICES.txt',
     'brand/fonts/be-vietnam-pro/OFL.txt', 'website/assets/NOTICE.md',
+    'docs/inline-capture-design.md', 'docs/inline-capture-verification.md',
+    'preview/inline-capture.cjs', 'desktop/inline-reader.ps1',
+    'extension/manifest.json', 'extension/README.md',
+    'apple/Share/ShareViewController.swift', 'apple/Shared/FRIInlineEditor.swift',
 } | WEBSITE_MEDIA
 
 

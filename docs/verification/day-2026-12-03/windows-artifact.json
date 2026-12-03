@@ -1,0 +1,11 @@
+{
+  "version": "0.12.0",
+  "file": "FRI-0.12.0-win-x64.exe",
+  "bytes": 139297186,
+  "sha256": "669c8a7d9aecb5bef40524930b5afb4313ebce0ae3a98062c9a7373b7de534d8",
+  "runtimeSourceCommit": "c29e2c80b443138541de9bdb8333013a1a10161a",
+  "installedAsarSha256": "b02d214d92edbfd38477003b98ee0665c396e6c0df982ae4dcda0a892c239c71",
+  "verifiedUpgrade": "windows-upgrade.json",
+  "nativeTests": "installed-native-tests.tap",
+  "signature": "unsigned"
+}

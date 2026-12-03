@@ -21,7 +21,7 @@ Bật một lần để tự đọc cửa sổ đang dùng; chuyển ứng dụn
 - Nhận biết ý định hẹn/lịch và mốc thời gian, không chỉ dò từ khóa. Câu mẫu của người dùng: “hay đổi sang thứ 2 làm tiếp bài này”. Câu này thiếu giờ, phải hỏi trong cửa sổ tạo lịch.
 - Highlight nhẹ đúng cụm thời gian/nội dung, đặt bong bóng có logo Day ở trên. Bấm mở cửa sổ nhỏ cho sửa tên/ngày/giờ và xác nhận tạo lịch.
 - Cho chọn thiết kế trước khi triển khai. Sau đó code, kiểm thử thực tế các ứng dụng/document/sheet/chat, commit, cập nhật installer và deploy web; quay video ngắn in action cho Claude cập nhật demo; lưu hướng dẫn thiết kế/rebuild macOS/iOS.
-- Bản ZIP/source đã nộp trước đó được giữ nguyên. Làm trên branch riêng từ `215a09199dba25e2a472cbc018c6f6bc65b85491`.
+- Bản ZIP/source đã đóng băng trước đó được giữ nguyên. Làm trên branch riêng từ `215a09199dba25e2a472cbc018c6f6bc65b85491`; không suy ra đã nộp Form từ việc có ZIP.
 
 ## Các phương án
 

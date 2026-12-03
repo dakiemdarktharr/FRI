@@ -65,7 +65,7 @@ node apple/Tools/rebuild-handoff.cjs check
 bash apple/Tools/rebuild-on-mac.sh doctor
 ```
 
-Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.12.0 build 14](docs/apple/20-DAY-INLINE-REBUILD.md). App Group, Keychain, ký ứng dụng và thiết bị thật cần cấu hình của chủ dự án. Receipt native gần nhất đã hợp nhất từ GitHub là [0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md); kiểm tra portable trên Windows không chứng minh native 0.11.0 đã chạy. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
+Làm tiếp theo [kit rebuild Apple](CODEX-APPLE-REBUILD.md) và [Day 0.12.0 build 14](docs/apple/20-DAY-INLINE-REBUILD.md). Đã build Mac universal ad-hoc và iOS Simulator có Share extension trên runner Mac; test và các gate UI còn lại được ghi trong [biên bản Day](docs/inline-capture-verification.md). App Group, Keychain, signing/notarization và kiểm thử trên thiết bị thật cần cấu hình của chủ dự án. [Receipt 0.10.4 build 12](docs/apple/verification/mac-0.10.4-build12.md) được giữ làm lịch sử. Không cần DMG để kiểm tra tính đầy đủ của ZIP mã nguồn này.
 
 **Android:** giữ toàn bộ [source và hướng dẫn](mobile/README.md) ở mốc **0.5.0 alpha**, hiện tạm dừng phát triển. Không coi Android là bản có đủ tính năng 0.11.0. Cấu hình SDK và kiểm thử nằm trong `mobile/`.
 

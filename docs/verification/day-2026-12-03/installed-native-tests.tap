@@ -1,0 +1,75 @@
+TAP version 13
+# Subtest: opaque Fri workspace, controls and readable widget detail
+ok 1 - opaque Fri workspace, controls and readable widget detail
+  ---
+  duration_ms: 3404.2274
+  type: 'test'
+  ...
+# Subtest: Day receives native state changes, applies through IPC, and persists across restart
+ok 2 - Day receives native state changes, applies through IPC, and persists across restart
+  ---
+  duration_ms: 2788.0914
+  type: 'test'
+  ...
+# Subtest: native window, isolated IPC, real commands and persistent calendar
+ok 3 - native window, isolated IPC, real commands and persistent calendar
+  ---
+  duration_ms: 4591.2317
+  type: 'test'
+  ...
+# Subtest: Cloud UI, new plan types, menus, keyboard and safe restore
+ok 4 - Cloud UI, new plan types, menus, keyboard and safe restore
+  ---
+  duration_ms: 4280.9552
+  type: 'test'
+  ...
+# Subtest: first plan can be tried or skipped, saves only after review, and reopens as contextual help
+ok 5 - first plan can be tried or skipped, saves only after review, and reopens as contextual help
+  ---
+  duration_ms: 3674.8226
+  type: 'test'
+  ...
+# Native test: launched
+# Native test: fixture opened
+# Native test: source enabled
+# Native test: main closed
+# Native test: chip opened
+# Subtest: Windows: automatic foreground OCR without selection, anchored label, durable save and pause
+ok 6 - Windows: automatic foreground OCR without selection, anchored label, durable save and pause
+  ---
+  duration_ms: 7132.8976
+  type: 'test'
+  ...
+# Subtest: native shortcuts protect edits; widget create, move, resize and remove work by keyboard
+ok 7 - native shortcuts protect edits; widget create, move, resize and remove work by keyboard
+  ---
+  duration_ms: 3634.4423
+  type: 'test'
+  ...
+# Subtest: real image reviews each recognized title before entering the isolated native calendar
+ok 8 - real image reviews each recognized title before entering the isolated native calendar
+  ---
+  duration_ms: 31430.3876
+  type: 'test'
+  ...
+# Subtest: native source revision rejection can be reviewed and retried, cancelled, undone and restored after restart
+ok 9 - native source revision rejection can be reviewed and retried, cancelled, undone and restored after restart
+  ---
+  duration_ms: 4249.6952
+  type: 'test'
+  ...
+# Subtest: Spotify Client ID UI and OS-encrypted PKCE session survive restart without exposing tokens
+ok 10 - Spotify Client ID UI and OS-encrypted PKCE session survive restart without exposing tokens
+  ---
+  duration_ms: 3007.4253
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 70623.1047

@@ -2,11 +2,11 @@
 
 Đây là điểm bắt đầu cho Codex trên Mac. **Bản hiện tại: 0.12.0 build 14 — Day tự nhận diện, mẫu Nhãn nhỏ.** Ưu tiên [hướng dẫn Day mới](docs/apple/20-DAY-INLINE-REBUILD.md) và [biên bản xác minh](docs/inline-capture-verification.md). Các đoạn 0.11.0 dưới đây mô tả mốc kế thừa, không thay thế source hiện tại.
 
-Lịch sử: **Source bàn giao hiện nhắm 0.11.0 build 13; chưa được rebuild native trên máy Windows.** Đọc [các thay đổi từ lần rebuild Mac gần nhất và bộ kiểm tra 0.11.0](docs/apple/19-0110-REBUILD.md) trước các hướng dẫn cũ. Bản native có receipt gần nhất là **0.10.4 build 12**, universal Apple Silicon/Intel; kết quả và lỗi còn lại nằm trong [verification build 12](docs/apple/verification/mac-0.10.4-build12.md). Bộ handoff 0.8.2 ban đầu là lịch sử, không phải source cần rebuild.
+Lịch sử: source 0.11.0 build 13 bổ sung các thay đổi sau lần Mac rebuild 0.10.4 build 12. Đọc [hợp đồng 0.11.0](docs/apple/19-0110-REBUILD.md) để giữ các tính năng kế thừa. [Receipt build 12](docs/apple/verification/mac-0.10.4-build12.md) là bằng chứng của bản cũ. Bản 0.12.0 đã có build Mac universal và iOS Simulator từ runner Mac; trạng thái test và giới hạn UI hiện tại nằm trong biên bản Day.
 
 **Cập nhật thiết kế 29/11/2026:** đọc [Apple-guided redesign](docs/apple-design-redesign.md) và [ảnh đối chiếu mới](docs/apple/reference-design/README.md) trước khi chỉnh giao diện. Đây là mốc lịch sử cho thiết kế ban đầu; tiếp tục giữ mọi tính năng native đang có và dùng các hợp đồng mới bên dưới.
 
-**Tham chiếu hiện tại là source 0.11.0 trong bộ bàn giao; chưa push hoặc phát hành lên GitHub. Android dừng ở 0.5.0.** Dùng commit trong `CONTEST-SOURCE.json` của source ZIP hoặc HEAD của branch bàn giao, không tự thay bằng `origin/main`. Các hợp đồng 0.10.0–0.10.4 và bộ 104 ảnh palette đã duyệt vẫn được giữ. Không đổi link tải hoặc gọi bản ad-hoc là bản phát hành.
+**Source hiện tại là 0.12.0 trên branch `codex/inline-capture-20261203`, đã push lên GitHub. Android dừng ở 0.5.0.** Dùng commit trong `CONTEST-SOURCE.json` của source ZIP hoặc commit bàn giao, không tự thay bằng `origin/main`. Các hợp đồng 0.10.0–0.10.4 và bộ 104 ảnh palette đã duyệt vẫn được giữ. Mac ad-hoc và iOS Simulator chỉ là bản thử, chưa phải bản ký để phân phối thiết bị.
 
 **Âm thanh 0.10.1:** đọc [Sound feedback](docs/apple/15-SOUND-FEEDBACK-REBUILD.md). Giữ lựa chọn tắt âm thanh giữa mọi cửa sổ; kiểm chứng Silent/lock/Spotify trên iPhone và Mac thật trước khi phát hành.
 
@@ -22,7 +22,7 @@ Lịch sử: **Source bàn giao hiện nhắm 0.11.0 build 13; chưa được re
 
 ## Đọc theo thứ tự
 
-0. [0.11.0 từ baseline build 12](docs/apple/19-0110-REBUILD.md): source/tính năng hiện hành, thứ tự test và các gate native còn thiếu. Sau đó đọc [Source automation / sidebar / OCR 0.10.0](docs/apple/14-SOURCE-AUTOMATION-REBUILD.md) như hợp đồng nền.
+0. [Day 0.12.0 build 14](docs/apple/20-DAY-INLINE-REBUILD.md), [biên bản hiện tại](docs/inline-capture-verification.md), rồi [0.11.0 từ baseline build 12](docs/apple/19-0110-REBUILD.md). Sau đó đọc [Source automation / sidebar / OCR 0.10.0](docs/apple/14-SOURCE-AUTOMATION-REBUILD.md) như hợp đồng nền.
 1. [Kế hoạch port 0.8.2 theo từng file](docs/apple/10-082-REBUILD-PLAN.md): trạng thái thực tế, thay đổi bắt buộc, phần phải giữ.
 2. [Build, test, installer và iOS archive](docs/apple/11-082-BUILD-RUNBOOK.md): lệnh chạy được, signing và cách ghi kết quả.
 3. [Hành vi keyboard/time picker](docs/keyboard-and-time-082.md) và [thiết kế/onboarding](docs/apple/09-FIRST-PLAN-REBUILD.md).
@@ -52,4 +52,4 @@ Node 22+ và Python 3 dùng để kiểm tra/chuẩn bị; full Xcode + simulato
 
 Font, logo, icon catalog, guidebook và mã tham chiếu đều đã nằm trong repo. Không cần lấy file từ ổ D: của máy Windows. [Asset catalog sẵn dùng](apple/Handoff/Assets.xcassets) là tài nguyên để tích hợp; nó chưa tự thay tài nguyên trong target Xcode. [Manifest](apple/Handoff/manifest.json) ghi checksum để phát hiện reference bị lệch.
 
-**Phạm vi xác minh của bộ này:** kiểm tra file, checksum, fixture, asset generation và script trên Windows; các lệnh Xcode, signed WidgetKit, notarization và TestFlight cần chạy trên Mac. Xem [receipt của bộ handoff](docs/apple/12-082-HANDOFF-VERIFICATION.md).
+**Phạm vi xác minh:** Windows kiểm tra file/checksum/fixture; CI macOS thực sự compile Swift, build Mac và iOS Simulator. Native UI trên ứng dụng thật, signed WidgetKit/Share, notarization và TestFlight vẫn cần vòng nghiệm thu tương ứng. Xem [biên bản Day](docs/inline-capture-verification.md); [receipt handoff 0.8.2](docs/apple/12-082-HANDOFF-VERIFICATION.md) chỉ là lịch sử.

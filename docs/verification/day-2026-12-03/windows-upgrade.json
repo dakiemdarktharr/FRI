@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03T13:49:33.3375540+07:00",
+  "from": "0.11.0",
+  "to": "0.12.0",
+  "installPath": "D:\\FRI-work\\day-upgrade-20261203-02\\FRI",
+  "oldFilesRemoved": true,
+  "registryEntries": 1,
+  "calendarPreserved": true,
+  "settingsPreserved": true,
+  "installerExitCodes": [
+    0,
+    0
+  ],
+  "installedAsarSha256": "B02D214D92EDBFD38477003B98EE0665C396E6C0DF982AE4DCDA0A892C239C71",
+  "nativeChecks": {
+    "exitCode": 0,
+    "evidence": "D:\\FRI-work\\day-upgrade-20261203-02\\installed-native-tests.tap",
+    "syntheticProfilesOnly": true
+  }
+}

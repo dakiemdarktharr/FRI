@@ -446,6 +446,62 @@
       "status": "pending-native-verification",
       "steps": "On 0.11.0 build 13 use long source/task names, expanded/compact sidebar at 1050x600, narrow window and large text; open source preview, activity, editor and Settings. Run focused Mac Sidebar XCTest plus iPhone/iPad UI cases.",
       "expected": "Content can scroll without covering footer or primary controls; Search, Close, Apply and Undo remain reachable. Record actual screenshots and native results; browser geometry does not constitute SwiftUI evidence."
+    },
+    {
+      "id": "DAY01",
+      "platforms": [
+        "macOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Bật Day một lần, chuyển giữa Docs/Sheets/chat thử và Notes, không chọn lại cửa sổ và không bôi đen. Câu Việt/English có ngày/giờ tuyệt đối.",
+      "expected": "Nhãn xuất hiện tự động, underline đúng word range, tên/ngày/giờ đúng; không lấy focus; chỉ confirm mới thêm một lịch."
+    },
+    {
+      "id": "DAY02",
+      "platforms": [
+        "macOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Di chuyển/resize/scroll/zoom cửa sổ, Retina và màn phụ, câu sát mép màn; mở editor.",
+      "expected": "Nhãn theo đúng nội dung hiện tại; mất nguồn phải ẩn; editor gồm title bar và nút lưu nằm trong visibleFrame; form cuộn được khi nhỏ."
+    },
+    {
+      "id": "DAY03",
+      "platforms": [
+        "macOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Close lịch, Pause/Resume, lock/unlock, sleep/wake, bỏ qua app, Quit/relaunch.",
+      "expected": "Close giữ helper; pause/lock/sleep/quit ngừng capture; consent/paused/exclusion giữ qua restart; không đọc app bỏ qua hoặc secure input."
+    },
+    {
+      "id": "DAY04",
+      "platforms": [
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Share câu Việt/English từ Notes/Safari/chat thử trên iPhone/iPad vào Fri, mở app sau lưu; thử cả cancel, thiếu group và kho khóa.",
+      "expected": "Extension hiện form native; chỉ lưu sau confirm, dùng đúng App Group/Keychain chung; cancel/lỗi không báo thành công hoặc ghi vào kho khác."
+    },
+    {
+      "id": "DAY05",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Ngày tương đối trong tin cũ, thiếu giờ, phủ định/hủy, đổi lịch, trùng lịch và chồng giờ; sửa lịch trong app khi editor còn mở.",
+      "expected": "Không đoán ngày của tin cũ; invalid không lưu; đổi lịch cần tạo-mới confirm; duplicate không tạo bản sao; overlap kiểm tra trên state mới nhất."
+    },
+    {
+      "id": "DAY06",
+      "platforms": [
+        "macOS",
+        "iOS"
+      ],
+      "status": "pending-native-verification",
+      "steps": "Light/dark, chữ lớn, Reduce Transparency/Reduce Motion, keyboard/VoiceOver và form hẹp.",
+      "expected": "Nhãn đọc được, focus/nhãn accessibility rõ, form cuộn không cắt nút xác nhận; không animation gây phân tán; ghi ảnh thật và thiết bị/OS/SHA."
     }
   ]
 }

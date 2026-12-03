@@ -14,6 +14,7 @@
 - Resource JS của SwiftPM phải là file thật: symlink tương đối bị copy nguyên vào bundle và trỏ sai vị trí. `preview/build.mjs` đồng bộ 7 file từ source canonical; resource đã được commit để Xcode build trực tiếp.
 - Tương thích Swift 6 / Xcode 16.4: callback EventKit giữ store trên actor, imported SDK dùng preconcurrency theo API, result Spotify yêu cầu Sendable, audio dùng interruptionNotification được SDK hỗ trợ; tách biểu thức contrast để compiler xử lý được.
 - CI lưu log, host, commit và project Xcode sinh ra. Bộ runner test có timeout và stack sample để không treo mất log.
+- Test backdrop phải tôn trọng Reduce Transparency/Increase Contrast của host; runner bật Reduce Transparency cần nền đặc. Test AppKit riêng vẫn xác minh khôi phục thuộc tính cửa sổ. Editor Day được kẹp cả title bar vào visibleFrame, form cuộn khi màn hình thấp.
 
 ## Rebuild
 

@@ -7,7 +7,7 @@ const output='test-results/positioning';fs.mkdirSync(output,{recursive:true});
   await p.goto((process.env.FRI_WEB_URL||require('node:url').pathToFileURL(path.resolve('FRI-website.html')).href)+'#downloads',{waitUntil:'load',timeout:60000});
   await p.waitForFunction(()=>window.FRI_WEBSITE?.evidence.entered);
   await p.locator('#intro').waitFor({state:'hidden'});
-  assert.equal(await p.locator('.product-story,.widget-story').count(),8);
+  assert.equal(await p.locator('.product-story,.widget-story').count(),9);
   assert.equal(await p.locator('.story-kicker,.hero-category,.hero-facts,.widget-proof').count(),0);
   assert.match(await p.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/BeVietnamPro/);
   assert(await p.evaluate(async()=>{await document.fonts.load('16px BeVietnamPro');return document.fonts.check('16px BeVietnamPro')}));
@@ -33,7 +33,8 @@ const output='test-results/positioning';fs.mkdirSync(output,{recursive:true});
    assert.equal(clipped,false,'Diagram clipped in '+id);
   }
   await p.setViewportSize({width:1440,height:1000});
-  assert.match(await p.locator('#privacy').textContent(),/Your API key.*billed separately/s);
+  assert.match(await p.locator('#privacy').textContent(),/Optional OpenAI.*Consent.*own key/s);
+  assert.match(await p.locator('#privacy figure').getAttribute('aria-label'),/own API key, billed separately/s);
   assert.match(await p.locator('#import').textContent(),/No live sync/);
   assert.match(await p.locator('#start').textContent(),/Android.*Local alpha/s);
   assert.match(await p.locator('#start').textContent(),/macOS.*Native preview · not notarized/s);
@@ -56,6 +57,6 @@ const output='test-results/positioning';fs.mkdirSync(output,{recursive:true});
   await p.locator('#motion-access').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click()});
   assert.equal(await p.locator('.source-ticket').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
   assert.deepEqual(errors,[]);
-  console.log('PASS',name,'clear offer/platforms, eight stories, four widths, CTA routes, reduced motion, 90 workflow frames, pause control');
+  console.log('PASS',name,'clear offer/platforms, nine stories, four widths, CTA routes, reduced motion, 90 workflow frames, pause control');
  }finally{await browser.close()}
 }})().catch(e=>{console.error(e);process.exitCode=1});

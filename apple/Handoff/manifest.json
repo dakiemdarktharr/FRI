@@ -5,7 +5,7 @@
   "nativeTarget": {
     "version": "0.12.0",
     "build": 14,
-    "status": "pending-native-rebuild"
+    "status": "build-verified-native-ui-pending"
   },
   "windows": "0.12.0",
   "android": "0.5.0 (new development paused by user)",
@@ -15,7 +15,7 @@
     {
       "path": "CODEX-APPLE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "911cf4a9a4f4a049abff50a6fae51c778538dbac560b046f60aee4f61f54ec0d"
+      "sha256": "c924651dfb7b265357010cd05037d04aa59fe3561c6ce21867a281671849a588"
     },
     {
       "path": "apple/Config/Share-Info.plist",
@@ -40,7 +40,7 @@
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
       "mode": "utf8-lf",
-      "sha256": "0e929567d435ff5c700e2c66379ed449d20391961f5546e5e6fa016e078c6fe8"
+      "sha256": "e9544db756622c5e633ca5dc2a3f9d4ab9ad75983e6c6d03163096412b97612a"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
@@ -245,7 +245,7 @@
     {
       "path": "apple/Handoff/acceptance.json",
       "mode": "utf8-lf",
-      "sha256": "b99350925b23355c263e7e543dbb477b229d8672c9ee3da95686fba365e42632"
+      "sha256": "85f246db197367b7e5a86125933f7f165238b87fb3e64e31fe8d65a518a8f1a8"
     },
     {
       "path": "apple/Handoff/design-tokens.json",
@@ -338,6 +338,11 @@
       "sha256": "e0d8c12df8b2507eeb580b9977ddcfcfe82c4e36b864805a55e5ceb3a2236da7"
     },
     {
+      "path": "apple/Packages/FRICore/Sources/FRIDesign/FRIWindowBackdrop.swift",
+      "mode": "utf8-lf",
+      "sha256": "6ca7616e3a53b141dae329c0ef8fa337762cf310be40e74d4986932ac51e5302"
+    },
+    {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/BackupIntegrityTests.swift",
       "mode": "utf8-lf",
       "sha256": "e0d234773c6984823be17f26bcc64bd1efab1c6baa12ae199fe697cbb7a82fd8"
@@ -356,6 +361,11 @@
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/SourceLifecycleTests.swift",
       "mode": "utf8-lf",
       "sha256": "5b4940f3a4ff7d46847d6f8a106a04b4310fbd921a8fb5f71e158f03200239f4"
+    },
+    {
+      "path": "apple/Packages/FRICore/Tests/FRIDesignTests/WindowBackdropTests.swift",
+      "mode": "utf8-lf",
+      "sha256": "418ef4e9258441236f64688ca5d185e6791813c163df05c37bdf1f3e6bf3c98b"
     },
     {
       "path": "apple/Share/ShareViewController.swift",
@@ -395,12 +405,17 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "a6f2b6dafb4602e93a2914ff484913323222b76a8d8427a17bc12d018fa1c87b"
+      "sha256": "68785166089b1f64c228ca48ad308b74a8d5ce45338bf3157a39e688d4752fb1"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
       "mode": "utf8-lf",
       "sha256": "90fc198eaf332439f35f6cf9a9ed00d5b4f517a818501071daebf02b4dfcc5f6"
+    },
+    {
+      "path": "apple/Tools/run-core-tests.py",
+      "mode": "utf8-lf",
+      "sha256": "f2753b9ee4e1eb6374e82288ca68239802d1d05211a1b127109abb97ab9be621"
     },
     {
       "path": "apple/Tools/verify-native-sources.cjs",
@@ -670,7 +685,7 @@
     {
       "path": "docs/apple/20-DAY-INLINE-REBUILD.md",
       "mode": "utf8-lf",
-      "sha256": "89119e4828ab87b8940fc186fdec95d7308b19de4c89fdbba8d5c9972d4b185f"
+      "sha256": "cb3e5836ea81e4f7e3e8fcbbdd318531b0644e4e75156df85e1ee645eec7236d"
     },
     {
       "path": "docs/apple/reference-010/README.md",
@@ -825,7 +840,12 @@
     {
       "path": "docs/inline-capture-design.md",
       "mode": "utf8-lf",
-      "sha256": "8eac197c26362c029e158eebca1944a8ef0625e5e5c5aff16fdbcb5b28ea54cd"
+      "sha256": "fb241a403c76afd90d887b857506470d321dc08a68209717894f1f62c4667fbd"
+    },
+    {
+      "path": "docs/inline-capture-verification.md",
+      "mode": "utf8-lf",
+      "sha256": "89aab091c7b830068256a886fb776597992e19312ee9d44e748dd8063dfd3245"
     },
     {
       "path": "integrations/spotify.cjs",

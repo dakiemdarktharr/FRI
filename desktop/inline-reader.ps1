@@ -24,8 +24,19 @@ public static class FriInlineReader {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hwnd,StringBuilder text,int count);
  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd,IntPtr dc,uint flags);
  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+ [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point point);
+ [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hwnd,uint flags);
  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
  public static bool Active(long handle) { return GetForegroundWindow().ToInt64()==handle && IsWindowVisible(new IntPtr(handle)) && !IsIconic(new IntPtr(handle)); }
+ private static bool Unobscured(System.Windows.Rect rect,IntPtr hwnd) {
+  // Foreground focus alone does not rule out a topmost window covering the
+  // editor. Check the visible hit target at both ends and the middle of a line.
+  foreach(double fraction in new double[]{0.05,0.5,0.95}) {
+   var hit=WindowFromPoint(new Point((int)Math.Floor(rect.X+rect.Width*fraction),(int)Math.Floor(rect.Y+rect.Height/2)));
+   if(hit==IntPtr.Zero || GetAncestor(hit,2)!=hwnd)return false;
+  }
+  return true;
+ }
  private static readonly Regex Private = new Regex(@"^(?:FRI(?:$|\s*·)|Day\s*·|Codex\b|ChatGPT\b)|password|mật khẩu|sign[ -]?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|incognito|inprivate|private browsing",RegexOptions.IgnoreCase);
  public static object Probe(long handle,string needle,bool capture,string[] excluded,int ownProcess,bool testFixture,bool typedOnly,string expectedControl,int rangeStart) {
   // All returned geometry is physical pixels, converted to Electron DIPs once.
@@ -73,7 +84,7 @@ public static class FriInlineReader {
           if(offset==rangeStart) {
            var clip=current.BoundingRectangle;
            foreach(var r in located.GetBoundingRectangles()) {
-            if(r.Width>0 && r.Height>0 && r.X>=Math.Max(bounds.Left,clip.Left)-1 && r.Y>=Math.Max(bounds.Top,clip.Top)-1 && r.Right<=Math.Min(bounds.Right,clip.Right)+1 && r.Bottom<=Math.Min(bounds.Bottom,clip.Bottom)+1)rects.Add(new double[]{r.X,r.Y,r.Width,r.Height});
+            if(r.Width>0 && r.Height>0 && r.X>=Math.Max(bounds.Left,clip.Left)-1 && r.Y>=Math.Max(bounds.Top,clip.Top)-1 && r.Right<=Math.Min(bounds.Right,clip.Right)+1 && r.Bottom<=Math.Min(bounds.Bottom,clip.Bottom)+1 && Unobscured(r,hwnd))rects.Add(new double[]{r.X,r.Y,r.Width,r.Height});
             else {rects.Clear();break;}
            }
            break;

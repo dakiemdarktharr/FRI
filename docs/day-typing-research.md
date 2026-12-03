@@ -52,7 +52,7 @@ flowchart LR
 3. Debounce 650 ms trong browser; Windows lấy mẫu 900 ms. Hủy kết quả khi đổi focus, nguồn, nội dung hoặc caret trước lúc vẽ.
 4. Parser lấy câu đang sửa, có ý định và thời gian; loại phủ định, hủy, điều kiện, ví dụ, trích dẫn và trường hợp chưa rõ. Nhiều lời hẹn chưa tách được thì không ghép thành một lịch.
 5. Dùng offset của chuỗi gốc. NFC chỉ dùng để hiểu chữ; không dùng offset sau chuẩn hóa để vẽ trên chuỗi NFD/emoji.
-6. Vẽ đúng các dòng chứa đoạn hẹn. Offscreen, clipped, provider không có bounds hoặc bố cục không chứng minh được thì bỏ gợi ý.
+6. Vẽ đúng các dòng chứa đoạn hẹn. Windows dùng [WindowFromPoint](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-windowfrompoint) và GetAncestor tại đầu/giữa/cuối dòng để bỏ highlight khi cửa sổ khác che chữ; foreground focus đơn thuần chưa đủ. Overlay của Day disabled/click-through để không tự chặn phép đo. Offscreen, clipped, provider không có bounds hoặc bố cục không chứng minh được thì bỏ gợi ý.
 7. Browser theo dõi từng phần được gõ mới. Văn bản dán hoặc baseline cũ không được gán authored timestamp. Native accessibility change cũng không chứng minh được ngày tác giả viết. Nếu toàn câu mới xuất hiện trong phiên soạn hiện tại, form điền ngày theo `draftObservedAt`, kèm giải thích và bắt buộc xác nhận; `sourceTimestamp` vẫn rỗng. Sửa bản nháp có sẵn hoặc idle quá 30 giây không được đổi mốc thành hôm nay.
 8. Lưu chỉ sau xác nhận, kiểm tra trùng, trùng giờ và câu đổi lịch ngay trong transaction hiện tại. Không lưu câu nguồn thành nhật ký.
 

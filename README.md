@@ -1,6 +1,6 @@
 # FRI — trợ lý AI quản lý thời gian
 
-Mã nguồn dự thi MoMo Tech Contest 2026, phiên bản **0.11.0**, ngày 02/12/2026. FRI giúp người học chuyển lịch học, lời hẹn và deadline thành kế hoạch có thể kiểm tra, sửa và hoàn tác. Lịch được lưu trên thiết bị; OCR tiếng Việt/Anh chạy cục bộ bằng Tesseract. Người dùng xác nhận tên sự kiện đọc từ ảnh trước khi lưu.
+Mã nguồn FRI cho MoMo Tech Contest 2026, phiên bản **0.12.0 — Day Nhãn nhỏ**, ngày 03/12/2026. FRI giúp người học chuyển lịch học, lời hẹn và deadline thành kế hoạch có thể kiểm tra, sửa và hoàn tác. Lịch được lưu trên thiết bị; OCR tiếng Việt/Anh chạy cục bộ bằng Tesseract. Người dùng xác nhận tên sự kiện đọc từ ảnh trước khi lưu. Bản ZIP 0.11.0 đã đóng băng được giữ nguyên; bản này là nhánh tính năng mới.
 
 **Chạy bản web theo mục 1 để nghiệm thu nhanh. Không cần tài khoản hoặc API key.** ZIP này là gói mã nguồn; commit chính xác nằm trong `CONTEST-SOURCE.json` ở cùng cấp README. Thư viện được cài lại từ các lockfile. Video demo dự thi, slide thuyết trình, bộ cài và dữ liệu cá nhân không nằm trong gói. Video tại `website/assets/` là tài nguyên website và được giữ để build đầy đủ.
 
@@ -30,6 +30,13 @@ Mở **http://127.0.0.1:4173/app/** để dùng lịch hoặc **http://127.0.0.1
 
 Web PDF/Word cần xuất thành ảnh trang hoặc dán văn bản. Desktop có bộ đọc PDF chứa văn bản và DOCX. Xem [nhập nguồn](docs/smart-import.md) và [quyền riêng tư](docs/privacy.md).
 
+### Day · Nhãn nhỏ
+
+- Web: **Sửa → Công cụ lập kế hoạch → Day · Nhận lịch từ văn bản**. Dán câu Việt/English, bấm nhãn nhỏ rồi kiểm tra và lưu. Ngày tương đối trong tin cũ để trống cho xác nhận. Có [tiện ích Chrome/Edge](extension/README.md) hoạt động trong tab người dùng bật; website không tự đọc các ứng dụng khác.
+- Windows: **Sửa → Công cụ lập kế hoạch → Day bên ngoài Fri…**, chọn một cửa sổ. UI Automation đọc chữ và vị trí; OCR local là tùy chọn khi ứng dụng không xuất văn bản. Close lịch giữ helper ở tray; Pause ngừng đọc; Quit tắt hẳn. Sau khi khởi động lại phải chọn lại cửa sổ. Không tự tạo lịch chỉ vì thấy từ khóa.
+- macOS/iOS: xem [rebuild 0.12.0](docs/apple/20-DAY-INLINE-REBUILD.md). iOS dùng Share extension, không có overlay xuyên ứng dụng. Bằng chứng build và bằng chứng chạy UI được báo riêng.
+- Thiết kế được người dùng chọn: [Nhãn nhỏ theo Apple Design](docs/inline-capture-design.md). Không tự sửa lịch cũ khi câu nói “đổi lịch”; phải xác nhận tạo một lịch mới. Các khung giờ chồng nhau và lịch trùng được kiểm tra khi ghi vào kho.
+
 ## 2. Chạy và build Windows desktop
 
 Cần Windows x64, Node.js 24 và Internet để tải Electron/phụ thuộc. Tại thư mục gốc:
@@ -51,7 +58,7 @@ Kết quả ở `dist/`; script dùng `--publish never`. Build development chưa
 
 ## 3. Mã nguồn Apple và Android
 
-**Apple:** source Swift hiện nhắm **0.11.0 build 13**, gồm macOS/iOS và WidgetKit. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
+**Apple:** source Swift hiện nhắm **0.12.0 build 14**, gồm macOS/iOS, WidgetKit và Share extension. Cần macOS, full Xcode cùng simulator runtime, XcodeGen, Node.js 22+ và Python 3. Swift package khai báo Swift 6, macOS 14 / iOS 17 trở lên. Bắt đầu bằng:
 
 ```sh
 node apple/Tools/rebuild-handoff.cjs check

@@ -16,8 +16,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.11.0"
-    CURRENT_PROJECT_VERSION: "13"
+    MARKETING_VERSION: "0.12.0"
+    CURRENT_PROJECT_VERSION: "14"
 targetTemplates:
   App:
     type: application
@@ -57,8 +57,8 @@ targets:
     platform: macOS
     settings:
       base:
-        MARKETING_VERSION: "0.11.0"
-        CURRENT_PROJECT_VERSION: "13"
+        MARKETING_VERSION: "0.12.0"
+        CURRENT_PROJECT_VERSION: "14"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).mac
         CODE_SIGN_ENTITLEMENTS: $(FRI_MAC_ENTITLEMENTS)
         FRI_STORAGE_MODE: $(FRI_MAC_STORAGE_MODE)
@@ -67,8 +67,8 @@ targets:
     platform: macOS
     settings:
       base:
-        MARKETING_VERSION: "0.11.0"
-        CURRENT_PROJECT_VERSION: "13"
+        MARKETING_VERSION: "0.12.0"
+        CURRENT_PROJECT_VERSION: "14"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).mac
         CODE_SIGN_ENTITLEMENTS: Config/Mac.entitlements
         FRI_STORAGE_MODE: shared
@@ -80,21 +80,40 @@ targets:
     platform: iOS
     settings:
       base:
-        MARKETING_VERSION: "0.11.0"
-        CURRENT_PROJECT_VERSION: "13"
+        MARKETING_VERSION: "0.12.0"
+        CURRENT_PROJECT_VERSION: "14"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).ios
         CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - target: FRIiOSWidgets
         embed: true
+      - target: FRIiOSShare
+        embed: true
+  FRIiOSShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - Shared/FRIInlineEditor.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).ios.share
+        INFOPLIST_FILE: Config/Share-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - package: FRICore
+        product: FRICore
   FRIMacWidgets:
     templates: [Widget]
     platform: macOS
     settings:
       base:
-        MARKETING_VERSION: "0.11.0"
-        CURRENT_PROJECT_VERSION: "13"
+        MARKETING_VERSION: "0.12.0"
+        CURRENT_PROJECT_VERSION: "14"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).mac.widgets
         CODE_SIGN_ENTITLEMENTS: Config/MacWidget.entitlements
   FRIiOSWidgets:
@@ -102,8 +121,8 @@ targets:
     platform: iOS
     settings:
       base:
-        MARKETING_VERSION: "0.11.0"
-        CURRENT_PROJECT_VERSION: "13"
+        MARKETING_VERSION: "0.12.0"
+        CURRENT_PROJECT_VERSION: "14"
         PRODUCT_BUNDLE_IDENTIFIER: $(FRI_BUNDLE_PREFIX).ios.widgets
         CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"

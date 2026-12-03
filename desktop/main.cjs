@@ -27,7 +27,7 @@ const isMac = process.platform === 'darwin';
 const supportsAcrylic = process.platform === 'win32' && Number(os.release().split('.')[2]) >= 22621;
 const material = nativeGlass ? 'liquid-glass' : isMac ? 'vibrancy' : supportsAcrylic ? 'acrylic' : 'solid';
 let store, widgets, services, quitting=false;
-let glassController, meetingAgent;
+let glassController, meetingAgent, inlineAssistant;
 let win, updates;
 
 function trusted(event) {
@@ -67,6 +67,7 @@ function nativeMenu(){
     {label:'View',submenu:[item('Toggle sidebar','sidebar','CommandOrControl+B'),item('My feed','day'),item('Week','week'),item('Month','month'),item('Year','year'),{type:'separator'},{role:'togglefullscreen'}]},
     {label:'Help',submenu:[item('Keyboard shortcuts','shortcuts'),{label:'Check for updates…',click:()=>send('updates')},item('About FRI','about')]}
   ];
+  if(process.platform==='win32')template.find(menu=>menu.label==='Edit').submenu.push({label:'Day bên ngoài Fri…',click:()=>inlineAssistant?.open()});
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 function createWindow(){
@@ -88,7 +89,7 @@ function createWindow(){
   win.webContents.on('will-attach-webview',event=>event.preventDefault());
   for(const event of ['maximize','unmaximize','focus','blur'])win.on(event,emitState);
   win.once('ready-to-show',()=>{if(!(process.env.FRI_TEST_MODE==='1'&&process.env.FRI_TEST_HIDDEN==='1'))win.show();emitState()});
-  win.on('close',e=>{if(!quitting&&(widgets?.count()||meetingAgent?.active())){e.preventDefault();win.hide()}});
+  win.on('close',e=>{if(!quitting&&(widgets?.count()||meetingAgent?.active()||inlineAssistant?.active())){e.preventDefault();win.hide()}});
   win.on('closed',()=>{win=null});
   win.loadURL(guideCompleted ? startURL : guideURL);
 }
@@ -123,10 +124,15 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     services=createServices({store,changed});
     ipcMain.handle('fri:load-state',e=>{trusted(e);return store.read()});
     ipcMain.handle('fri:save-state',async(e,base,next)=>{trusted(e);const result=await store.commit(base,next);changed();return result});
+    ipcMain.handle('fri:inline-create',async(e,input,text)=>{trusted(e);const core=require('./ui/inline-capture.cjs'),proposal=core.analyze(text);if(!proposal)throw Error('Không còn dữ kiện lịch hợp lệ.');let result;try{await store.transaction(current=>{result=core.addToState(current,input,proposal,require('node:crypto').randomUUID());return result.state})}catch(error){return {error:error.message,code:error.code||'INVALID_DRAFT'}}changed();return result});
     ipcMain.handle('fri:widget',e=>{trusted(e);return widgets.select()});
     ipcMain.handle('fri:service',async(e,action,input)=>{trusted(e);return services.call(action,input)});
     widgets=createWidgets({store,getMain:()=>win,onChange:changed,onService:(action,input)=>{const settings=store.read().state.settings;return services.call(action,action==='maps'?settings.mapsRegion:input)}});
     function showCalendar(){if(!win)createWindow();else {win.show();win.focus();}}
+    if(process.platform==='win32'){
+      inlineAssistant=require('./inline-assistant.cjs').createInlineAssistant({store,changed,showCalendar});
+      ipcMain.handle('fri:inline-open',e=>{trusted(e);inlineAssistant.open();});
+    }
     if(!isMac){
       meetingAgent=require('./meeting-agent.cjs').createMeetingAgent({showCalendar,getTheme:()=>store.read().state?.settings?.theme||'system',review:suggestion=>{
         showCalendar();
@@ -168,5 +174,5 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     app.on('activate',()=>{if(!win)createWindow()});
   });
   app.on('window-all-closed',()=>{if(!isMac)app.quit()});
-  app.on('before-quit',e=>{if(quitting)return;e.preventDefault();quitting=true;meetingAgent?.shutdown();widgets?.cleanup();services?.stop();updates?.stop();glassController?.destroy();nativeGlass?.shutdown();Promise.resolve(store?.settled()).finally(()=>app.quit())});
+  app.on('before-quit',e=>{if(quitting)return;e.preventDefault();quitting=true;meetingAgent?.shutdown();inlineAssistant?.shutdown();widgets?.cleanup();services?.stop();updates?.stop();glassController?.destroy();nativeGlass?.shutdown();Promise.resolve(store?.settled()).finally(()=>app.quit())});
 }

@@ -1,0 +1,30 @@
+import XCTest
+@testable import FRICore
+
+@MainActor final class InlineCaptureTests: XCTestCase {
+    func testSharedRecognizerDoesNotAnchorHistoricalRelativeDateToToday() throws {
+        let reader = try InlineCaptureRecognition()
+        let item = try XCTUnwrap(reader.analyze("hay đổi sang thứ 2 làm tiếp bài này"))
+        XCTAssertEqual(item.date, "")
+        XCTAssertEqual(item.time, "")
+        XCTAssertTrue(item.requiresNewConfirmation)
+        XCTAssertTrue(item.relativeDateUnresolved)
+        XCTAssertNil(reader.analyze("Không có lịch hẹn ngày mai."))
+    }
+    func testDuplicateAndOverlapUseCurrentState() throws {
+        let reader = try InlineCaptureRecognition()
+        let proposal = try XCTUnwrap(reader.analyze("Hẹn họp nhóm ngày 07/12/2026 lúc 14h30"))
+        XCTAssertEqual(proposal.title,"họp nhóm")
+        XCTAssertEqual(proposal.date,"2026-12-07")
+        XCTAssertEqual(proposal.time,"14:30")
+        var state = CalendarState(), item = proposal.appointment
+        let id = try InlineCaptureSave.append(item,to:&state,proposal:proposal,confirmNew:false,allowOverlap:false)
+        item.id = UUID().uuidString
+        XCTAssertEqual(try InlineCaptureSave.append(item,to:&state,proposal:proposal,confirmNew:false,allowOverlap:false),id)
+        XCTAssertEqual(state.tasks.count,1)
+        item.title="Một lịch khác"
+        XCTAssertThrowsError(try InlineCaptureSave.append(item,to:&state,proposal:proposal,confirmNew:false,allowOverlap:false))
+        _ = try InlineCaptureSave.append(item,to:&state,proposal:proposal,confirmNew:false,allowOverlap:true)
+        XCTAssertEqual(state.tasks.count,2)
+    }
+}

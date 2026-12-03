@@ -1,0 +1,51 @@
+name: Day inline Apple candidate
+on:
+  push:
+    branches: [codex/inline-capture-20261203]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Generate Xcode project and record host
+        run: |
+          mkdir -p output/day-apple
+          git rev-parse HEAD > output/day-apple/commit.txt
+          sw_vers > output/day-apple/host.txt
+          xcodebuild -version >> output/day-apple/host.txt
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate --spec apple/project.yml
+          cp apple/FRI.xcodeproj/project.pbxproj output/day-apple/project.pbxproj
+      - name: Run native shared-core tests
+        run: |
+          set -o pipefail
+          swift test --package-path apple/Packages/FRICore 2>&1 | tee output/day-apple/swift-tests.log
+      - name: Build native Mac app
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild build -project apple/FRI.xcodeproj -scheme FRIMac -configuration Release -destination 'generic/platform=macOS' -derivedDataPath output/day-apple/mac ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= FRI_MAC_STORAGE_MODE=standalone FRI_MAC_ENTITLEMENTS=Config/MacStandalone.entitlements 2>&1 | tee output/day-apple/mac-build.log
+          codesign --verify --deep --strict output/day-apple/mac/Build/Products/Release/FRIMac.app
+          ditto -c -k --sequesterRsrc --keepParent output/day-apple/mac/Build/Products/Release/FRIMac.app output/day-apple/FRI-0.12.0-mac-universal-local.zip
+      - name: Build iOS Simulator app and Share extension
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild build -project apple/FRI.xcodeproj -scheme FRIiOS -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath output/day-apple/ios CODE_SIGNING_ALLOWED=NO 2>&1 | tee output/day-apple/ios-build.log
+          test -d output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app/PlugIns/FRIiOSShare.appex
+          ditto -c -k --sequesterRsrc --keepParent output/day-apple/ios/Build/Products/Release-iphonesimulator/FRIiOS.app output/day-apple/FRI-0.12.0-ios-simulator.zip
+      - name: Upload builds and honest logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: day-inline-apple-${{ github.sha }}
+          retention-days: 7
+          path: |
+            output/day-apple/*.txt
+            output/day-apple/*.log
+            output/day-apple/*.zip
+            output/day-apple/project.pbxproj

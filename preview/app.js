@@ -230,6 +230,7 @@ window.addEventListener('storage',e=>{if(!persistence&&e.key==='fri-liquid-previ
 window.setupIntake?.({getState:()=>state,save,sourceAction,health,settled:async()=>{await saveQueue;if(pendingSaves)throw Error('Nguồn đang chờ lưu dữ liệu. Giữ FRI mở và thử lưu lại.');},render,openModal,closeModal,toast,escape,review:beginReview,uid});
 window.setupNativeFeatures?.({getState:()=>state,save,render,openModal,closeModal,toast,escape,icon});
 window.FRI_COMMAND=async(command)=>{
+ if(command==='inline-capture'){window.FRI_INLINE?.open();return}
  if(command==='sample'){samplePlan();return}
  if(command==='insights'){dayController?.open();return}
  if(command==='refresh'){window.FRI_INBOX?.refresh();return}
@@ -285,4 +286,13 @@ window.setupKeyboard({singleKeys:()=>state.settings.singleKeys!==false,command:c
  const cell=$(`[data-action="pick-date"][data-date="${key}"]`,root);if(cell){if(picker)modalGeneration++;$$('.day-cell',root).forEach(b=>b.tabIndex=b===cell?0:-1);cell.focus()}
 }});
 const firstAction=await window.friDesktop?.takeStartAction?.();if(firstAction)window.FRI_COMMAND(firstAction);
+window.setupInlineCapture?.({openModal,closeModal,escape,toast,commit:(input,proposal)=>{
+ const operation=sourceQueue.then(async()=>{
+  await settleSaves(true);let output,result;
+  if(window.friDesktop){output=await window.friDesktop.createInlineEvent(input,proposal.text);if(output.error){const e=Error(output.error);e.code=output.code;throw e}result={state:output.state}}
+  else if(persistence)result=await persistence.transaction(current=>{output=window.FriInlineCapture.addToState(current,input,proposal,uid());return output.state});
+  else{output=window.FriInlineCapture.addToState(state,input,proposal,uid());localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(output.state));result={state:output.state}}
+  state=result.state;baseline=JSON.parse(JSON.stringify(state));render();return output;
+ });sourceQueue=operation.catch(()=>{});return operation;
+}});
 })();

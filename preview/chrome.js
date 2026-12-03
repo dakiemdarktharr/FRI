@@ -19,12 +19,13 @@
     new:[['Mốc hạn một lần','deadline','Ngày và giờ đến hạn'],['Lịch hẹn','schedule','Lịch hẹn có thời lượng']],
     file:[['Tạo kế hoạch','menu:new'],['Thêm nguồn','intake'],['Kiểm tra nguồn','refresh'],['Tiện ích','widgets'],['Sao lưu lịch','menu:backup']],
     backup:[['Xuất sao lưu…','export'],['Khôi phục sao lưu…','import']],
-    tools:[['Tìm thời gian làm việc','focus'],['Gợi ý cho lịch','insights'],['Tìm giờ chung · trên thiết bị','together']],
+    tools:[['Day · Nhận lịch từ văn bản','inline-capture'],['Tìm thời gian làm việc','focus'],['Gợi ý cho lịch','insights'],['Tìm giờ chung · trên thiết bị','together']],
     edit:[['Hoàn tác lần xóa','undo'],['Tìm lịch','search','Ctrl/⌘ F'],['Sửa hoặc xóa lịch','manage'],['Công cụ lập kế hoạch','menu:tools'],['Cài đặt','settings','Ctrl/⌘ ,']],
     view:[['Lịch sắp tới','day'],['Tuần','week'],['Tháng','month'],['Năm','year'],null,['Ẩn/hiện thanh bên','sidebar','Ctrl/⌘ B'],['Bật/tắt toàn màn hình','fullscreen']],
     help:[['Phím tắt','shortcuts'],['Kiểm tra cập nhật…','updates'],['Về FRI','about']]
   };
   if(bridge?.openMeetingAgent && platform!=='darwin') menus.tools.unshift(['Trợ lý lịch…','meeting-agent']);
+  if(bridge?.openInlineAssistant && platform==='win32') menus.tools.unshift(['Day bên ngoài Fri…','inline-assistant']);
   const updateButton=$('#fri-update'), updateAnnouncement=$('#fri-update-status');
   let updateState=null, updateBusy=false, lastUpdatePhase='';
   function updateToast(message){$('#toast').textContent=message;$('#toast').hidden=false;}
@@ -67,6 +68,7 @@
       return;
     }
     if(action==='meeting-agent' && bridge?.openMeetingAgent){await bridge.openMeetingAgent();return;}
+    if(action==='inline-assistant' && bridge?.openInlineAssistant){await bridge.openInlineAssistant();return;}
     if(action==='updates'){
       if(bridge)await updateAction('check');
       else {$('#toast').textContent='Install the FRI desktop app to check for updates.';$('#toast').hidden=false;}

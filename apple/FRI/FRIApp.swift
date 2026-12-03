@@ -14,6 +14,7 @@ struct FRIApp: App {
     @AppStorage(FRIUsageGuide.completionKey, store: FRIUsageGuide.defaults) private var guideCompleted = false
     @State private var deferredURL: URL?
     private var meetingAgent: FRIMeetingAgent { lifecycle.meetingAgent }
+    private var inlineAgent: FRIInlineAgent { lifecycle.inlineAgent }
     private var calendar: FRICalendarSession { lifecycle.calendar }
     private var sound: FRISoundFeedback { lifecycle.calendar.soundFeedback }
     @Environment(\.openWindow) private var openWindow
@@ -93,6 +94,7 @@ struct FRIApp: App {
             CommandGroup(after: .pasteboard) {
                 Group {
                     Button("Thư ký lịch…") { openWindow(id: "meeting-agent") }
+                    Button("Day · Nhãn nhỏ…") { openWindow(id: "inline-agent") }
                     Button("Find time…") { calendar.show(.planner) }
                     Button("Compare availability…") { calendar.show(.availability) }
                     Button("Settings…") { calendar.show(.appearance) }.keyboardShortcut(",")
@@ -112,6 +114,9 @@ struct FRIApp: App {
         }
         #endif
         #if os(macOS)
+        Window("Day · Nhãn nhỏ", id: "inline-agent") {
+            Group { if guideCompleted { FRIInlineAgentSettings(agent: inlineAgent) } else { welcome } }
+        }
         Window("Thư ký lịch", id: "meeting-agent") {
             Group {
                 if guideCompleted { FRIMeetingAgentSettings(agent: meetingAgent) }
@@ -123,6 +128,11 @@ struct FRIApp: App {
         }
         MenuBarExtra("FRI · Thư ký lịch", systemImage: meetingAgent.enabled ? "calendar.badge.clock" : "calendar") {
             Text(meetingAgent.status)
+            Button("Day · Nhãn nhỏ…") { NSApp.activate(ignoringOtherApps: true); openWindow(id: guideCompleted ? "inline-agent" : "calendar") }
+            if inlineAgent.selected != nil {
+                Button(inlineAgent.enabled ? "Tạm dừng nhãn Day" : "Tiếp tục nhãn Day") { if inlineAgent.enabled { inlineAgent.pause() } else { inlineAgent.resume() } }
+                Button("Quên cửa sổ của Day") { inlineAgent.stop() }
+            }
             Button("Thư ký lịch…") { NSApp.activate(ignoringOtherApps: true); openWindow(id: guideCompleted ? "meeting-agent" : "calendar") }
             Button("Mở lịch FRI") { NSApp.activate(ignoringOtherApps: true); openWindow(id: "calendar") }
             if meetingAgent.hasSources {
@@ -159,10 +169,12 @@ struct FRIApp: App {
 final class FRIMacLifecycle: NSObject, NSApplicationDelegate {
     let calendar = FRICalendarSession()
     let meetingAgent = FRIMeetingAgent()
+    let inlineAgent = FRIInlineAgent()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         calendar.appInForeground = NSApp.isActive
         meetingAgent.attach(calendar)
+        inlineAgent.calendar = calendar
         if meetingAgent.enabled && !calendar.ready { calendar.open() }
         if Self.launchedAtLogin { NSApp.hide(nil) }
     }
@@ -180,6 +192,7 @@ final class FRIMacLifecycle: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         meetingAgent.shutdown()
+        inlineAgent.shutdown()
         calendar.setPeriodicUpdatesEnabled(false)
     }
 }

@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('friDesktop', {
   finishUsageGuide:action=>ipcRenderer.invoke('fri:guide-finish',action),
   takeStartAction:()=>ipcRenderer.invoke('fri:take-start-action'),
   openMeetingAgent:()=>ipcRenderer.invoke('fri:meeting-open'),
+  openInlineAssistant:()=>ipcRenderer.invoke('fri:inline-open'),
+  createInlineEvent:(input,text)=>ipcRenderer.invoke('fri:inline-create',input,text),
   onMeetingReview:callback=>subscribe('fri:meeting-review',callback),
   createWidget:()=>ipcRenderer.invoke('fri:widget'),
   service:(action,input)=>ipcRenderer.invoke('fri:service',action,input),

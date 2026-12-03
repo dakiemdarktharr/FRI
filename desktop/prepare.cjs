@@ -8,6 +8,7 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'s
 const csp = `default-src 'none'; script-src ${scripts.join(' ')}; style-src 'unsafe-inline'; img-src 'self' data: blob: https://i.scdn.co https://*.spotifycdn.com; font-src 'self' data:; connect-src 'self'; media-src blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 fs.mkdirSync(path.join(__dirname, 'ui'), {recursive:true});
 fs.copyFileSync(path.join(root,'preview/source-intent.cjs'),path.join(__dirname,'ui/source-intent.cjs'));
+fs.copyFileSync(path.join(root,'preview/inline-capture.cjs'),path.join(__dirname,'ui/inline-capture.cjs'));
 for(const name of ['import-plan.cjs','inbox.cjs','source-lifecycle.cjs','source-actions.cjs'])fs.copyFileSync(path.join(root,'preview',name),path.join(__dirname,'ui',name));
 fs.writeFileSync(path.join(__dirname,'ui/sound.js'),fs.readFileSync(path.join(root,'brand/sounds.cjs'),'utf8')+'\n'+fs.readFileSync(path.join(root,'preview/sound.js'),'utf8'));
 fs.copyFileSync(path.join(root,'integrations/spotify.cjs'),path.join(__dirname,'ui/spotify-core.cjs'));

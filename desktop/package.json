@@ -1,7 +1,7 @@
 {
   "name": "fri-desktop",
   "productName": "FRI",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "A local calendar with a palette-based opaque workspace.",
   "author": "FRI contributors",
   "license": "UNLICENSED",
@@ -70,6 +70,10 @@
       "!node_modules/tesseract.js-core/*.wasm.js",
       "meeting-prompt.html",
       "meeting-prompt-view.js",
+      "inline-*.html",
+      "inline-view.js",
+      "inline.css",
+      "inline-reader.ps1",
       "!node_modules/@tesseract.js-data/eng/4.0.0/**/*"
     ],
     "asar": true,
@@ -126,6 +130,7 @@
       "hardenedRuntime": true
     },
     "asarUnpack": [
+      "inline-reader.ps1",
       "ocr.ps1",
       "node_modules/@hicccc77/electron-liquid-glass/**/*",
       "node_modules/{tesseract.js,tesseract.js-core,wasm-feature-detect,regenerator-runtime,bmp-js,zlibjs,is-url}/**/*",

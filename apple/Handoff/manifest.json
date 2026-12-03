@@ -35,7 +35,7 @@
     {
       "path": "apple/FRI/FRIImportView.swift",
       "mode": "utf8-lf",
-      "sha256": "4d5ef906fbc38bedb7e074a5f2d6d8d7fe86d5595b3e97a1dce66d5335c56ea7"
+      "sha256": "9a6c71b2a747077202cc488c7b458bbf38006101cbd3a83a292cc8e93e032efa"
     },
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
@@ -289,8 +289,7 @@
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/backup.cjs",
-      "mode": "linked-utf8-lf",
-      "target": "preview/backup.cjs",
+      "mode": "utf8-lf",
       "sha256": "f5969af11a50addbbc302e323a88c3351536b3bde8ec768932be6a16c9f2caa7"
     },
     {
@@ -320,20 +319,17 @@
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-actions.cjs",
-      "mode": "linked-utf8-lf",
-      "target": "preview/source-actions.cjs",
+      "mode": "utf8-lf",
       "sha256": "ef9e56ee61b6fefc8525de8607b1ff2df388420b7d0a9dfb780d3c977cdbccad"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
-      "mode": "linked-utf8-lf",
-      "target": "preview/source-intent.cjs",
+      "mode": "utf8-lf",
       "sha256": "6183094381834000157f9a543a31da90de5bfa5123fe43a29831bbaf94ce5396"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
-      "mode": "linked-utf8-lf",
-      "target": "preview/source-lifecycle.cjs",
+      "mode": "utf8-lf",
       "sha256": "29ad965a176f50eca2fba7f98dab6e013c891a16edf1f1f9d0decd2ce7b6c8a6"
     },
     {

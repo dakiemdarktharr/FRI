@@ -549,7 +549,15 @@ struct FRIImportView: View {
     private func connectCalendar() {
         Task {
             do {
-                guard try await eventStore.requestFullAccessToEvents() else { throw FRIImportFailure.calendarPermission }
+                // Keep EKEventStore on this actor; only the Bool/error crosses
+                // the SDK callback boundary (also supported by Xcode 16).
+                let granted: Bool = try await withCheckedThrowingContinuation { continuation in
+                    eventStore.requestFullAccessToEvents { allowed, error in
+                        if let error { continuation.resume(throwing:error) }
+                        else { continuation.resume(returning:allowed) }
+                    }
+                }
+                guard granted else { throw FRIImportFailure.calendarPermission }
                 let clock = CalendarClock.local, start = CalendarClock.local.startOfDay(for: .now)
                 guard let end = clock.date(byAdding: .day, value: 7, to: start) else { throw CalendarError.invalidDate }
                 let events = eventStore.events(matching: eventStore.predicateForEvents(withStart: start, end: end, calendars: nil))

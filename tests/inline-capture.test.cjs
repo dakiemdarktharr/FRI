@@ -19,11 +19,15 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+': recogn
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
-test('small-label form: 320–1440 px, light/dark, relative date and reschedule confirmation',async()=>{
+test('small-label form: 320–1440 px, actual theme and larger text, relative date and reschedule confirmation',async()=>{
  const browser=await chromium.launch();try{
   for(const width of [320,390,768,1440])for(const colorScheme of ['light','dark']){
    const context=await browser.newContext({viewport:{width,height:800},colorScheme});const page=await context.newPage();
-   await page.goto(url+'#fri-capture='+encodeURIComponent('hay đổi sang thứ 2 làm tiếp bài này'));
+   await page.goto(url);await page.waitForFunction(()=>window.FRI_PREVIEW);
+   await page.evaluate(()=>FRI_COMMAND('settings'));await page.locator('#theme-mode').selectOption(colorScheme);await page.locator('#text-setting').check();await page.getByRole('button',{name:'Xong',exact:true}).click();
+   assert.equal(await page.locator('html').getAttribute('data-theme'),colorScheme);
+   await page.getByRole('button',{name:'Sửa',exact:true}).click();await page.getByRole('menuitem',{name:'Công cụ lập kế hoạch',exact:true}).click();await page.getByRole('menuitem',{name:'Day · Nhận lịch từ văn bản',exact:true}).click();
+   await page.locator('#inline-text').fill('hay đổi sang thứ 2 làm tiếp bài này');
    await page.locator('.inline-small-label').click();assert.equal(await page.locator('#inline-date').inputValue(),'');assert.equal(await page.locator('#inline-submit').isDisabled(),true);
    await page.locator('#inline-date').fill('2026-12-07');await page.locator('#inline-time').fill('14:00');assert.equal(await page.locator('#inline-submit').isDisabled(),true);await page.locator('#inline-confirm-new').check();assert.equal(await page.locator('#inline-submit').isDisabled(),false);
    const overflow=await page.locator('#inline-form').evaluate(form=>{const r=form.getBoundingClientRect();return{left:r.left,right:r.right,width:innerWidth,scroll:form.scrollWidth,client:form.clientWidth}});assert.ok(overflow.left>=0&&overflow.right<=overflow.width+1&&overflow.scroll<=overflow.client+1,JSON.stringify(overflow));

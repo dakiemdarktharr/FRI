@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, lstat, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {typography} from '../brand/typography.mjs';
@@ -19,7 +19,13 @@ const importPlan=await readFile(path.join(here,'import-plan.cjs'),'utf8');
 const sourceIntent=await readFile(path.join(here,'source-intent.cjs'),'utf8');
 const inlineCapture=await readFile(path.join(here,'inline-capture.cjs'),'utf8')+'\n'+await readFile(path.join(here,'inline-web.js'),'utf8');
 const inlineCss=await readFile(path.join(here,'inline-web.css'),'utf8');
-await writeFile(path.join(here,'../apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs'),await readFile(path.join(here,'inline-capture.cjs'),'utf8'));
+// SwiftPM copies resource symlinks verbatim, leaving broken relative links in
+// the app bundle. Keep real, byte-identical resources for direct Xcode builds.
+for(const file of ['backup.cjs','inbox.cjs','import-plan.cjs','source-intent.cjs','source-actions.cjs','source-lifecycle.cjs','inline-capture.cjs']){
+ const target=path.join(here,'../apple/Packages/FRICore/Sources/FRICore/Resources',file);
+ if((await lstat(target).catch(()=>null))?.isSymbolicLink())await unlink(target);
+ await writeFile(target,await readFile(path.join(here,file)));
+}
 const reliable=[];for(const file of ['../desktop/calendar-state.cjs','backup.cjs','calendar-export.cjs','browser-store.cjs','source-lifecycle.cjs','source-actions.cjs','health.cjs'])reliable.push(await readFile(path.join(here,file),'utf8'));
 const reliableScript=reliable.join('\n');
 const inbox=await readFile(path.join(here,'inbox.cjs'),'utf8'),feed=await readFile(path.join(here,'feed.js'),'utf8');

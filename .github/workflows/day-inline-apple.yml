@@ -21,6 +21,7 @@ jobs:
           xcodegen generate --spec apple/project.yml
           cp apple/FRI.xcodeproj/project.pbxproj output/day-apple/project.pbxproj
       - name: Run native shared-core tests
+        timeout-minutes: 6
         run: |
           set -o pipefail
           swift test --package-path apple/Packages/FRICore 2>&1 | tee output/day-apple/swift-tests.log

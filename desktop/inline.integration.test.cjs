@@ -21,12 +21,34 @@ test('Windows: automatic foreground OCR without selection, anchored label, durab
  const chip=await waitWindow(ea,'inline-chip.html');
  console.log('Native test: chip opened');await chip.locator('#label').filter({hasText:'Add to Fri'}).waitFor();
  assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-chip.html')).isAlwaysOnTop()),true);
+ assert.equal(await ea.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.title==='Day test canvas').isFocused()),true,'label does not take focus');
+ const geometry=await ea.evaluate(async({BrowserWindow})=>{
+  const source=BrowserWindow.getAllWindows().find(w=>w.title==='Day test canvas'),bounds=source.getContentBounds();
+  const prefix=await source.webContents.executeJavaScript('document.querySelector("canvas").getContext("2d").measureText("Meet design team on ").width');
+  const line=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('468e94'));
+  return {expectedX:bounds.x+55+prefix,line:line?.getBounds()};
+ });
+ assert.ok(geometry.line&&Math.abs(geometry.line.x-geometry.expectedX)<8,JSON.stringify(geometry));
  await chip.screenshot({path:path.join(out,'label.png')});await chip.locator('#add').click();
  const editor=await waitWindow(ea,'inline-editor.html');
  await editor.locator('#time').waitFor();assert.equal(await editor.locator('#date').inputValue(),'2026-12-12');assert.equal(await editor.locator('#time').inputValue(),'15:00');
  await assert.rejects(editor.evaluate(()=>window.friInline.call('enable',{id:'window:0:0'})),/Action unavailable/);
  await editor.screenshot({path:path.join(out,'editor.png')});await editor.locator('#save').click();await editor.locator('#success').waitFor({state:'visible'});await main.waitForFunction(()=>window.FRI_PREVIEW.getState().tasks.length===1);
  const saved=await main.evaluate(()=>window.friDesktop.loadState());assert.equal(saved.state.tasks[0].time,'15:00');
+ await editor.waitForEvent('close');
+ await ea.evaluate(async({BrowserWindow})=>{
+  const source=new BrowserWindow({width:1100,height:600,x:80,y:80,title:'Day test tiếng Việt',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
+  await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<title>Day test tiếng Việt</title><body style="margin:0;background:white"><canvas id="source" width="1100" height="560"></canvas><script>const c=document.getElementById("source").getContext("2d");c.fillStyle="white";c.fillRect(0,0,1100,560);c.fillStyle="#172f35";c.font="28px Arial";c.fillText("Hẹn họp thiết kế ngày 09/12/2026 lúc 15h30",55,230);</script>'));source.focus();
+ });
+ const viChip=await waitWindow(ea,'inline-chip.html');await viChip.locator('#label').filter({hasText:'Thêm vào Fri'}).waitFor();await viChip.locator('#add').click();
+ const viEditor=await waitWindow(ea,'inline-editor.html');await viEditor.locator('#date').waitFor();assert.equal(await viEditor.locator('#date').inputValue(),'2026-12-09');assert.equal(await viEditor.locator('#time').inputValue(),'15:30');
+ const viTitle=await viEditor.locator('#event-title').inputValue();assert.equal(require('./ui/source-intent.cjs').fold(viTitle),'hop thiet ke');
+ await ea.evaluate(({BrowserWindow,nativeTheme})=>{nativeTheme.themeSource='dark';const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-editor.html'));w.setSize(640,700);w.webContents.setZoomFactor(2)});
+ assert.equal(await viEditor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'200% text does not overflow');
+ await viEditor.locator('#cancel').scrollIntoViewIfNeeded();await viEditor.screenshot({path:path.join(out,'editor-dark-200-percent.png')});
+ await Promise.all([viEditor.waitForEvent('close'),viEditor.locator('#cancel').click()]);
+ assert.equal((await main.evaluate(()=>window.friDesktop.loadState())).state.tasks.length,1,'cancel does not create a calendar event');
+ await ea.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('inline-settings.html'));w.show();w.focus()});
  await settings.locator('#pause').click();await settings.locator('#status').filter({hasText:'Đã tạm dừng'}).waitFor();assert.equal(ea.windows().some(p=>p.url().endsWith('inline-chip.html')),false);
- fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({scope:'Real Electron window capture + local Tesseract, controlled canvas fixture. Not Google Docs/Sheets.',date:new Date().toISOString(),saved:saved.state.tasks.map(({title,date,time})=>({title,date,time})),checks:['one-time-opt-in','automatic-foreground-no-selection','English-OCR','native-topmost-label','explicit-editor','encrypted-store','close-keeps-helper','pause','untrusted-action-denied']},null,2));
+ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({scope:'Real Electron window capture + local Tesseract, controlled canvas fixtures. Not Google Docs/Sheets.',date:new Date().toISOString(),geometry,vietnameseTitle:{source:'họp thiết kế',recognized:viTitle,accentExact:viTitle==='họp thiết kế'},saved:saved.state.tasks.map(({title,date,time})=>({title,date,time})),checks:['one-time-opt-in','automatic-foreground-no-selection','switch-window-without-prompt','English-and-Vietnamese-date-time-OCR','native-topmost-label','highlight-x-within-8px','no-focus-steal','explicit-editor','cancel-does-not-save','dark-200-percent','encrypted-store','close-keeps-helper','pause','untrusted-action-denied']},null,2));
 });

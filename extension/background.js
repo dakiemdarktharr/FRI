@@ -4,7 +4,17 @@ chrome.runtime.onInstalled.addListener(()=>chrome.contextMenus.create({id:'fri-r
 function review(text){if(typeof text!=='string'||text.length>1200||text.trim().length<5)return;return chrome.windows.create({url:target+'#fri-capture='+encodeURIComponent(text),type:'popup',width:480,height:720});}
 chrome.action.onClicked.addListener(async tab=>{
  if(!tab.id||!/^https?:\/\//.test(tab.url||''))return;
- await chrome.scripting.executeScript({target:{tabId:tab.id},files:['source-intent.cjs','inline-capture.cjs','content.js']}).catch(()=>chrome.action.setBadgeText({tabId:tab.id,text:'!'}));
+ const origin=new URL(tab.url).origin+'/*',id='day-'+new URL(tab.url).hostname.replace(/[^a-z0-9]/gi,'-');
+ try{
+  const existing=(await chrome.scripting.getRegisteredContentScripts({ids:[id]}))[0];
+  if(existing){await chrome.scripting.unregisterContentScripts({ids:[id]});for(const t of await chrome.tabs.query({url:origin}))void chrome.tabs.sendMessage(t.id,{type:'fri-stop'}).catch(()=>{});await chrome.permissions.remove({origins:[origin]});return}
+  if(!await chrome.permissions.request({origins:[origin]}))return;
+  await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['source-intent.cjs','inline-capture.cjs','content.js'],runAt:'document_idle',persistAcrossSessions:true}]);
+  for(const t of await chrome.tabs.query({url:origin}))await chrome.scripting.executeScript({target:{tabId:t.id},files:['source-intent.cjs','inline-capture.cjs','content.js']});
+ }catch{chrome.action.setBadgeText({tabId:tab.id,text:'!'})}
+});
+chrome.permissions.onRemoved.addListener(async()=>{
+ for(const script of await chrome.scripting.getRegisteredContentScripts())if(!await chrome.permissions.contains({origins:script.matches}))await chrome.scripting.unregisterContentScripts({ids:[script.id]});
 });
 chrome.contextMenus.onClicked.addListener(info=>{if(info.menuItemId==='fri-review')void review(info.selectionText)});
 chrome.runtime.onMessage.addListener((message,sender)=>{

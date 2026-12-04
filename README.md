@@ -10,7 +10,13 @@
 
 FRI giúp sinh viên đưa lịch học, bài nhóm, deadline và lời hẹn rời rạc vào một kế hoạch có thể kiểm tra, sửa và hoàn tác. Điểm mới của **Day**: khi người dùng gõ một lời hẹn Việt/Anh trong ô được hỗ trợ, FRI highlight đúng đoạn, hiện nhãn nhỏ và cho xác nhận thêm lịch. Đóng hết cửa sổ lịch vẫn giữ Day chạy nền.
 
-Gói này chứa **source ứng dụng** Windows/Electron, macOS/iOS native, Android alpha và tiện ích trình duyệt, kèm tài nguyên, lockfile, kiểm thử và hướng dẫn rebuild. **Không chứa mã website giới thiệu, video, slide, bộ cài, dependency đã cài hoặc dữ liệu cá nhân.** Thư mục `preview/` là giao diện dùng chung để build app desktop nên vẫn được giữ. SHA chính xác nằm trong `CONTEST-SOURCE.json` ở gốc ZIP.
+## Video demo
+
+[![Xem video demo FRI — MoMo Tech Contest 2026](https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.2-day-preview/FRI-MoMo-demo-preview.jpg)](https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.2-day-preview/FRI-MoMo-demo-latest.mp4)
+
+**[▶ Mở / tải video demo FRI](https://github.com/dakiemdarktharr/FRI/releases/download/v0.13.2-day-preview/FRI-MoMo-demo-latest.mp4)** · 2 phút 59 giây · Full HD · MP4
+
+Bản ZIP nộp bài chứa **source ứng dụng** Windows/Electron, macOS/iOS native, Android alpha và tiện ích trình duyệt, kèm tài nguyên, lockfile, kiểm thử và hướng dẫn rebuild. **Không chứa mã website giới thiệu, video, slide, bộ cài, dependency đã cài hoặc dữ liệu cá nhân.** Video demo được cung cấp riêng qua GitHub Releases. Thư mục `preview/` là giao diện dùng chung để build app desktop nên vẫn được giữ. SHA chính xác nằm trong `CONTEST-SOURCE.json` ở gốc ZIP.
 
 ## 1. Cách chạy ứng dụng từ mã nguồn
 

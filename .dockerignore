@@ -14,8 +14,6 @@ docs
 !index.html
 website/node_modules
 website/public
-!website/page.html
-!website/product-stories.html
 output/
 test-results
 

@@ -23,7 +23,7 @@ kit.push(...['CalendarState.swift','SourceInbox.swift','BackupIntegrity.swift','
 kit.push(...['SourceLifecycleTests.swift','BackupIntegrityTests.swift'].map(n=>'apple/Packages/FRICore/Tests/FRICoreTests/'+n));
 kit.push('apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs','apple/Packages/FRICore/Tests/FRICoreTests/NativeSourceTests.swift','apple/Tools/verify-native-sources.cjs','docs/apple/verification/native-source-followup-2026-12-02.md');
 kit.push('apple/Tools/handoff-digest.cjs','apple/Tools/handoff-digest.test.cjs','website/verify-native-source-review.cjs');
-kit.push('docs/apple/19-0110-REBUILD.md','apple/project.yml','apple/FRI.xcodeproj/project.pbxproj','website/verify-layout.cjs');
+kit.push('docs/apple/19-0110-REBUILD.md','apple/project.yml','apple/FRI.xcodeproj/project.pbxproj');
 canonical.push('preview/inline-capture.cjs','preview/inline-web.js','preview/inline-web.css','desktop/inline-assistant.cjs','desktop/inline.css');
 kit.push('docs/inline-capture-design.md','docs/apple/20-DAY-INLINE-REBUILD.md','apple/FRI/FRIInlineAgent.swift','apple/Shared/FRIInlineEditor.swift','apple/Share/ShareViewController.swift','apple/Config/Share-Info.plist','apple/Packages/FRICore/Sources/FRICore/InlineCapture.swift','apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs','apple/Packages/FRICore/Tests/FRICoreTests/InlineCaptureTests.swift');
 kit.push('docs/apple/21-DAY-TYPING-REBUILD.md','docs/day-typing-research.md','apple/FRI/FRIEditAccessibility.swift');

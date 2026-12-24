@@ -1,0 +1,12 @@
+export const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+export const date=s=>new Date(s+'T12:00:00');
+export const shift=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)};
+export const monday=s=>shift(s,-((date(s).getDay()+6)%7));
+export const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+export const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');
+export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const session={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}}};
+export const local={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+export const MARK='<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M23 54c-1-12-1-24 0-36C24 8 33 5 43 8l-2 9c-5-2-9-1-9 5l15-1 1 9-16 2 1 22Z"/><path d="M46 48c1-4 8-5 11-1 3 9-9 12-11 1Z"/></svg>';

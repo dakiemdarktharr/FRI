@@ -18,7 +18,7 @@ const report = { at: new Date().toISOString(), engine, clock: '2030-01-01T01:00:
    let file = name === '/verify/native-source.cjs' ? resource : path.resolve(site, '.' + name);
    if (file !== resource && file !== site && !file.startsWith(site + path.sep)) throw Error('Path outside site');
    if (fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-   for (const header of require('./vercel.json').headers[0].headers) res.setHeader(header.key, header.value);
+   for (const header of require('./vercel.json').headers.filter(r=>RegExp('^'+r.source+'$').test('/app/classic/')).flatMap(r=>r.headers)) res.setHeader(header.key, header.value);
    res.setHeader('Content-Type', ({ '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.wasm': 'application/wasm', '.gz': 'application/gzip' })[path.extname(file)] || 'application/octet-stream');
    res.end(fs.readFileSync(file));
   } catch { res.writeHead(404).end(); }
@@ -41,7 +41,7 @@ const report = { at: new Date().toISOString(), engine, clock: '2030-01-01T01:00:
  };
  try {
   await page.clock.setFixedTime(new Date(report.clock));
-  const response = await page.goto(origin + '/app/'); report.appSHA256 = sha(await response.body());
+  const response = await page.goto(origin + '/app/classic/'); report.appSHA256 = sha(await response.body());
   await page.waitForFunction(() => window.FriImport && window.FRI_TOOLS);
   await page.addScriptTag({ url: origin + '/verify/native-source.cjs' });
   const originalRows = await rows({}); assert.equal(originalRows[0].time, '09:00'); assert.equal(originalRows[0].sourceDtstamp, '');

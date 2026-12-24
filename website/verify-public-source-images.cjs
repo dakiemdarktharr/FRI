@@ -12,7 +12,7 @@ const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
  try{
   const context=await browser.newContext({timezoneId:'Asia/Ho_Chi_Minh'}),page=await context.newPage();await page.clock.setFixedTime(new Date(report.referenceNow));
   await page.route('**/*',r=>{const u=new URL(r.request().url());if(['http:','https:'].includes(u.protocol)&&(u.origin!==origin||!['GET','HEAD'].includes(r.request().method()))){report.blockedRequests.push(u.origin+u.pathname);return r.abort()}return r.continue()});page.on('pageerror',e=>report.errors.push(e.message));
-  const response=await page.goto(origin+'/app/');report.appSHA256=sha(await response.body());await page.waitForFunction(()=>window.FriInbox&&window.friBrowser);
+  const response=await page.goto(origin+'/app/classic/');report.appSHA256=sha(await response.body());await page.waitForFunction(()=>window.FriInbox&&window.friBrowser);
   for(const source of manifest.sources){
    const bytes=fs.readFileSync(path.join(fixtures,source.file));assert.equal(sha(bytes),source.sha256);
    const result=await page.evaluate(async input=>{

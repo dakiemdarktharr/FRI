@@ -1,3 +1,11 @@
+# Website assets
+
+- **Unbounded**, weight 800, by The Unbounded Project Authors. SIL Open Font License 1.1, see `src/fonts/OFL-Unbounded.txt`.
+- **Be Vietnam Pro**. SIL Open Font License 1.1, see `brand/fonts/be-vietnam-pro/OFL.txt`.
+- **three.js**. MIT licence, copied to `/assets/THREE-LICENSE.txt` by the build.
+
+The pool, mats and lifebuoy are drawn by code in `src/`. The footage below belongs to earlier versions of the site and is no longer published.
+
 # Ocean footage
 
 Ocean source: **Waves Breaking at the Beach Shore**, Maor Attias, Pexels video 5193615.

@@ -1,10 +1,10 @@
 const {chromium,webkit}=require('../tests/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 (async()=>{
- const root=path.resolve('website/public'),headers=require('./vercel.json').headers[0].headers;
+ const root=path.resolve('website/public'),headers=require('./vercel.json').headers.filter(r=>RegExp('^'+r.source+'$').test('/app/classic/')).flatMap(r=>r.headers);
  const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!file.startsWith(root+path.sep)&&file!==root){res.writeHead(403).end();return}try{if(fs.statSync(file).isDirectory())file=path.join(file,'index.html');const ext=path.extname(file),mime={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.gz':'application/gzip','.png':'image/png','.mp4':'video/mp4'};for(const h of headers)res.setHeader(h.key,h.value);res.setHeader('Content-Type',mime[ext]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end()}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const origin=process.env.FRI_WEB_URL||'http://127.0.0.1:'+server.address().port,base=new URL('/app/',origin).href;
+ const origin=process.env.FRI_WEB_URL||'http://127.0.0.1:'+server.address().port,base=new URL('/app/classic/',origin).href;
  const browser=await (process.env.FRI_BROWSER==='webkit'?webkit:chromium).launch();const page=await browser.newPage({viewport:{width:1440,height:980},reducedMotion:'reduce',timezoneId:'Asia/Ho_Chi_Minh'});
  const errors=[],uploads=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.method()!=='GET'&&r.method()!=='HEAD')uploads.push(r.url())});
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('fri-web-calendar-v1')));

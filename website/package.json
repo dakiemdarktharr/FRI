@@ -1,1 +1,1 @@
-{"name":"fri-website","private":true,"version":"0.3.0","scripts":{"build":"node build.mjs","test":"node verify-v2.cjs"},"engines":{"node":">=22"},"dependencies":{"@tesseract.js-data/eng":"1.0.0","@tesseract.js-data/vie":"1.0.0","tesseract.js":"7.0.0"}}
+{"name":"fri-website","private":true,"version":"0.3.0","scripts":{"build":"node build.mjs","test":"node verify-site.cjs"},"engines":{"node":">=22"},"dependencies":{"@tesseract.js-data/eng":"1.0.0","@tesseract.js-data/vie":"1.0.0","esbuild":"0.28.2","tesseract.js":"7.0.0","three":"0.188.0"}}

@@ -2,7 +2,11 @@
 
 Production: https://getfri.vercel.app
 
-Build from source at the repository root:
+Home, pricing and the browser calendar are one small app without a framework. The week is a swimming pool: seven lanes, the hours run down the water, plans are inflatable mats and deadlines carry a lifebuoy.
+
+## Build and open it
+
+Run from the repository root:
 
 ```sh
 npm ci --prefix preview
@@ -12,16 +16,30 @@ node website/build.mjs
 node scripts/serve-candidate.cjs
 ```
 
-Open http://127.0.0.1:4173/ or `/app/`. The generated `FRI-website.html` and `FRI-liquid-glass.html` are ignored build outputs, not tracked source. Vercel builds the shared app renderer first. Website source/media remain in this repo for deployment and are excluded from the app-only contest ZIP.
+Open http://127.0.0.1:4173/. The build also writes `FRI-website.html`, the whole site in one file that opens with a double-click. Only the hosted build can read pictures and open the classic calendar. Both outputs are ignored by git.
 
-The intro loads, opens a black screen and builds from one notification into a 1,300 ms burst. A single-action Windows XP-style popup opens the landing page. One full demo window begins halfway down the hero and is revealed as the visitor scrolls. Hero text cycles through Fri, its mission and the naive Fri mark with 300 ms scramble transitions and 1,300 ms holds.
+For work on `src/` alone, `node website/build-site.mjs` is quicker. It clears `public/`, so run the full build before you serve the classic calendar again.
 
-Real beach footage is processed to halftone every frame. The 9.2-second loop runs at 1.18 times the source speed; a soft closing dissolve avoids a hard cut. Footer tiles move continuously and fade/blur behind copy. The footer reveals beneath the main page. Pricing has its own URL, curtain transition and pointer-relative tilt. Premium is Coming soon; there is no payment or signup backend.
+## Where things are
 
-Reduced-motion users see a still ocean and still demo. A keyboard-focus-only motion control remains available for accessibility. Windows downloads the current x64 installer; macOS keeps the published 0.13.1 universal preview and earlier Intel option. Linux opens the current browser app at `/app/`; Android keeps the local alpha.
+| Path | What it does |
+| --- | --- |
+| `src/main.js` | Pages, navigation, transitions and loading screen |
+| `src/pool.js`, `src/shaders.js` | The water, lane ropes and mats, in three.js and GLSL |
+| `src/home.js`, `src/messages.js`, `src/pricing.js` | Home and pricing |
+| `src/calendar.js`, `src/import-panel.js` | The calendar at `/app/` |
+| `src/engine.js` | Loads the storage, reading and planning code shared with the desktop app |
+| `src/i18n.js` | English and Vietnamese text |
+| `browser-runtime.js` | The classic calendar at `/app/classic/` |
 
-Run `node website/verify-v2.cjs` after installing tests dependencies and Chromium/WebKit. Set FRI_SKIP_FRAMES=1 for an interaction-only run. See [current Day evidence](../docs/day-0132-verification.md) and [asset provenance/license](assets/NOTICE.md).
+Both calendars use the same storage, so plans made in one appear in the other. Without WebGL the pool is drawn with plain page elements. With reduced motion the water stands still.
 
-## Working calendar
+## Privacy and security
 
-`/app/` is the real browser calendar, separate from the autoplay marketing demonstration. Data stays in this browser. Images are recognized locally with lazily loaded Tesseract; text, ICS, CSV and JSON imports are staged before explicit commit. Authenticated websites, PDF/DOCX and native widgets require desktop. Run `node website/verify-product.cjs`; set `FRI_WEB_URL=https://getfri.vercel.app/` to test production. `/build.json` exposes the deployed source revision and platform versions only.
+Plans stay in the browser and nothing is uploaded. Pictures are read on the device by Tesseract from `/ocr/`. `vercel.json` blocks inline scripts and all other origins on every page. The classic calendar has its own, looser policy because its scripts are part of the page.
+
+## Check it
+
+`npm ci --prefix tests`, then `node website/verify-site.cjs`. Set `FRI_BROWSER=webkit` for the second engine or `FRI_WEB_URL` for a deployed address. `verify-product`, `verify-source-lifecycle` and `verify-recovery` cover the classic calendar and the shared engine.
+
+`/build.json` shows the deployed source revision and platform versions only. See [asset licences](assets/NOTICE.md).

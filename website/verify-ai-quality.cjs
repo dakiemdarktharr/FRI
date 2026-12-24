@@ -137,7 +137,7 @@ function evaluatorSelfTest() {
 }
 async function serve() {
   const directory = path.join(root, 'website/public');
-  const headers = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8')).headers[0].headers;
+  const headers = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8')).headers.filter(r=>RegExp('^'+r.source+'$').test('/app/classic/')).flatMap(r=>r.headers);
   const server = http.createServer((request, response) => {
     try {
       let file = path.resolve(directory, '.' + decodeURIComponent(new URL(request.url, 'http://local').pathname));
@@ -176,7 +176,7 @@ async function main() {
   const report = { schema: 1, startedAt, evaluatorSha256: sha(fs.readFileSync(__filename)), split, heldoutStatus: split === 'heldout' ? (fs.existsSync(usedPath) ? 'previously-exposed-regression' : 'first-heldout-run') : 'development', repeatReason: args['repeat-heldout'] || null, engine, platform: process.platform, node: process.version, timezone: corpus.timezone, referenceNow: corpus.referenceNow, corpusSha256: frozen.corpusSha256, fixtureManifestSha256: sha(fs.readFileSync(path.join(corpusDirectory, 'frozen-manifest.json'))), scope: 'Actual shipped local OCR, text extraction and pure lifecycle/planning pipeline. No calendar save/UI flow, hosted model or human study.', syntheticOnly: true, phonePhotographs: false, expectedLabelsSentToBrowser: false, limitations: corpus.limitations, blockedRequests: [], browserErrors: [], results: [] };
   try { report.commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(); report.dirtyFiles = execFileSync('git', ['status', '--short'], { cwd: root, encoding: 'utf8' }).trim().split('\n'); } catch { report.commit = null; }
   const local = process.env.FRI_WEB_URL ? null : await serve();
-  const origin = process.env.FRI_WEB_URL || local.origin, base = new URL('/app/', origin).href;
+  const origin = process.env.FRI_WEB_URL || local.origin, base = new URL('/app/classic/', origin).href;
   report.base = base;
   let browser;
   try {

@@ -194,7 +194,17 @@ final class FRISpotifyConnect {
         let id = clientID
         let current = generation
         let pending = Task {
-            let next = try await api.refresh(previous, clientID: id)
+            let next: FRISpotifyTokens
+            do { next = try await api.refresh(previous, clientID: id) } catch FRISpotifyError.revoked {
+                guard generation == current else { throw CancellationError() }
+                try await keychain.delete()
+                guard generation == current else { throw CancellationError() }
+                self.tokens = nil
+                connected = false
+                playback = nil
+                devices = []
+                throw FRISpotifyError.revoked
+            }
             guard generation == current else { throw CancellationError() }
             try await keychain.write(next)
             guard generation == current else { throw CancellationError() }

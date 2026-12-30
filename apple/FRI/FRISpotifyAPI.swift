@@ -3,13 +3,15 @@ import Foundation
 @preconcurrency import Security
 
 enum FRISpotifyError: LocalizedError {
-    case authorization, expired, denied, keychain, invalidResponse, status(Int), throttled(Date)
+    case authorization, expired, denied, revoked, client, keychain, invalidResponse, status(Int), throttled(Date)
 
     var errorDescription: String? {
         switch self {
         case .authorization: "FRI could not open the Spotify sign-in. Try again."
         case .expired: "Spotify sign-in expired. Start again from FRI."
         case .denied: "Spotify sign-in was declined. Check access to your developer app."
+        case .revoked: "Your Spotify session has ended or access was removed. Connect again."
+        case .client: "Spotify did not accept this app. Check the Client ID. Your connection is kept."
         case .keychain: "Unlock Keychain and allow FRI to manage the Spotify connection."
         case .invalidResponse: "Spotify returned an unexpected response. Try again."
         case .status(400), .status(401): "Spotify authorization is no longer valid. Disconnect and connect again."
@@ -116,8 +118,13 @@ struct FRISpotifyAPI: Sendable {
     }
 
     func redeem(_ code: String, clientID: String, transaction: FRISpotifyAuthorization) async throws -> FRISpotifyTokens {
-        try await tokens(["grant_type": "authorization_code", "code": code, "client_id": clientID,
-                          "redirect_uri": transaction.redirect.absoluteString, "code_verifier": transaction.verifier])
+        do {
+            return try await tokens(["grant_type": "authorization_code", "code": code, "client_id": clientID,
+                                     "redirect_uri": transaction.redirect.absoluteString, "code_verifier": transaction.verifier])
+        } catch FRISpotifyError.revoked {
+            // A refused sign-in code says nothing about a saved session.
+            throw FRISpotifyError.expired
+        }
     }
 
     func refresh(_ previous: FRISpotifyTokens, clientID: String) async throws -> FRISpotifyTokens {
@@ -138,11 +145,22 @@ struct FRISpotifyAPI: Sendable {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data((form.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B").utf8)
-        let (data, _) = try await response(request)
-        let reply = try JSONDecoder().decode(Reply.self, from: data)
+        let (status, data, retry) = try await send(request)
+        if status == 400 || status == 401 { throw Self.refusal(data) }
+        let reply = try JSONDecoder().decode(Reply.self, from: accepted(status, data, retry))
         guard let refresh = reply.refresh_token ?? fallbackRefresh, !refresh.isEmpty, !reply.access_token.isEmpty,
               (1...86_400).contains(reply.expires_in) else { throw FRISpotifyError.invalidResponse }
         return FRISpotifyTokens(access: reply.access_token, refresh: refresh, expiry: .now.addingTimeInterval(Double(reply.expires_in)))
+    }
+
+    /// Only an explicit `invalid_grant` means the grant is dead. A wrong app setup or an unclear reply does not.
+    private static func refusal(_ data: Data) -> FRISpotifyError {
+        struct Reply: Decodable { let error: String }
+        switch (try? JSONDecoder().decode(Reply.self, from: data))?.error {
+        case "invalid_grant": return .revoked
+        case "invalid_client", "unauthorized_client": return .client
+        default: return .invalidResponse
+        }
     }
 
     func playback(access: String) async throws -> FRISpotifyPlayback? {
@@ -178,12 +196,16 @@ struct FRISpotifyAPI: Sendable {
 
     private func response(_ request: URLRequest) async throws -> (Data, Int) {
         let (status, data, retry) = try await send(request)
+        return (try accepted(status, data, retry), status)
+    }
+
+    private func accepted(_ status: Int, _ data: Data, _ retry: String?) throws -> Data {
         if status == 429 {
             let seconds = retry.flatMap(Int.init) ?? 15
             throw FRISpotifyError.throttled(.now.addingTimeInterval(Double(max(1, seconds))))
         }
         guard (200..<300).contains(status) else { throw FRISpotifyError.status(status) }
-        return (data, status)
+        return data
     }
 
     private static let session: URLSession = {

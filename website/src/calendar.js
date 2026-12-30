@@ -27,10 +27,21 @@ function load(){
     catch(e){cal=sample();mode='memory';notice=t('memory')+(reason(e)?' '+reason(e):'')}
   })();
 }
-async function persist(next){ // answers with an error text, or nothing
+async function persist(next,base=saved){ // answers with an error text, or nothing
   if(mode==='memory'||mode==='sample'){cal=next;return ''}
-  try{const r=await store.saveState(saved,next);saved=cal=r.state;return ''}
+  try{const r=await store.saveState(base,next);saved=cal=r.state;return ''}
   catch(e){try{const r=await store.refresh();if(r.state)saved=cal=r.state}catch{}return e?.code==='FRI_STALE_STATE'?t('conflictStale'):t('saveFail',{why:reason(e)}).trim()}
+}
+// Undo reverses the change that was asked for, on top of whatever is saved by now.
+// Restoring the old list instead would drop what another tab saved in between.
+function inverse(asked,before){
+  const kind=mode;let used=false;
+  return async()=>{
+    if(used)return '';used=true;
+    if(mode!==kind)return t('conflictStale');
+    if(kind==='saved')return persist(before,asked);
+    try{cal=State.merge(cal,asked,before);return ''}catch{return t('conflictStale')}
+  };
 }
 
 export const appHTML=()=>`<section class="deck app-deck" id="app-deck"><h1 class="sr" id="h1" tabindex="-1">${t('titleApp')}</h1>
@@ -59,12 +70,13 @@ export function mountApp({pool,root,go,data,toast}){
   async function commit(next,say,{undo=true,clear=false}={}){
     const before=cal,wasSample=mode==='sample';
     if(wasSample&&clear){next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-'))};mode='saved';saved=null}
-    const bad=await persist(next);
+    const back=undo&&say&&!(wasSample&&clear)?inverse(next,before):null,bad=await persist(next);
     if(bad){if(wasSample&&clear)mode='sample';if(off.signal.aborted)return false;render();toast(bad);return false}
     if(off.signal.aborted)return true;render();
-    if(say)toast(wasSample&&clear?t('sampleGone'):say,undo&&!(wasSample&&clear)?{label:t('undo'),run:()=>commit({...cal,tasks:before.tasks},'')}:null);
+    if(say)toast(wasSample&&clear?t('sampleGone'):say,back&&undoAction(back));
     return true;
   }
+  const undoAction=back=>({label:t('undo'),run:async()=>{const bad=await back();if(off.signal.aborted)return;render();if(bad)toast(bad)}});
   const withTask=p=>({...cal,tasks:cal.tasks.some(q=>q.id===p.id)?cal.tasks.map(q=>q.id===p.id?p:q):[...cal.tasks,p]});
   const update=(p,say)=>commit(withTask(p),say);
   const clash=p=>isDue(p)||p.allDay?null:cal.tasks.find(q=>q.id!==p.id&&!isDue(q)&&!q.allDay&&q.date===p.date&&mins(q.time)<end(p)&&mins(p.time)<end(q));
@@ -261,7 +273,7 @@ export function mountApp({pool,root,go,data,toast}){
   $('#m-restore').onclick=()=>$('#restore-file').click();
   $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>State.MAX_BYTES+4096)throw Error(t('tooBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r.state))}catch(x){toast(t('readFail',{why:reason(x)}))}};
   function confirmRestore(next){draft=null;panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p><div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
-    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const old=mode==='sample'?null:cal;if(mode==='sample'){mode='saved';saved=null}const bad=await persist(next);closePanel();toast(bad||t('restored'),!bad&&old?{label:t('undo'),run:async()=>{await persist(old);render()}}:null)}}
+    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const old=mode==='sample'?null:cal;if(mode==='sample'){mode='saved';saved=null}const back=old&&inverse(next,old),bad=await persist(next);closePanel();toast(bad||t('restored'),!bad&&back?undoAction(back):null)}}
   $('#bring').onclick=()=>askLeave(()=>{draft=null;ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
     importer=mountImport({panel,existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';closePanel();if(await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}});render()});
 

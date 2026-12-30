@@ -1,10 +1,9 @@
 name: Apple handoff integrity
+# The manifest records files from the whole repository, so every change is checked.
 on:
   push:
     branches: [main]
-    paths: ['apple/Handoff/**', 'apple/Tools/rebuild-*', 'apple/Tools/archive-on-mac.sh', 'apple/Tools/package-native-mac.sh', 'CODEX-APPLE-REBUILD.md', 'docs/apple/10-*', 'docs/apple/11-*', 'docs/apple/12-*', '.github/workflows/apple-handoff.yml']
   pull_request:
-    paths: ['apple/Handoff/**', 'apple/Tools/rebuild-*', 'apple/Tools/archive-on-mac.sh', 'apple/Tools/package-native-mac.sh', 'CODEX-APPLE-REBUILD.md', 'docs/apple/10-*', 'docs/apple/11-*', 'docs/apple/12-*', '.github/workflows/apple-handoff.yml']
   workflow_dispatch:
 permissions:
   contents: read

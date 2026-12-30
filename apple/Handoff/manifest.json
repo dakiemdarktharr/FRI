@@ -425,7 +425,7 @@
     {
       "path": "apple/Tools/rebuild-handoff.cjs",
       "mode": "utf8-lf",
-      "sha256": "041bdbf256e99479606cf895367883be6bebb4bc1324bca66b7310acd167e33f"
+      "sha256": "ce7eebef33dd21169e3c6aff0be97b2b9838f1e6dd5346454db8d9025fb48f29"
     },
     {
       "path": "apple/Tools/rebuild-on-mac.sh",
@@ -900,12 +900,12 @@
     {
       "path": "integrations/spotify.cjs",
       "mode": "utf8-lf",
-      "sha256": "5df00fe96ac908eedc31ba2d15c3b7225871129fec2cfa9a8733f8bb7cde6ccc"
+      "sha256": "9136a1ea72502717ad8cbfee2674f91b96e3c25635040b86ba55e733263d85ab"
     },
     {
       "path": "integrations/spotify.test.cjs",
       "mode": "utf8-lf",
-      "sha256": "d17b4cba562455cdac1f4ab24cf0783f1a809ef97d8da4eed387cc87ccd0571d"
+      "sha256": "ec775f34b49e2395195a4bf4439b053c6d4352550f976dd5ace485247be4a174"
     },
     {
       "path": "mobile/metro.config.js",
@@ -920,7 +920,7 @@
     {
       "path": "mobile/modules/fri-android/android/src/main/java/expo/modules/friandroid/SpotifyConnection.kt",
       "mode": "utf8-lf",
-      "sha256": "7412a7f6555164a38e9486f51f722181f6eb63973b7235d6c77354f6b8696ced"
+      "sha256": "777bfc3969cd87e844289dd1bfd70919b615b369734d39daff94904cb87789b7"
     },
     {
       "path": "mobile/src/app/(tabs)/calendar.tsx",
@@ -965,7 +965,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "3f26788a001bf147cfbf345d0ef95aabdd077077c2309fa35f3fc16d29b0efb5"
+      "sha256": "50320dc0d2543fba2b2e0d2a4a37abcf96b2692e9980afb6b9ea25b2b8824d10"
     },
     {
       "path": "preview/backup.cjs",
@@ -975,7 +975,7 @@
     {
       "path": "preview/brand.css",
       "mode": "utf8-lf",
-      "sha256": "cbd5895a3a43b4b1a055df62951355a8669edeaac8b9c9b1c25d831a09f0f8f7"
+      "sha256": "f27f43122583cb030e7ada3ebfd363f76cf14ed9cc98b83ae287c1bcb38210dc"
     },
     {
       "path": "preview/calendar-source.js",

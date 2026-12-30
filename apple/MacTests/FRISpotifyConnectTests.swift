@@ -214,6 +214,55 @@ final class FRISpotifyConnectTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "FRI.Spotify.ClientID"), clientID)
     }
 
+    func testOnlyARevokedRefreshTokenEndsTheSession() async throws {
+        let cases: [(Int, String, Bool)] = [
+            (400, "{\"error\":\"invalid_grant\"}", false), (401, "{\"error\":\"invalid_grant\"}", false),
+            (400, "{\"error\":\"invalid_client\"}", true), (401, "{\"error\":\"invalid_client\"}", true),
+            (400, "", true), (401, "<html>proxy</html>", true), (400, "{\"error\":{\"message\":\"invalid_grant\"}}", true),
+            (429, "{\"error\":\"invalid_grant\"}", true), (500, "{\"error\":\"invalid_grant\"}", true), (503, "", true)
+        ]
+        for (status, body, kept) in cases {
+            let domain = "fri.spotify.tests." + UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+            let directory = FileManager.default.temporaryDirectory.appending(path: domain)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+            defer {
+                try? FileManager.default.removeItem(at: directory)
+                defaults.removePersistentDomain(forName: domain)
+            }
+            let password = UUID().uuidString
+            var created: SecKeychain?
+            XCTAssertEqual(SecKeychainCreate(directory.appending(path: "test.keychain").path, UInt32(password.utf8.count),
+                                             password, false, nil, &created), errSecSuccess)
+            let file = try XCTUnwrap(created)
+            defer { _ = SecKeychainDelete(file) }
+            let keychain = FRISpotifyKeychain(service: domain, isolatedKeychain: file)
+            try await keychain.write(.init(access: "old", refresh: "saved-refresh", expiry: .now.addingTimeInterval(-60)))
+            defaults.set(clientID, forKey: "FRI.Spotify.ClientID")
+            let api = FRISpotifyAPI { request in
+                XCTAssertEqual(request.url?.host, "accounts.spotify.com", "A failed refresh must not reach the player")
+                return (status, Data(body.utf8), nil)
+            }
+            let connection = FRISpotifyConnect(api: api, keychain: keychain, defaults: defaults)
+            await connection.load()
+            XCTAssertTrue(connection.connected)
+            await connection.poll()
+            XCTAssertEqual(connection.connected, kept, "\(status) \(body)")
+            let saved = try await keychain.read()
+            XCTAssertEqual(saved?.refresh, kept ? "saved-refresh" : nil, "\(status) \(body)")
+            XCTAssertNotNil(connection.message)
+            XCTAssertFalse(connection.message?.contains("saved-refresh") ?? false)
+        }
+    }
+
+    func testARefusedSignInCodeIsNotARevokedSession() async throws {
+        let api = FRISpotifyAPI { _ in (400, Data("{\"error\":\"invalid_grant\"}".utf8), nil) }
+        do {
+            _ = try await api.redeem("code", clientID: clientID, transaction: FRISpotifyAuthorization(port: 45678))
+            XCTFail("A refused code should not produce a session.")
+        } catch FRISpotifyError.expired {}
+    }
+
     private func parameters(_ url: URL) -> [String: String] {
         Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [])
             .compactMap { item in item.value.map { (item.name, $0) } })

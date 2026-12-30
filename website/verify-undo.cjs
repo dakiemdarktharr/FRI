@@ -14,6 +14,8 @@ const now=new Date('2030-01-02T01:00:00Z'),day='2030-01-02';
 const plan=(id,title,time,x={})=>({id,title,date:day,time,duration:60,kind:'schedule',category:'Personal',location:'',notes:'',done:false,...x});
 const A=plan('plan-a','Alpha','09:00',{location:'Room 1',notes:'bring notes'}),B=plan('plan-b','Beta','11:00',{category:'Work'}),D=plan('plan-d','Delta','15:00');
 const calendar=tasks=>({version:1,tasks,tabs:[day],active:day,settings:{theme:'light',palette:'aqua',workspaceAppearance:1,sounds:false},widgets:['upnext'],collections:['Work','Personal'],finished:[],drafts:[]});
+// WebKit reports this notice as a page error when a resize is delivered a frame later. Nothing is lost or stopped.
+const resizeNotice='ResizeObserver loop completed with undelivered notifications.';
 const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
 
 (async()=>{
@@ -28,7 +30,7 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
   async function expectSaved(page,want,why){let got;for(let i=0;i<50;i++){got=await saved(page);try{assert.deepEqual(byId(got),byId(want));assert.equal(got.length,want.length);return}catch{await page.waitForTimeout(100)}}assert.deepEqual(byId(got),byId(want),why)}
   const shown=page=>page.locator('.plan.live').evaluateAll(e=>e.map(x=>x.dataset.id).sort());
   const expectShown=async(page,ids)=>{await page.waitForFunction(ids=>JSON.stringify([...document.querySelectorAll('.plan.live')].map(e=>e.dataset.id).sort())===ids,JSON.stringify([...ids].sort()),{timeout:8000,polling:100}).catch(async()=>assert.deepEqual(await shown(page),[...ids].sort()))};
-  async function tab(context,route='/app/?nogl'){const page=await context.newPage();page.on('pageerror',e=>context.errors.push(e.message));
+  async function tab(context,route='/app/?nogl'){const page=await context.newPage();page.on('pageerror',e=>{if(e.message!==resizeNotice)context.errors.push(e.message)});
     await page.clock.setFixedTime(now);
     // Undo is offered for seven seconds. A slow machine may need longer between two tabs.
     await page.addInitScript(()=>{const wait=window.setTimeout;window.setTimeout=(run,ms,...rest)=>wait(run,ms===7000?120000:ms,...rest)});

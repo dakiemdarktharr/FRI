@@ -31,6 +31,9 @@ async function main() {
   if (!development && !process.env.CSC_LINK && !run('security',['find-identity','-v','-p','codesigning']).includes('Developer ID Application:')) {
     throw new Error('Install a Developer ID Application certificate with its private key, or configure CSC_LINK in CI');
   }
+  // Development artifacts are thrown away after a test run. The default level took 17 of the
+  // job's 25 minutes; releases keep it for the smallest download.
+  if (development) process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL ??= '1';
   require('../prepare.cjs');
   require('./prepare-build-dependencies.cjs')();
   const {build, Platform, Arch} = require('electron-builder');

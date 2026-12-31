@@ -19,7 +19,7 @@ jobs:
       matrix:
         os: [windows-2025, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:

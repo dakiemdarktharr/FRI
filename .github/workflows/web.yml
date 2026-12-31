@@ -75,7 +75,11 @@ jobs:
       - run: node website/verify-product.cjs
       - run: node website/verify-source-lifecycle.cjs
       - run: node website/verify-recovery.cjs
-      - run: node --test scripts/check-contest-freeze.test.cjs
+      - run: node --test scripts/check-contest-freeze.test.cjs test-portal/portal.test.cjs
+      - if: matrix.browser == 'chromium'
+        run: |
+          node extension/build.mjs
+          node --test --test-concurrency=1 tests/inline-capture.test.cjs tests/inline-extension.test.cjs
       - run: node website/verify-site.cjs
       - run: node website/verify-undo.cjs
       - run: node website/verify-calendar.cjs
@@ -88,6 +92,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - run: python3 scripts/source_submission_test.py
       - run: docker build -t fri-web:test .
       - run: docker run -d --name fri-test -p 127.0.0.1:8080:8080 fri-web:test
       - run: |

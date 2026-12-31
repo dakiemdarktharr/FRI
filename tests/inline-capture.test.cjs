@@ -2,7 +2,7 @@
 const {test,before,after}=require('node:test'),assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'../website/public');let server,url;
-before(async()=>{server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://local').pathname),file=path.resolve(root,'.'+name+(name.endsWith('/')?'index.html':''));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}try{const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file))}catch{res.writeHead(404).end()}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));url='http://127.0.0.1:'+server.address().port+'/app/'});
+before(async()=>{server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://local').pathname),file=path.resolve(root,'.'+name+(name.endsWith('/')?'index.html':''));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}try{const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file))}catch{res.writeHead(404).end()}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));url='http://127.0.0.1:'+server.address().port+'/app/classic/'});
 after(()=>server?.close());
 for(const [name,engine] of Object.entries({chromium,webkit}))test(name+': recognize, confirm, durable save, duplicate and overlap protection',async()=>{
  const browser=await engine.launch(),context=await browser.newContext({timezoneId:'Asia/Ho_Chi_Minh',locale:'vi-VN'});try{
@@ -35,15 +35,14 @@ test('small-label form: 320–1440 px, actual theme and larger text, relative da
   }
  }finally{await browser.close()}
 });
-test('landing page Day section fits mobile and desktop and opens a real draft',async()=>{
- const browser=await chromium.launch();try{
-  for(const width of [390,1440]){
-   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await page.goto(url.replace('/app/','/'),{waitUntil:'domcontentloaded'});await page.keyboard.press('Escape');await page.locator('#intro').waitFor({state:'hidden'});
-   const section=page.locator('#day-inline');await section.scrollIntoViewIfNeeded();
-   const bounds=await section.evaluate(el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,viewport:innerWidth,scroll:el.scrollWidth,client:el.clientWidth}});
-   assert.ok(bounds.left>=0&&bounds.right<=bounds.viewport+1&&bounds.scroll<=bounds.client+1,JSON.stringify(bounds));
-   await section.screenshot({path:path.join(__dirname,`test-results/inline/landing-${width}.png`)});
-   await section.getByRole('link',{name:'Try a sentence'}).click();await page.locator('#inline-date').waitFor();assert.equal(await page.locator('#inline-date').inputValue(),'2026-12-09');await page.close();
-  }
+test('a plan handed to the new calendar opens as an unsaved draft and is saved once',async()=>{
+ const browser=await chromium.launch(),context=await browser.newContext({timezoneId:'Asia/Ho_Chi_Minh',locale:'vi-VN',viewport:{width:1360,height:800},reducedMotion:'reduce'});try{
+  const page=await context.newPage(),errors=[],field=name=>page.locator('#edit [name='+name+']');page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url.replace('/classic/','/')+'#fri-capture='+encodeURIComponent('Hẹn họp nhóm ngày 07/12/2026 lúc 14h30'));
+  await field('title').waitFor();assert.equal(await field('title').inputValue(),'họp nhóm');assert.equal(await field('date').inputValue(),'2026-12-07');assert.equal(await field('time').inputValue(),'14:30');
+  assert.equal(new URL(page.url()).hash,'','the sentence leaves the address');
+  await page.locator('#edit [type=submit]').click();await field('title').waitFor({state:'hidden'});
+  await page.goto(url);await page.waitForFunction(()=>window.FRI_PREVIEW?.getState().tasks.length===1);
+  assert.deepEqual(await page.evaluate(()=>{const t=FRI_PREVIEW.getState().tasks[0];return [t.title,t.date,t.time]}),['họp nhóm','2026-12-07','14:30']);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });

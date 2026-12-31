@@ -9,6 +9,9 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  const server=http.createServer((_q,r)=>r.end('<!doctype html><meta charset="utf-8"><title>Day typing test</title><style>body{padding:70px;font:24px Arial}input,textarea,[contenteditable]{display:block;width:800px;box-sizing:border-box;border:1px solid #aaa;padding:12px;font:20px/1.5 Arial;margin:25px 0;min-height:55px}textarea{height:100px}</style><p id="history">Meet old team on 12/12/2026 at 3 pm</p><div id="sentence" contenteditable="true" aria-label="Message"></div><textarea id="textarea" aria-label="Notes"></textarea><input id="single" aria-label="Text"><input id="secret" type="password" aria-label="password">'));
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
  const context=await chromium.launchPersistentContext(path.join(dir,'profile'),{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:800}});t.after(()=>context.close());
+ // The handoff opens the public address. Answer it with this checkout's build.
+ const site=path.resolve(__dirname,'../website/public'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.wasm':'application/wasm'};
+ await context.route('https://getfri.vercel.app/**',route=>{const name=decodeURIComponent(new URL(route.request().url()).pathname),file=path.resolve(site,'.'+name+(name.endsWith('/')?'index.html':''));return file.startsWith(site+path.sep)&&fs.existsSync(file)?route.fulfill({body:fs.readFileSync(file),contentType:types[path.extname(file)]||'application/octet-stream'}):route.fulfill({status:404,body:''})});
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
  await worker.evaluate(()=>chrome.scripting.registerContentScripts([{id:'day-local-test',matches:['http://127.0.0.1/*'],js:['source-intent.cjs','inline-capture.cjs','content.js'],runAt:'document_idle',persistAcrossSessions:true}]));
  const page=await context.newPage();await page.goto('http://127.0.0.1:'+server.address().port);await page.bringToFront();
@@ -35,7 +38,7 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  // The live app consumes and clears its fragment immediately. Verify the
  // actual handoff payload and resulting form instead of racing history cleanup.
  const handoff=await worker.evaluate(()=>globalThis.lastReview);assert.equal(handoff.text,'Meet design team on 12/12/2026 at 3 pm');assert.ok(Number.isFinite(Date.parse(handoff.sourceTimestamp)));
- await popup.locator('#inline-title').waitFor();assert.equal(await popup.locator('#inline-title').inputValue(),'Meet design team');assert.equal(await popup.locator('#inline-time').inputValue(),'15:00');await popup.close();
+ const draft=name=>popup.locator('#edit [name='+name+']');await draft('title').waitFor();assert.equal(await draft('title').inputValue(),'Meet design team');assert.equal(await draft('date').inputValue(),'2026-12-12');assert.equal(await draft('time').inputValue(),'15:00');await popup.close();
  // Adding/dismissing the first message must not blacklist its words forever.
  await page.bringToFront();await page.locator('#sentence').fill('');await page.locator('#sentence').pressSequentially('Meet design team on 12/12/2026 at 3 pm',{delay:10});await waitLabel();
  await page.locator('#sentence').press('Escape');await new Promise(r=>setTimeout(r,500));assert.equal(await find('label'),null,'dismissed revision stays hidden');

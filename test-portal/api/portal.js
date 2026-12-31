@@ -13,7 +13,8 @@ function page(title,body){return '<!doctype html><html lang="en"><head><meta cha
 module.exports=async(req,res)=>{
  res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
  if(!process.env.LAB_PASSWORD_HASH||!process.env.SESSION_SECRET){res.statusCode=503;res.end(page('Setup required','<h1>Test portal is not configured.</h1>'));return}
- const url=new URL(req.url,'https://'+req.headers.host),path='/'+String(req.query?.path??url.searchParams.get('path')??url.pathname).replace(/^\//,'');
+ let url;try{url=new URL(req.url,'https://'+req.headers.host)}catch{res.statusCode=400;res.end(page('Bad address','<h1>This address cannot be opened.</h1>'));return}
+ const path='/'+String(req.query?.path??url.searchParams.get('path')??url.pathname).replace(/^\//,'');
  const slow=url.searchParams.get('slow')==='1';
  if(path==='/login'){
   let error='';if(req.method==='POST'){
@@ -30,7 +31,7 @@ module.exports=async(req,res)=>{
  }
  if(!session(req.headers.cookie)){res.statusCode=302;res.setHeader('Location','/login'+(slow?'?slow=1':''));res.end();return}
  const data=records();if(['/', '/dashboard'].includes(path)){res.end(page('Your dashboard','<h1>Everything ahead.<br>One place to begin.</h1><p>Open your study, exam or assignment schedule.</p><div class="cards"><a class="tile" href="/schedules">Class timetable<span>Three upcoming classes</span></a><a class="tile" href="/exams">Exam timetable<span>Two upcoming exams</span></a><a class="tile" href="/assignments">Assignments<span>Work and real deadlines</span></a></div>'));return}
- const key=path.slice(1);if(!data[key]){res.statusCode=404;res.end(page('Not found','<h1>Page not found</h1><a href="/dashboard">Dashboard</a>'));return}
+ const key=path.slice(1);if(!Object.hasOwn(data,key)){res.statusCode=404;res.end(page('Not found','<h1>Page not found</h1><a href="/dashboard">Dashboard</a>'));return}
  let body='<a href="/dashboard">Dashboard</a><h1>'+({schedules:'Class timetable',exams:'Exam timetable',assignments:'Assignments'}[key])+'</h1><section class="panel">';
  if(key==='assignments')body+=data[key].map(([title,date,time,effort,days])=>'<article><h2>'+title+'</h2><p>Assignment '+title+' '+date+' '+time+' '+effort+' min '+days+' days</p></article>').join('');
  else body+='<div class="scroll"><table><thead><tr><th>Plan</th><th>Date</th><th>Starts</th><th>Ends</th></tr></thead><tbody>'+data[key].concat([['Past orientation','2020-01-01','08:00','09:00']]).map(row=>'<tr>'+row.map(v=>'<td>'+escape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';

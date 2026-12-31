@@ -35,7 +35,9 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
     // Undo is offered for seven seconds. A slow machine may need longer between two tabs.
     await page.addInitScript(()=>{const wait=window.setTimeout;window.setTimeout=(run,ms,...rest)=>wait(run,ms===7000?120000:ms,...rest)});
     await page.goto(origin+route);
-    await page.waitForFunction(classic=>classic?window.FRI_PREVIEW&&window.FRI_TOOLS:!document.querySelector('#site').inert,route.includes('classic'),{polling:100});return page}
+    await page.waitForFunction(classic=>classic?window.FRI_PREVIEW&&window.FRI_TOOLS:!document.querySelector('#site').inert,route.includes('classic'),{polling:100});
+    // Every scenario starts with plans to see, the sample week included. They are drawn a moment after the page is ready.
+    if(!route.includes('classic'))await page.locator('.plan.live').first().waitFor();return page}
   const open=async(page,id)=>{await page.locator(`.plan.live[data-id="${id}"]`).focus();await page.keyboard.press('Enter');await page.locator('#edit').waitFor()};
   const remove=async(page,id)=>{await open(page,id);await page.locator('#del').click()};
   const retitle=async(page,id,title)=>{await open(page,id);await page.locator('#edit [name=title]').fill(title);await page.locator('#save').click();await page.locator('#edit').waitFor({state:'detached'})};

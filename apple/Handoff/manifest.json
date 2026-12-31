@@ -310,7 +310,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/backup.cjs",
       "mode": "utf8-lf",
-      "sha256": "f5969af11a50addbbc302e323a88c3351536b3bde8ec768932be6a16c9f2caa7"
+      "sha256": "540ba278554f1472ae13246f63ff0c8b974e796e4fc3dfa6c061c54d030a1b01"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/calendar-reader.js",
@@ -965,12 +965,12 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "50320dc0d2543fba2b2e0d2a4a37abcf96b2692e9980afb6b9ea25b2b8824d10"
+      "sha256": "fbbda19c2c39ad8a186adcffbee1e3c031a05172bd52279c5d3e2535a37825f2"
     },
     {
       "path": "preview/backup.cjs",
       "mode": "utf8-lf",
-      "sha256": "f5969af11a50addbbc302e323a88c3351536b3bde8ec768932be6a16c9f2caa7"
+      "sha256": "540ba278554f1472ae13246f63ff0c8b974e796e4fc3dfa6c061c54d030a1b01"
     },
     {
       "path": "preview/brand.css",
@@ -1120,7 +1120,7 @@
     {
       "path": "test-portal/api/portal.js",
       "mode": "utf8-lf",
-      "sha256": "90acfe77275b83771afe2b13407483468bbdc53735cbc9bca711f3330acfb8bb"
+      "sha256": "84c576a843dc6394d60d79799a68f585feae2f8e63769d4d28347c8887d37e76"
     },
     {
       "path": "tests/fixtures/day-message-corpus.json",

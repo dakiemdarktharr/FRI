@@ -59,7 +59,7 @@ export const appHTML=()=>`<section class="deck app-deck" id="app-deck"><h1 class
 
 export function mountApp({pool,root,go,data,toast}){
   const off=new AbortController(),sig={signal:off.signal},floats=$('#floats'),water=$('#app-water'),panel=$('#panel'),dock=$('#dock'),period=$('#period'),agenda=$('#agenda');
-  let view=local.get('fri-view')||'week',cursor=today(),draft=null,base=null,baseKey='',query='',grid=null,shown='',ghost=null,drag=null,importer=null,opener=null,jumpTo=null;
+  let view=local.get('fri-view')||'week',cursor=today(),draft=null,base=null,start=null,baseKey='',query='',grid=null,shown='',ghost=null,drag=null,importer=null,opener=null,jumpTo=null;
   if(!['week','month','list'].includes(view))view='week';
   pool.calmAfter=6000;
   const tasks=()=>{const list=cal?cal.tasks.filter(p=>p.cancelled!==true&&p.status!=='cancelled'):[];if(!draft)return list;return [...list.filter(p=>p.id!==draft.id),draft]};
@@ -164,10 +164,10 @@ export function mountApp({pool,root,go,data,toast}){
     foot.innerHTML=`<p class="err">${t('discardQ')}</p><button type="button" class="btn quiet" id="keep-on"><span>${t('keepEditing')}</span></button><button type="button" class="btn dark" id="drop-it"><span>${t('discard')}</span></button>`;
     $('#keep-on').onclick=()=>{footer();$('[name=title]',panel).focus()};$('#drop-it').onclick=then;$('#keep-on').focus();
   }
-  function closePanel(){const back=opener;draft=null;base=null;importer?.destroy();importer=null;panel.hidden=true;panel.innerHTML='';document.body.classList.remove('has-panel');render();const el=back&&pool.items.get('p-'+back)?.el;(el||$('#dock-text')).focus({preventScroll:true})}
-  const existing=()=>cal.tasks.some(p=>p.id===draft.id);
+  function closePanel(){const back=opener;draft=null;base=start=null;importer?.destroy();importer=null;panel.hidden=true;panel.innerHTML='';document.body.classList.remove('has-panel');render();const el=back&&pool.items.get('p-'+back)?.el;(el||$('#dock-text')).focus({preventScroll:true})}
+  const live=()=>cal.tasks.find(p=>p.id===draft?.id),existing=()=>!!live();
   function open(p,{hint=''}={}){
-    askLeave(()=>{importer?.destroy();importer=null;ghost=null;draft={...p};base=p;baseKey=hint?'':JSON.stringify(draft);opener=p.id;
+    askLeave(()=>{importer?.destroy();importer=null;ghost=null;draft={...p};base=existing()?p:null;baseKey=hint?'':JSON.stringify(draft);opener=p.id;
       if(p.date&&!days().includes(p.date)&&view!=='month')cursor=p.date;
       const cats=[...new Set(['Personal','Work','Class',...(cal.collections||[]),p.category].filter(Boolean))],lens=[...new Set([15,30,45,60,90,120,180,240,p.duration].filter(Boolean))].sort((a,b)=>a-b);
       panel.innerHTML=`<form id="edit" novalidate><header><h2>${t(existing()?'editPlan':'newPlan')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
@@ -179,8 +179,8 @@ export function mountApp({pool,root,go,data,toast}){
       <fieldset class="swatches"><legend>${t('colour')}</legend>${cats.map(c=>`<label><input type="radio" name="category" value="${esc(c)}" ${c===p.category?'checked':''}><span><i class="c-${colourOf({category:c})}"></i>${esc(catName(c))}</span></label>`).join('')}</fieldset>
       <label class="f"><span>${t('place')}</span><input name="location" maxlength="200" value="${esc(p.location||'')}"></label><label class="f"><span>${t('notes')}</span><textarea name="notes" rows="2" maxlength="2000">${esc(p.notes||'')}</textarea></label>
       <div class="panel-foot"></div></form>`;
-      panel.hidden=false;document.body.classList.add('has-panel');footer(hint);kindShown();render();
-      const f=$('#edit');f.oninput=()=>{read();footer()};f.onsubmit=e=>{e.preventDefault();save(false)};$('#shut').onclick=()=>askLeave(closePanel);$('#w-go').onclick=()=>fit();
+      panel.hidden=false;document.body.classList.add('has-panel');start=fromForm({...p});footer(hint);kindShown();render();
+      const f=$('#edit');f.oninput=()=>{read();footer()};f.onsubmit=e=>{e.preventDefault();save()};$('#shut').onclick=()=>askLeave(closePanel);$('#w-go').onclick=()=>fit();
       const first=!p.title?'title':!p.date?'date':!p.time?'time':'';if(first&&matchMedia('(pointer:fine)').matches)$(`[name=${first}]`,panel).focus({preventScroll:true});else $('h2',panel).tabIndex=-1;
       showDraft();
     });
@@ -188,34 +188,75 @@ export function mountApp({pool,root,go,data,toast}){
   const lengthName=n=>n<60?`${n} ${t('minutes')}`:t('hoursShort',{n:String(Math.round(n/6)/10).replace('.',ui.lang==='vi'?',':'.')});
   const kindShown=()=>{const due=isDue(draft);$('#len').hidden=due;$('#work').hidden=!due;$('#time-l').textContent=t(due?'dueAt':'start')};
   function showDraft(){const it=pool.items.get('p-'+draft?.id);if(!it||small())return;const y=it.to.y-scrollY;if(y<$('#nav').offsetHeight+20||y+it.to.h>innerHeight-20)scrollTo({top:Math.max(0,it.to.y-innerHeight/2),behavior:pool.reduced?'auto':'smooth'})}
-  function read(){
-    const f=new FormData($('#edit')),kind=f.get('kind');if(!isDue(draft)&&draft.duration)lastLen=draft.duration;
+  function fromForm(draft){
+    const f=new FormData($('#edit')),kind=f.get('kind');
     Object.assign(draft,{title:f.get('title'),kind,date:f.get('date')||draft.date,time:f.get('time')||draft.time||'09:00',duration:kind==='deadline'?0:+f.get('duration')||lastLen,category:f.get('category')||draft.category||'Personal',location:f.get('location'),notes:f.get('notes')});
     if(draft.allDay&&(draft.time!=='00:00'||draft.duration!==1440))draft.allDay=false;
-    if(kind!=='deadline')draft.duration=Math.min(draft.duration,1440-mins(draft.time));kindShown();
+    if(kind!=='deadline')draft.duration=Math.min(draft.duration,1440-mins(draft.time));return draft;
+  }
+  function read(){
+    if(!isDue(draft)&&draft.duration)lastLen=draft.duration;fromForm(draft);kindShown();
     if(!days().includes(draft.date)&&view!=='month')cursor=draft.date;render();
   }
   let lastLen=60;
   function sync(){const f=$('#edit');if(!f)return;f.date.value=draft.date;f.time.value=draft.time;const s=f.duration;if(draft.duration&&![...s.options].some(o=>+o.value===draft.duration))s.add(new Option(lengthName(draft.duration),draft.duration));if(draft.duration)s.value=draft.duration}
-  function footer(error='',anyway=false){const foot=$('.panel-foot',panel);if(!foot)return;const old=existing();
+  function footer(error='',anyway=null){const foot=$('.panel-foot',panel);if(!foot)return;const old=existing();
     foot.innerHTML=`${error?`<p class="err" role="alert">${esc(error)}</p>`:''}<button type="${anyway?'button':'submit'}" class="btn loud" id="save"><span>${t(anyway?'saveAnyway':'save')}</span></button>${old?`<button type="button" class="btn quiet" id="did"><span>${t(draft.done?'notDone':'done')}</span></button><button type="button" class="btn bare" id="del"><span>${t('del')}</span></button>`:''}`;
-    if(anyway){$('#save').onclick=()=>save(true);$('#save').focus()}
-    if(old){$('#did').onclick=()=>{const p={...cal.tasks.find(q=>q.id===draft.id)};p.done=!p.done;draft=null;closePanel();update(p,p.done?t('done'):t('notDone'))};$('#del').onclick=()=>{const p=cal.tasks.find(q=>q.id===draft.id);draft=null;opener=null;closePanel();commit({...cal,tasks:cal.tasks.filter(q=>q.id!==p.id)},t('deleted',{title:p.title}))}}
+    if(anyway){$('#save').onclick=anyway;$('#save').focus()}
+    if(old){
+      $('#did').onclick=()=>{if(!existing()){gone();return}const p={...live(),done:!draft.done};draft=null;closePanel();update(p,p.done?t('done'):t('notDone'))};
+      $('#del').onclick=()=>{if(!existing()){gone();return}const now=live();if(State.same(now,base)){remove();return}compare(t('changedElsewhere'),GROUPS.filter(g=>g.some(k=>differ(k,now,base))),now,[['del-anyway','deleteAnyway',()=>State.same(live(),now)?remove():footer(t('conflictStale'))],['keep-on','keepEditing',()=>footer()]])};
+    }
+  }
+  function remove(){const p=live();draft=null;opener=null;closePanel();commit({...cal,tasks:cal.tasks.filter(q=>q.id!==p.id)},t('deleted',{title:p.title}))}
+
+  // ---- the plan changed in another tab while it was open here.
+  // Only the fields changed in this editor are saved, on top of the plan as it is
+  // now. When the plan takes place counts as one field, so two moves never mix.
+  const GROUPS=[['title'],['kind','date','time','duration','allDay'],['category'],['location'],['notes']];
+  const val=(p,k)=>k==='kind'?p.kind||'schedule':k==='allDay'?!!p.allDay:p[k],differ=(k,a,b)=>!State.same(val(a,k),val(b,k));
+  function settle(over){ // over is the other version the person has seen and chose to replace
+    fromForm(draft);const mine={...draft,title:draft.title.trim(),location:(draft.location||'').trim(),notes:(draft.notes||'').trim(),category:draft.category||'Personal'};
+    if(!base)return {plan:mine};
+    const now=live();if(!now)return {gone:true};
+    const plan={...now},both=[];
+    for(const group of GROUPS){
+      const changed=group.filter(k=>differ(k,draft,start));if(!changed.length)continue;
+      const want=Object.fromEntries(group.map(k=>[k,val(changed.includes(k)?mine:base,k)])),theirs=group.some(k=>differ(k,now,base));
+      if(theirs&&group.some(k=>differ(k,want,now))&&!(over&&group.every(k=>!differ(k,now,over)))){both.push(group);continue}
+      for(const k of group)if(differ(k,want,now))plan[k]=want[k];
+    }
+    return both.length?{both,now}:{plan};
+  }
+  function told(r){if(r.gone)gone();else if(r.both)bothChanged(r.both,r.now);return !r.plan}
+  function compare(text,groups,now,actions){const foot=$('.panel-foot',panel);if(!foot)return;
+    const say=g=>g[0]==='kind'?[t(isDue(now)?'dueAt':'start'),when(now.date,now.time)+(isDue(now)?'':', '+lengthName(now.duration))]:g[0]==='category'?[t('colour'),catName(now.category)]:[t(g[0]==='location'?'place':g[0]),`“${now[g[0]]}”`];
+    foot.innerHTML=`<div class="err" role="alert"><p>${esc(text)}</p>${groups.map(g=>say(g)).map(([a,b])=>`<p class="theirs">${esc(a)}: ${esc(b)}</p>`).join('')}</div>${actions.map(([id,label],i)=>`<button type="button" class="btn ${i?'quiet':'loud'}" id="${id}"><span>${t(label)}</span></button>`).join('')}`;
+    for(const [id,,run] of actions)$('#'+id).onclick=run}
+  function gone(){compare(t('goneElsewhere'),[],null,[['copy','saveCopy',()=>{draft=blank(Object.fromEntries(['title','date','time','duration','kind','category','location','notes','done','allDay'].filter(k=>draft[k]!==undefined).map(k=>[k,draft[k]])));base=null;baseKey='';opener=draft.id;save()}]])}
+  function bothChanged(groups,now){compare(t('bothChanged'),groups,now,[['mine','keepMine',()=>save({over:now})],['theirs','useTheirs',()=>{
+    for(const k of groups.flat()){draft[k]=val(now,k);base={...base,[k]:now[k]}}fill();const fresh=fromForm({...now});for(const k of groups.flat())start[k]=val(fresh,k);read();footer()}]])}
+  function fill(){const f=$('#edit');for(const k of ['title','location','notes'])if(f.elements[k].value!==draft[k])f.elements[k].value=draft[k];for(const k of ['kind','category'])for(const e of f.querySelectorAll(`[name=${k}]`))e.checked=e.value===val(draft,k);sync();kindShown()}
+  function refresh(){ // another tab saved something
+    if(draft&&base&&$('#edit')){const now=live(),told=$('#copy',panel);
+      if(!now){render();if(!told&&!$('#drop-it',panel))gone();return}
+      if(JSON.stringify(draft)===baseKey){draft={...now};base=now;baseKey=JSON.stringify(draft);fill();start=fromForm({...now});if(!$('#drop-it',panel))footer()}
+      else if(told)footer()}
+    render();
   }
   function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&end(draft)>1440?['time','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
-  async function save(anyway){
-    if(!check())return;const p={...draft,title:draft.title.trim(),location:(draft.location||'').trim(),notes:(draft.notes||'').trim(),category:draft.category||'Personal'},hit=clash(p);
-    if(hit&&!anyway){footer(t('overlap',{title:hit.title}),true);return}
-    const known=existing();if(base&&known&&!State.same(cal.tasks.find(q=>q.id===p.id),base)){footer(t('conflictStale'));base=cal.tasks.find(q=>q.id===p.id);return}
-    const next=withTask(p);if(!known||anyway!==undefined){const ok=known?await commit(next,t('saved')):await commit(next,t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true});if(!ok)return}
+  async function save({anyway=false,over=null}={}){
+    if(!check())return;const r=settle(over);if(told(r))return;const p=r.plan,hit=clash(p),known=!!base;
+    if(hit&&!anyway){footer(t('overlap',{title:hit.title}),()=>save({anyway:true,over}));return}
+    if(!(known?await commit(withTask(p),t('saved')):await commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}))){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
     draft=null;closePanel();if(!known)splashAt(p.id);
   }
   async function fit(){
-    if(!check())return;const p={...draft,title:draft.title.trim(),duration:0},hours=clamp(+$('#w-h').value||1,1,60),lead=clamp(+$('#w-d').value||1,1,60),others=(mode==='sample'&&!existing()?[]:cal.tasks).filter(q=>q.id!==p.id);
+    if(!check())return;const r=settle();if(told(r))return;if(!isDue(r.plan)){bothChanged([GROUPS[1]],live());return}const p=r.plan,known=!!base,hours=clamp(+$('#w-h').value||1,1,60),lead=clamp(+$('#w-d').value||1,1,60),others=(mode==='sample'&&!known?[]:cal.tasks).filter(q=>q.id!==p.id);
     const res=Import.plan([{title:'Work',kind:'task',operation:'create',dueDate:p.date,dueTime:p.time,effortMinutes:hours*60,leadDays:lead,sourceKey:'web-work-'+p.id+'-'+Date.now()}],others,{workStart:480,workEnd:1260,sessionMinutes:120});
     const blocks=res.tasks.filter(b=>b.kind!=='deadline');if(res.issues.length||!blocks.length){footer(t('notEnough'));return}
     const made=blocks.map((b,i)=>({id:uid(),title:`${p.title.slice(0,150)} · ${i+1}`,date:b.date,time:b.time,duration:b.duration,kind:'schedule',category:p.category,location:'',notes:'',done:false,assignmentKey:'web-'+p.id,dueDate:p.date,dueTime:p.time}));
-    const next=withTask(p);if(!await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!existing()}))return;
+    const next=withTask(p);if(!await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known}))return;
     draft=null;cursor=made[0].date;closePanel();made.forEach((b,i)=>setTimeout(()=>splashAt(b.id),i*110));
   }
 
@@ -249,10 +290,11 @@ export function mountApp({pool,root,go,data,toast}){
     if(drag.grip){const d=clamp(Math.round((p.duration+dy/g.hh*60)/15)*15,15,1440-mins(p.time));drag.next={...p,duration:d};drag.it.to={...to,h:Math.max(20,to.h+dy)};drag.it.held=true}
     else{const x=to.x+dx,y=to.y+dy,i=clamp(Math.floor((x+to.w/2-g.left)/g.w),0,g.ds.length-1),m=clamp(Math.round(((y-g.top)/g.hh*60+g.from*60)/15)*15,g.from*60,Math.min(g.to*60-15,1440-Math.max(15,p.duration)));drag.next={...p,date:g.ds[i],time:hhmm(m)};drag.it.to={x,y,w:to.w,h:to.h};drag.it.held=true}
     const s=$('i',drag.el);if(s)s.textContent=clock(drag.next.time)+(isDue(p)?'':' – '+clock(hhmm(Math.min(1439,end(drag.next)))));pool.poke()},sig);
-  function endDrag(ok){if(!drag)return;const {p,next,it,el,moving,grip}=drag;drag=null;it.held=false;el.classList.remove('dragging');el.dataset.html='';if(!moving)return;skip=true;setTimeout(()=>{skip=false},0);
+  function endDrag(ok){if(!drag)return;const {p,next,it,el,moving,grip,late}=drag;drag=null;it.held=false;el.classList.remove('dragging');el.dataset.html='';if(late)refresh();if(!moving)return;skip=true;setTimeout(()=>{skip=false},0);
     if(!ok||next.date===p.date&&next.time===p.time&&next.duration===p.duration){render();return}
     if(draft?.id===p.id){Object.assign(draft,{date:next.date,time:next.time,duration:next.duration});sync();footer();render();return}
-    if(next.allDay)next.allDay=false;it.to={...it.to};update(next,grip?t('saved'):t('moved',{when:when(next.date,next.time)}));splashAt(p.id)}
+    const now=cal.tasks.find(q=>q.id===p.id);if(!now||GROUPS[1].some(k=>differ(k,now,p))){render();toast(t('conflictStale'));return}
+    it.to={...it.to};update({...now,date:next.date,time:next.time,duration:next.duration,...(now.allDay?{allDay:false}:{})},grip?t('saved'):t('moved',{when:when(next.date,next.time)}));splashAt(p.id)}
   floats.addEventListener('pointerup',()=>endDrag(true),sig);floats.addEventListener('pointercancel',()=>endDrag(false),sig);
   const openId=id=>{const p=cal.tasks.find(q=>q.id===id);if(p&&draft?.id!==id)open(p)};
   floats.addEventListener('click',e=>{const el=e.target.closest('.plan.live');if(el&&!skip)openId(el.dataset.id)},sig);
@@ -278,7 +320,7 @@ export function mountApp({pool,root,go,data,toast}){
     importer=mountImport({panel,existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';closePanel();if(await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}});render()});
 
   // ---- arriving
-  onChange=()=>{if(!off.signal.aborted&&!drag){if(draft&&cal.tasks.some(q=>q.id===draft.id)&&JSON.stringify(draft)===baseKey){draft={...cal.tasks.find(q=>q.id===draft.id)};baseKey=JSON.stringify(draft);sync()}render()}};
+  onChange=()=>{if(off.signal.aborted)return;if(drag)drag.late=true;else refresh()};
   const clockTick=setInterval(()=>{if(!drag&&!press&&!document.hidden&&grid)render()},60000);
   load().then(()=>{if(off.signal.aborted)return;if(mode==='sample')cal=data?.plan?empty():sample();render({jump:true});if(notice){toast(notice);notice=''}
     if(data?.plan)bring(blank({...data.plan,duration:Math.max(15,data.plan.duration||60)}));

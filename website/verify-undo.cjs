@@ -1,4 +1,4 @@
-// Undo with a second tab open. Every check compares exact saved ids and fields, on made-up plans.
+// Undo and ordinary saves with a second tab open. Every check compares exact saved ids and fields, on made-up plans.
 'use strict';
 const {chromium,webkit}=require('../tests/node_modules/playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const Backup=require('../preview/backup.cjs');
@@ -119,7 +119,138 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
     await c.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:undefined}));const one=await tab(c),before=await shown(one);
     await add(one,'Gamma today 9pm');await one.waitForFunction(n=>document.querySelectorAll('.plan.live').length===n,before.length+1,{polling:100});await undo(one);await expectShown(one,before);
   });
+  await scenario('undoing a restored backup keeps a setting changed in another tab',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c,'/app/classic/');await restore(one,[D]);await two.waitForFunction(()=>FRI_PREVIEW.getState().tasks[0]?.id==='plan-d',null,{polling:100});
+    await two.evaluate(()=>FRI_COMMAND('settings'));await two.locator('#theme-mode').evaluate(e=>{e.value='dark';e.dispatchEvent(new Event('change',{bubbles:true}))});
+    for(let i=0;i<50&&(await db(one)).settings.theme!=='dark';i++)await one.waitForTimeout(100);assert.equal((await db(one)).settings.theme,'dark');
+    await undo(one);await expectSaved(one,[A,B]);assert.equal((await db(one)).settings.theme,'dark');
+  });
+  await scenario('an Undo that cannot be stored says so and changes nothing',[A,B],async c=>{
+    const one=await tab(c);await remove(one,'plan-a');await expectSaved(one,[B]);await one.evaluate(()=>{IDBObjectStore.prototype.put=()=>{throw Error('disk is full')}});
+    await undo(one);await one.locator('#toast',{hasText:'could not be saved'}).waitFor();await expectSaved(one,[B]);await expectShown(one,['plan-b']);
+  });
+
+  // ---- the ordinary Save button, with the plan changed elsewhere while it is open
+  const type=(page,field,text)=>page.locator(`#edit [name=${field}]`).fill(text),press=(page,id)=>page.locator('#edit #'+id).click();
+  const value=(page,field)=>page.locator(`#edit [name=${field}]`).inputValue();
+  const closed=page=>page.locator('#edit').waitFor({state:'detached'});
+  const change=async(page,id,fields)=>{await open(page,id);for(const [k,v] of Object.entries(fields))await type(page,k,v);await press(page,'save');await closed(page)};
+  // The first tab has heard about the change, so its own calendar is up to date.
+  const heard=(page,id,text)=>page.waitForFunction(([id,text])=>{const e=document.querySelector(`.plan.live[data-id="${id}"]`);return text===null?!e:e?.textContent.includes(text)},[id,text],{polling:100});
+  const settle=page=>page.waitForTimeout(400);
+  const deaf=page=>page.addInitScript(()=>{window.BroadcastChannel=undefined});
+
+  await scenario('Save does not bring back a plan deleted in another tab',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha draft');await type(one,'notes','typed here');
+    await remove(two,'plan-a');await expectSaved(two,[B]);await settle(one);
+    await one.locator('#edit [name=title]').press('Enter');await settle(one);await expectSaved(one,[B]);await one.locator('#edit #copy').waitFor();
+    await type(one,'title','Alpha draft 2');await press(one,'save');await one.locator('#edit #copy').waitFor();await settle(one);await expectSaved(one,[B]);
+    assert.deepEqual([await value(one,'title'),await value(one,'notes')],['Alpha draft 2','typed here']);
+    await reloadBoth([one,two],[B]);
+  });
+  await scenario('a deleted plan can be kept as a separate new plan',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha draft');await remove(two,'plan-a');await expectSaved(two,[B]);
+    await press(one,'copy');await closed(one);const all=await saved(one),copy=all.find(p=>p.id!=='plan-b');assert.equal(all.length,2);assert.notEqual(copy.id,'plan-a');
+    assert.deepEqual({...copy,id:0},{...A,id:0,title:'Alpha draft'});await reloadBoth([one,two],[B,copy]);
+  });
+  await scenario('Save finds a deleted plan even when the tab was never told',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await deaf(two);await two.reload();await expectShown(two,['plan-a','plan-b']);
+    await open(one,'plan-a');await type(one,'title','Alpha draft');await remove(two,'plan-a');await expectSaved(two,[B]);
+    await press(one,'save');await one.locator('#edit #copy').waitFor();assert.equal(await value(one,'title'),'Alpha draft');await expectSaved(one,[B]);await reloadBoth([one,two],[B]);
+  });
+  await scenario('Save keeps a different field changed in another tab',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha one');
+    await change(two,'plan-a',{notes:'from the other tab'});await change(two,'plan-b',{title:'Beta two'});await heard(one,'plan-b','Beta two');
+    await press(one,'save');await closed(one);const want=[{...A,title:'Alpha one',notes:'from the other tab'},{...B,title:'Beta two'}];await expectSaved(one,want);await reloadBoth([one,two],want);
+  });
+  await scenario('the same field changed in both tabs is never saved over without asking',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha one');await type(one,'location','Room 9');
+    await change(two,'plan-a',{title:'Alpha two'});const theirs=[{...A,title:'Alpha two'},B];await expectSaved(two,theirs);await change(two,'plan-b',{title:'Beta two'});theirs[1]={...B,title:'Beta two'};await heard(one,'plan-b','Beta two');
+    for(let i=0;i<3;i++){await one.locator('#edit [name=title]').press('End');await type(one,'title','Alpha one'+i);await press(one,'save');await settle(one);await expectSaved(one,theirs)}
+    await one.locator('#edit .theirs',{hasText:'Alpha two'}).waitFor();assert.equal(await one.locator('#edit #save').count(),0);assert.deepEqual([await value(one,'title'),await value(one,'location')],['Alpha one2','Room 9']);
+    await press(one,'theirs');assert.deepEqual([await value(one,'title'),await value(one,'location')],['Alpha two','Room 9']);await press(one,'save');await closed(one);
+    const want=[{...A,title:'Alpha two',location:'Room 9'},theirs[1]];await expectSaved(one,want);await reloadBoth([one,two],want);
+  });
+  await scenario('replacing the other version is a separate choice and covers only what was shown',[A],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha one');await change(two,'plan-a',{title:'Alpha two'});await settle(one);
+    await press(one,'save');await one.locator('#edit .theirs',{hasText:'Alpha two'}).waitFor();
+    await change(two,'plan-a',{title:'Alpha three',notes:'kept'});await expectSaved(two,[{...A,title:'Alpha three',notes:'kept'}]);await settle(one);
+    await press(one,'mine');await one.locator('#edit .theirs',{hasText:'Alpha three'}).waitFor();await expectSaved(one,[{...A,title:'Alpha three',notes:'kept'}]);
+    await press(one,'mine');await closed(one);const want=[{...A,title:'Alpha one',notes:'kept'}];await expectSaved(one,want);await reloadBoth([one,two],want);
+  });
+  await scenario('a comparison gives way when the plan is deleted',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha one');await change(two,'plan-a',{title:'Alpha two'});await settle(one);await press(one,'save');
+    const mine=await one.locator('#edit #mine').elementHandle();await remove(two,'plan-a');await expectSaved(two,[B]);await one.locator('#edit #copy').waitFor();
+    await mine.evaluate(b=>b.onclick());await settle(one);await expectSaved(one,[B]);assert.equal(await value(one,'title'),'Alpha one');await reloadBoth([one,two],[B]);
+  });
+  await scenario('two moves of one plan are not mixed',[A],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'time','14:00');await change(two,'plan-a',{date:'2030-01-03'});await expectSaved(two,[{...A,date:'2030-01-03'}]);await settle(one);
+    await press(one,'save');await one.locator('#edit .theirs').waitFor();await expectSaved(one,[{...A,date:'2030-01-03'}]);
+    await press(one,'mine');await closed(one);await expectSaved(one,[{...A,time:'14:00'}]);await reloadBoth([one,two],[{...A,time:'14:00'}]);
+  });
+  await scenario('Save anyway answers an overlap, not a change in another tab',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'time','11:00');await press(one,'save');await one.locator('#edit #save',{hasText:'Save anyway'}).waitFor();
+    await change(two,'plan-a',{time:'13:00'});await expectSaved(two,[{...A,time:'13:00'},B]);await settle(one);
+    await press(one,'save');await one.locator('#edit .theirs').waitFor();await expectSaved(one,[{...A,time:'13:00'},B]);
+    await press(one,'mine');await one.locator('#edit #save',{hasText:'Save anyway'}).waitFor();await expectSaved(one,[{...A,time:'13:00'},B]);
+    await press(one,'save');await closed(one);await expectSaved(one,[{...A,time:'11:00'},B]);await reloadBoth([one,two],[{...A,time:'11:00'},B]);
+  });
+  await scenario('an open plan nobody typed in follows the other tab',[A],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await change(two,'plan-a',{title:'Alpha two',location:'Room 2'});
+    await one.waitForFunction(()=>document.querySelector('#edit [name=title]').value==='Alpha two');assert.equal(await value(one,'location'),'Room 2');
+    await type(one,'notes','mine');await press(one,'save');await closed(one);const want=[{...A,title:'Alpha two',location:'Room 2',notes:'mine'}];await expectSaved(one,want);await reloadBoth([one,two],want);
+  });
+  await scenario('Done and Delete leave a plan deleted in another tab alone',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);
+    for(const id of ['did','del']){
+      await open(one,'plan-a');await type(one,'title','Alpha draft');const button=await one.locator('#edit #'+id).elementHandle();
+      await remove(two,'plan-a');await expectSaved(two,[B]);await one.locator('#edit #copy').waitFor();
+      await button.evaluate(b=>b.onclick());await one.locator('#edit #copy').waitFor();assert.equal(await value(one,'title'),'Alpha draft');await expectSaved(one,[B]);
+      await undo(two);await expectSaved(two,[A,B]);await one.locator('#edit #did').waitFor();await press(one,'shut');await press(one,'drop-it');await closed(one);
+    }
+    await reloadBoth([one,two],[A,B]);
+  });
+  await scenario('Delete asks first when the plan was changed in another tab',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha draft');await change(two,'plan-a',{notes:'new and important'});await settle(one);
+    await press(one,'del');await one.locator('#edit .theirs',{hasText:'new and important'}).waitFor();await expectSaved(one,[{...A,notes:'new and important'},B]);
+    await press(one,'keep-on');await press(one,'del');await press(one,'del-anyway');await expectSaved(one,[B]);
+    await undo(one);await expectSaved(one,[{...A,notes:'new and important'},B]);await reloadBoth([one,two],[{...A,notes:'new and important'},B]);
+  });
+  await scenario('a plan moved with the mouse keeps an edit made during the move',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c),box=await one.locator('.plan.live[data-id="plan-a"]').boundingBox(),x=box.x+box.width/2,y=box.y+12;
+    await one.mouse.move(x,y);await one.mouse.down();await one.mouse.move(x,y+30,{steps:4});
+    await change(two,'plan-a',{title:'Alpha two'});await expectSaved(two,[{...A,title:'Alpha two'},B]);await settle(one);
+    await one.mouse.move(x,y+box.height*3+9,{steps:4});await one.mouse.up();
+    let p;for(let i=0;i<50;i++){p=byId(await saved(one))['plan-a'];if(p.time!==A.time)break;await one.waitForTimeout(100)}
+    assert.notEqual(p.time,A.time);assert.deepEqual({...p,time:A.time},{...A,title:'Alpha two'});await reloadBoth([one,two],[p,B]);
+  });
+  await scenario('a plan deleted during a move stays deleted',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c),box=await one.locator('.plan.live[data-id="plan-a"]').boundingBox(),x=box.x+box.width/2,y=box.y+12;
+    await one.mouse.move(x,y);await one.mouse.down();await one.mouse.move(x,y+30,{steps:4});await remove(two,'plan-a');await expectSaved(two,[B]);await settle(one);
+    await one.mouse.move(x,y+box.height*3+9,{steps:4});await one.mouse.up();await conflict(one);await settle(one);await expectSaved(one,[B]);await reloadBoth([one,two],[B]);
+  });
+  await scenario('finding time for a deadline deleted in another tab adds nothing',[{...A,kind:'deadline',duration:0,date:'2030-01-04'},B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await type(one,'title','Alpha draft');await remove(two,'plan-a');await expectSaved(two,[B]);await settle(one);
+    await press(one,'w-go');await settle(one);await expectSaved(one,[B]);await one.locator('#edit #copy').waitFor();await reloadBoth([one,two],[B]);
+  });
+  const classicEdit=async page=>{await page.locator('[data-action=detail][data-id="plan-a"]').first().click();await page.locator('#modal [data-action=edit]').click();await page.locator('#appointment-form').waitFor()};
+  await scenario('Save in the new view respects the classic view',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c,'/app/classic/');await open(one,'plan-a');await type(one,'title','Alpha one');
+    await two.locator('[data-action=toggle-task][data-id="plan-a"]').first().click();await expectSaved(two,[{...A,done:true},B]);await settle(one);
+    await press(one,'save');await closed(one);await expectSaved(one,[{...A,title:'Alpha one',done:true},B]);
+    await open(one,'plan-a');await type(one,'title','Alpha again');await two.locator('[data-action=detail][data-id="plan-a"]').first().click();await two.locator('#modal [data-action=delete-one]').click();await expectSaved(two,[B]);
+    await settle(one);await one.locator('#edit [name=title]').press('Enter');await settle(one);await expectSaved(one,[B]);await one.locator('#edit #copy').waitFor();await reloadBoth([one,two],[B]);
+  });
+  await scenario('Save in the classic view respects the new view',[A,B],async c=>{
+    const one=await tab(c,'/app/classic/'),two=await tab(c);await classicEdit(one);await one.locator('#appointment-form [name=title]').fill('Alpha one');
+    const send=async()=>{await one.locator('#appointment-form').evaluate(f=>f.requestSubmit());await one.locator('#form-error',{hasText:'cửa sổ khác'}).waitFor();await settle(one)};
+    await change(two,'plan-a',{notes:'from the new view'});await one.waitForFunction(()=>FRI_PREVIEW.getState().tasks.find(t=>t.id==='plan-a').notes==='from the new view',null,{polling:100});
+    for(let i=0;i<2;i++){await send();await expectSaved(one,[{...A,notes:'from the new view'},B])}
+    await remove(two,'plan-a');await one.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1,null,{polling:100});
+    for(let i=0;i<2;i++){await send();await expectSaved(one,[B])}
+    assert.equal(await one.locator('#appointment-form [name=title]').inputValue(),'Alpha one');await reloadBoth([one,two],[B]);
+  });
   await browser.close();server.close();
-  console.log(`${ran-failed} of ${ran} Undo scenarios passed in ${engine.name()}`);
+  console.log(`${ran-failed} of ${ran} two-tab scenarios passed in ${engine.name()}`);
   if(!ran||failed)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exit(1)});

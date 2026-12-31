@@ -6,6 +6,7 @@ import java.time.*
 object CalendarLogic {
   fun dayBounds(day: LocalDate, zone: ZoneId): Pair<Long,Long> =
     day.atStartOfDay(zone).toInstant().toEpochMilli() to day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+  fun untilNextDay(now: Long, zone: ZoneId): Long = dayBounds(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(),zone).second-now
   fun overlaps(start: Long,end: Long,day: LocalDate,zone: ZoneId): Boolean {
     val (a,b)=dayBounds(day,zone);return start<b && end>a
   }

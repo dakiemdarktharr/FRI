@@ -60,6 +60,9 @@ test('a lesson is recognised however its old time is written',async()=>{
   assert.deepEqual(dates(master(start),other(id,'STATUS:CANCELLED')),['2030-01-14'],start+' cancelled by '+id);
   assert.deepEqual(dates(master(start,'EXDATE'+id)),['2030-01-14'],start+' excluded by '+id);
   assert.deepEqual(dates(master(start,'EXDATE'+id),other(start)),['2030-01-14'],start+' excluded and moved');
+  assert.deepEqual(dates(master(start,'EXDATE'+start),other(id)),['2030-01-14'],start+' excluded and moved by '+id);
+  const rows=(...lines)=>parseCalendar(wrap([...vietnam,...lines.flat()]),range).events,lesson=rows(master(start))[0].eventIdentity;
+  assert.equal(rows(master(start,'EXDATE'+id)).find(row=>row.operation==='cancel').eventIdentity,lesson,start+' excluded by '+id+' names the saved lesson');
  }
  const far=event(['UID:class','DTSTAMP:20291201T000000Z','RECURRENCE-ID'+zone+'20300304T090000','SUMMARY:Moved','DTSTART'+zone+'20300305T090000','DURATION:PT1H']);
  assert.deepEqual(dates(event(['UID:class','DTSTAMP:20291201T000000Z','SUMMARY:Class','DTSTART'+local,'DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=20']),far),['2030-01-07','2030-01-14','2030-01-21','2030-01-28'],'a change after the range that was read waits for its turn');

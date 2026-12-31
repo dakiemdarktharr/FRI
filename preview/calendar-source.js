@@ -103,7 +103,10 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
   try {
    if (canceled(c)) { rows.push(cancelRow(c, 'single', 'series')); continue; }
    const start = c.getFirstPropertyValue('dtstart'), startZone = c.getFirstProperty('dtstart')?.getParameter('tzid');
-   const excluded = c.getAllProperties('exdate').flatMap(property => property.getValues().map(date => ({ date, zone: property.getParameter('tzid') || date.zone.tzid })));
+   // Read once as moments in time, before the names of lessons are rewritten below.
+   const moment = (property, date) => { try { return +instant(date, property.getParameter('tzid') || date.zone.tzid); } catch { return NaN; /* a skipped clock time names no lesson */ } };
+   const excluded = c.getAllProperties('exdate').flatMap(property => property.getValues().map((date, index) => ({ property, index, at: moment(property, date) })));
+   const replaced = related.map(ex => { const property = ex.getFirstProperty('recurrence-id'); return { ex, property, index: 0, at: moment(property, property.getFirstValue()) }; });
    if (start && !start.isDate && startZone && start.zone.tzid === 'floating') {
     for (const property of c.getAllProperties('rrule')) { const rule = property.getFirstValue(); rule.until = onClock(rule.until, startZone); }
     for (const property of c.getAllProperties('exdate')) property.setValues(property.getValues().map(date => onClock(date, startZone)));
@@ -115,16 +118,19 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
    }
    // An exception or EXDATE may name its lesson in another zone, or by its day only. Give it
    // the start as the rule writes it: that is how the reader and saved identities know a lesson.
-   if (start && (related.length || excluded.length)) {
-    const names = [...related.map(ex => ex.getFirstProperty('recurrence-id')), ...c.getAllProperties('exdate')].map(property => ({ property, zone: property.getParameter('tzid'), values: property.getValues() }));
-    const lands = names.flatMap(({ zone, values }) => values.map((date, index) => { let at = NaN; try { at = +instant(date, zone || date.zone.tzid); } catch { /* a skipped clock time names no lesson */ } return { values, index, date, at }; })), last = Math.max(0, ...lands.map(item => item.at || 0)) + 172800000;
-    const it = new ICAL.Event(c).iterator(); let occurrence, steps = 0;
-    while (lands.length && (occurrence = it.next()) && ++steps <= 50000) {
+   const names = [...replaced, ...excluded];
+   for (const item of names) item.date = item.property.getValues()[item.index];
+   if (start && names.some(({ property, date }) => (property.getParameter('tzid') || '') !== (startZone || '') || date.isDate !== start.isDate || date.zone.tzid !== start.zone.tzid)) {
+    const last = Math.max(0, ...names.map(item => item.at || 0)) + 172800000, open = new Set(names); let occurrence, steps = 0;
+    // Expanded without EXDATE, so that excluded lessons are found as well.
+    c.removeAllProperties('exdate');
+    const it = new ICAL.Event(c).iterator();
+    while (open.size && (occurrence = it.next()) && ++steps <= 50000) {
      const at = +instant(occurrence, startZone || occurrence.zone.tzid), day = occurrence.toString().slice(0, 10);
-     for (const item of lands) if (item.at === at || item.date.isDate !== occurrence.isDate && item.date.toString().slice(0, 10) === day) item.values[item.index] = occurrence.clone();
+     for (const item of open) if (item.at === at || item.date.isDate !== occurrence.isDate && item.date.toString().slice(0, 10) === day) { item.date = occurrence.clone(); item.at = at; open.delete(item); }
      if (at > last) break;
     }
-    for (const { property, values } of names) if (values.length > 1) property.setValues(values); else property.setValue(values[0]);
+    for (const property of new Set(names.map(item => item.property))) { const values = names.filter(item => item.property === property).map(item => item.date); if (values.length > 1) property.setValues(values); else property.setValue(values[0]); if (property.name === 'exdate') c.addProperty(property); }
    }
    const event = new ICAL.Event(c);
    if (!event.startDate) throw Error('Một sự kiện thiếu ngày bắt đầu.');
@@ -147,17 +153,16 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
     if (expanded.length > 5000) throw Error('Chọn khoảng lịch nhỏ hơn 5.000 bản ghi.');
    }
    // EXDATE is an explicit cancellation, unlike an event missing from a partial snapshot.
-   for (const { date, zone } of excluded) {
-    const at = instant(date, zone);
-    if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: at.toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
+   for (const { date, at } of excluded) {
+    if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
    }
    // A moved lesson stays in the calendar even when the rule no longer lands on its old time.
-   for (const ex of related) {
-    const id = ex.getFirstProperty('recurrence-id'), date = id.getFirstValue(), at = instant(date, id.getParameter('tzid') || date.zone.tzid);
-    if (used.has(ex) || canceled(ex) || excluded.some(item => +instant(item.date, item.zone) === +at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
+   for (const { ex, property, date, at } of replaced) {
+    if (used.has(ex) || canceled(ex) || excluded.some(item => item.at === at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
+    if (!at) instant(date, property.getParameter('tzid') || date.zone.tzid);
     const moved = new ICAL.Event(ex);
     if (at > until && instant(moved.startDate, ex.getFirstProperty('dtstart').getParameter('tzid') || moved.startDate.zone.tzid) > until) continue;
-    expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: at.toISOString() }));
+    expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }));
    }
    if (!expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });
    rows.push(...expanded);

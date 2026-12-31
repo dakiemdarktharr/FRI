@@ -7493,7 +7493,18 @@
           continue;
         }
         const start = c.getFirstPropertyValue("dtstart"), startZone = c.getFirstProperty("dtstart")?.getParameter("tzid");
-        const excluded = c.getAllProperties("exdate").flatMap((property) => property.getValues().map((date) => ({ date, zone: property.getParameter("tzid") || date.zone.tzid })));
+        const moment = (property, date) => {
+          try {
+            return +instant(date, property.getParameter("tzid") || date.zone.tzid);
+          } catch {
+            return NaN;
+          }
+        };
+        const excluded = c.getAllProperties("exdate").flatMap((property) => property.getValues().map((date, index) => ({ property, index, at: moment(property, date) })));
+        const replaced = related.map((ex) => {
+          const property = ex.getFirstProperty("recurrence-id");
+          return { ex, property, index: 0, at: moment(property, property.getFirstValue()) };
+        });
         if (start && !start.isDate && startZone && start.zone.tzid === "floating") {
           for (const property of c.getAllProperties("rrule")) {
             const rule = property.getFirstValue();
@@ -7510,25 +7521,28 @@
           first.setValue(start.clone());
           c.addProperty(first);
         }
-        if (start && (related.length || excluded.length)) {
-          const names = [...related.map((ex) => ex.getFirstProperty("recurrence-id")), ...c.getAllProperties("exdate")].map((property) => ({ property, zone: property.getParameter("tzid"), values: property.getValues() }));
-          const lands = names.flatMap(({ zone, values }) => values.map((date, index) => {
-            let at = NaN;
-            try {
-              at = +instant(date, zone || date.zone.tzid);
-            } catch {
-            }
-            return { values, index, date, at };
-          })), last = Math.max(0, ...lands.map((item) => item.at || 0)) + 1728e5;
-          const it2 = new ICALmodule.Event(c).iterator();
+        const names = [...replaced, ...excluded];
+        for (const item of names) item.date = item.property.getValues()[item.index];
+        if (start && names.some(({ property, date }) => (property.getParameter("tzid") || "") !== (startZone || "") || date.isDate !== start.isDate || date.zone.tzid !== start.zone.tzid)) {
+          const last = Math.max(0, ...names.map((item) => item.at || 0)) + 1728e5, open = new Set(names);
           let occurrence2, steps2 = 0;
-          while (lands.length && (occurrence2 = it2.next()) && ++steps2 <= 5e4) {
+          c.removeAllProperties("exdate");
+          const it2 = new ICALmodule.Event(c).iterator();
+          while (open.size && (occurrence2 = it2.next()) && ++steps2 <= 5e4) {
             const at = +instant(occurrence2, startZone || occurrence2.zone.tzid), day = occurrence2.toString().slice(0, 10);
-            for (const item of lands) if (item.at === at || item.date.isDate !== occurrence2.isDate && item.date.toString().slice(0, 10) === day) item.values[item.index] = occurrence2.clone();
+            for (const item of open) if (item.at === at || item.date.isDate !== occurrence2.isDate && item.date.toString().slice(0, 10) === day) {
+              item.date = occurrence2.clone();
+              item.at = at;
+              open.delete(item);
+            }
             if (at > last) break;
           }
-          for (const { property, values } of names) if (values.length > 1) property.setValues(values);
-          else property.setValue(values[0]);
+          for (const property of new Set(names.map((item) => item.property))) {
+            const values = names.filter((item) => item.property === property).map((item) => item.date);
+            if (values.length > 1) property.setValues(values);
+            else property.setValue(values[0]);
+            if (property.name === "exdate") c.addProperty(property);
+          }
         }
         const event = new ICALmodule.Event(c);
         if (!event.startDate) throw Error("M\u1ED9t s\u1EF1 ki\u1EC7n thi\u1EBFu ng\xE0y b\u1EAFt \u0111\u1EA7u.");
@@ -7559,16 +7573,15 @@
           expanded.push(...read(detail.item, detail.startDate, detail.endDate, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
           if (expanded.length > 5e3) throw Error("Ch\u1ECDn kho\u1EA3ng l\u1ECBch nh\u1ECF h\u01A1n 5.000 b\u1EA3n ghi.");
         }
-        for (const { date, zone } of excluded) {
-          const at = instant(date, zone);
-          if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), "series", { ...extra, sourceOccurrenceStart: at.toISOString() }), evidence: "ICS \xB7 UID " + uid + " \xB7 EXDATE " + date.toString() });
+        for (const { date, at } of excluded) {
+          if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), "series", { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }), evidence: "ICS \xB7 UID " + uid + " \xB7 EXDATE " + date.toString() });
         }
-        for (const ex of related) {
-          const id = ex.getFirstProperty("recurrence-id"), date = id.getFirstValue(), at = instant(date, id.getParameter("tzid") || date.zone.tzid);
-          if (used.has(ex) || canceled(ex) || excluded.some((item) => +instant(item.date, item.zone) === +at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
+        for (const { ex, property, date, at } of replaced) {
+          if (used.has(ex) || canceled(ex) || excluded.some((item) => item.at === at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
+          if (!at) instant(date, property.getParameter("tzid") || date.zone.tzid);
           const moved = new ICALmodule.Event(ex);
           if (at > until && instant(moved.startDate, ex.getFirstProperty("dtstart").getParameter("tzid") || moved.startDate.zone.tzid) > until) continue;
-          expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: at.toISOString() }));
+          expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }));
         }
         if (!expanded.length) expanded.push({ ...cancelRow(c, "@range", "series", extra), evidence: "ICS \xB7 UID " + uid + " \xB7 Quy t\u1EAFc l\u1EB7p kh\xF4ng c\xF2n l\u1EA7n n\xE0o trong kho\u1EA3ng " + localDate(from) + "\u2013" + localDate(until) });
         rows.push(...expanded);

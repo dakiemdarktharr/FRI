@@ -315,7 +315,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/calendar-reader.js",
       "mode": "utf8-lf",
-      "sha256": "8f43302e7a5d08568e95ec1d47b5d568efe10730bd40e5b017733b6f8cc283c1"
+      "sha256": "b96851e93776d9c6f4717f652f1d5204596959e2f165f61690bad34e538ae3bf"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/import-schema.json",
@@ -980,7 +980,7 @@
     {
       "path": "preview/calendar-source.js",
       "mode": "utf8-lf",
-      "sha256": "ae7125592b9e34aa1cd5594e8f27b5c3d8fd9c6ded24f2639b8fb8c96e223b45"
+      "sha256": "a3d17a36880d69e9b957cbfcb80cec9915128f80fbe959fcc13340bf6a2a4405"
     },
     {
       "path": "preview/chrome.js",

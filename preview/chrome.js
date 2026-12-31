@@ -31,13 +31,13 @@
   function updateToast(message){$('#toast').textContent=message;$('#toast').hidden=false;}
   function renderUpdate(next){
     if(!next||typeof next.phase!=='string')return;updateState=next;
-    const labels={checking:'Checking…',available:'Update v'+next.latestVersion,manual:'Download v'+next.latestVersion,downloading:'Downloading '+Math.floor(next.percent||0)+'%',ready:'Restart to update',installing:'Preparing restart…',error:'Retry update'};
+    const labels={checking:'Đang kiểm tra…',available:'Cập nhật v'+next.latestVersion,manual:'Tải v'+next.latestVersion,downloading:'Đang tải '+Math.floor(next.percent||0)+'%',ready:'Khởi động lại để cập nhật',installing:'Đang chuẩn bị khởi động lại…',error:'Thử cập nhật lại'};
     updateButton.hidden=!bridge||!labels[next.phase];updateButton.dataset.phase=next.phase;
     updateButton.disabled=updateBusy||['checking','downloading','installing'].includes(next.phase);
     updateButton.querySelector('.fri-update-label').textContent=labels[next.phase]||'Kiểm tra cập nhật';
     updateButton.title=next.message||labels[next.phase]||'';
     updateButton.setAttribute('aria-label',(labels[next.phase]||'Kiểm tra cập nhật')+(next.message?'. '+next.message:''));
-    if(next.phase!==lastUpdatePhase){updateAnnouncement.textContent=next.phase==='downloading'?'Downloading the Fri update':next.message||labels[next.phase]||'';lastUpdatePhase=next.phase;}
+    if(next.phase!==lastUpdatePhase){updateAnnouncement.textContent=next.phase==='downloading'?'Đang tải bản cập nhật Fri':next.message||labels[next.phase]||'';lastUpdatePhase=next.phase;}
   }
   async function updateAction(action){
     if(!bridge?.updateAction||updateBusy)return;updateBusy=true;if(updateState)renderUpdate(updateState);
@@ -48,7 +48,7 @@
       }
       const next=await bridge.updateAction(action);renderUpdate(next);
       if(['current','unavailable','error'].includes(next.phase)||(next.phase==='ready'&&action==='install'))updateToast(next.message);
-    }catch{updateToast(action==='install'?'Your latest changes are not saved yet. Keep Fri open and retry.':'Could not check for an update. Try again later.');}
+    }catch{updateToast(action==='install'?'Thay đổi mới nhất chưa được lưu. Giữ Fri mở rồi thử lại.':'Chưa kiểm tra được bản cập nhật. Hãy thử lại sau.');}
     finally{updateBusy=false;if(updateState)renderUpdate(updateState);}
   }
   if(bridge?.updateAction){
@@ -64,14 +64,14 @@
     if(['close','fullscreen'].includes(action)){
       if(bridge){await bridge.windowAction(action);return;}
       if(action==='fullscreen'){if(document.fullscreenElement)await document.exitFullscreen();else await $('#app').requestFullscreen?.();}
-      else $('#toast').textContent='Window controls are available in the desktop app.', $('#toast').hidden=false;
+      else $('#toast').textContent='Nút cửa sổ chỉ hoạt động trong ứng dụng desktop.', $('#toast').hidden=false;
       return;
     }
     if(action==='meeting-agent' && bridge?.openMeetingAgent){await bridge.openMeetingAgent();return;}
     if(action==='inline-assistant' && bridge?.openInlineAssistant){await bridge.openInlineAssistant();return;}
     if(action==='updates'){
       if(bridge)await updateAction('check');
-      else {$('#toast').textContent='Install the FRI desktop app to check for updates.';$('#toast').hidden=false;}
+      else {$('#toast').textContent='Cài ứng dụng FRI desktop để kiểm tra cập nhật.';$('#toast').hidden=false;}
       return;
     }
     window.FRI_COMMAND?.(action);
@@ -89,7 +89,7 @@
     const menu=e.target.closest('[data-menu]');if(menu){showMenu(menu);return;}
     const item=e.target.closest('[data-command]');if(item){const action=item.dataset.command;if(action.startsWith('menu:')){showMenu(trigger,action.slice(5));return}closeMenu(true);await command(action);return;}
     if(!popover.contains(e.target))closeMenu();
-    const control=e.target.closest('[data-window]');if(control){if(bridge)await bridge.windowAction(control.dataset.window);else{ $('#toast').textContent='Window controls are available in the desktop app.';$('#toast').hidden=false;}}
+    const control=e.target.closest('[data-window]');if(control){if(bridge)await bridge.windowAction(control.dataset.window);else{ $('#toast').textContent='Nút cửa sổ chỉ hoạt động trong ứng dụng desktop.';$('#toast').hidden=false;}}
   });
   document.addEventListener('keydown',e=>{
     if(e.defaultPrevented||e.isComposing||e.keyCode===229||document.querySelector('dialog[open]'))return;
@@ -110,7 +110,7 @@
   window.addEventListener('resize',()=>closeMenu());
   bridge?.onCommand(command);
   bridge?.onWindowState(s=>{
-    const b=$('[data-window=maximize]');b.setAttribute('aria-label',s.maximized?'Restore window':'Phóng to cửa sổ');
+    const b=$('[data-window=maximize]');b.setAttribute('aria-label',s.maximized?'Khôi phục kích thước cửa sổ':'Phóng to cửa sổ');
     root.classList.toggle('window-maximized',s.maximized);root.classList.toggle('window-unfocused',!s.focused);
   });
 })();

@@ -91,7 +91,7 @@ test('editing only the title keeps a group that is not in the list; search finds
 test('choosing a sidebar image reports success only when it was saved',async t=>{
  const image={name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jK1sAAAAASUVORK5CYII=','base64')};
  for(const web of [true,false]){const open=await classic(t,calendar([]),{web}),p=await open();
-  await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#sidebar-upload').setInputFiles(image);await p.locator('#toast').filter({hasText:/new view|ảnh/}).waitFor();const success=await p.locator('#toast').textContent();
+  await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#sidebar-upload').setInputFiles(image);await p.locator('#toast').filter({hasText:'Đã đổi ảnh thanh bên'}).waitFor();const success=await p.locator('#toast').textContent();
   await p.evaluate(()=>{document.querySelector('#toast').textContent='';window.toasts=[];new MutationObserver(()=>toasts.push(document.querySelector('#toast').textContent)).observe(document.querySelector('#toast'),{childList:true});const full=()=>{throw new DOMException('full','QuotaExceededError')};IDBObjectStore.prototype.put=full;Storage.prototype.setItem=full});
   await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#sidebar-upload').setInputFiles(image);if(web)await p.locator('#save-recovery-retry').waitFor();else await p.locator('#toast').filter({hasText:'Kho lưu đã đầy'}).waitFor();
   await p.waitForTimeout(200);assert.ok(!(await p.evaluate(()=>toasts)).includes(success))}
@@ -99,4 +99,23 @@ test('choosing a sidebar image reports success only when it was saved',async t=>
 test('a restored look is applied at once, and undone at once',async t=>{
  const open=await classic(t,calendar([])),p=await open(),look=()=>p.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.dataset.palette]),s=calendar([]);Object.assign(s.settings,{theme:'dark',palette:'iris'});assert.deepEqual(await look(),['light','aqua']);
  await restore(p,await Backup.create(s));assert.deepEqual(await look(),['dark','iris']);await p.locator('#toast [data-action=undo]').click();await p.locator('#toast').filter({hasText:'hoàn tác khôi phục'}).waitFor();assert.deepEqual(await look(),['light','aqua']);
+});
+test('the interface speaks one language: Vietnamese text and labels on every screen',async t=>{
+ const open=await classic(t,calendar([task('a','Học nhóm','19:00',60),task('b','Nộp bài','21:00',0,{kind:'deadline'}),task('c','Ôn tập','19:30',60)],{widgets:['upnext','weather','maps','health']})),p=await open(),found=new Set();
+ const read=async()=>{for(const text of await p.evaluate(()=>{const out=[],seen=e=>e.getClientRects().length>0;const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walk.nextNode()){const e=walk.currentNode.parentElement;if(!e.closest('script,style,template,kbd')&&seen(e))out.push(walk.currentNode.data)}for(const e of document.querySelectorAll('[aria-label],[title],[placeholder]'))if(seen(e))out.push(e.getAttribute('aria-label')||'',e.getAttribute('title')||'',e.getAttribute('placeholder')||'');return out}))for(const word of text.replace(/Open-Meteo|OpenStreetMap|\bDay\b/g,'').match(/(?<!\p{L})(the|your|you|and|of|an|for|in|is|are|this|today|tomorrow|day|week|month|year|plans?|appointments?|close|open|next|prev|previous|more|add|search|settings|choose|time|confirm|hour|minute|period|save|cancel|keep|discard|remove|update|city|weather|maps|health|steps|explore|notes|complete|reopen|unfinished|deadline|arrow|keys|move|between|or|sources|help|left)(?!\p{L})/giu)||[])found.add(word+' · '+text.trim().slice(0,80))};
+ const command=async c=>{await p.evaluate(c=>FRI_COMMAND(c),c);await read()},escape=async()=>{await p.keyboard.press('Escape');await closed(p)};
+ await read();for(const c of ['week','month','year','day'])await command(c);
+ for(const c of ['shortcuts','widgets','search','settings','manage','about','desktop-widget'])await command(c),await p.evaluate(()=>{const m=document.querySelector('#modal');if(m.open)m.close()});
+ for(const button of ['[data-native=weather]','[data-native=maps]','[data-native=health]','[data-action=profile]','[data-action=new-tab]','[data-action=detail]']){await p.locator(button).first().click();await read();await escape()}
+ for(const menu of ['file','edit','view','help','new']){await p.locator('[data-menu='+menu+']').first().click();await read();await p.keyboard.press('Escape')}
+ await p.locator('.feed-open').first().hover();await p.locator('#hover-preview').waitFor();await read();await p.mouse.move(0,0);
+ await p.locator('#day-complete').click({force:true});await read();await p.locator('[data-action=filter]').click();await read();
+ await command('schedule');await p.locator('.time-field').click();await read();await p.keyboard.press('Escape');await p.locator('[name=title]').fill('Họp');await p.keyboard.press('Escape');await read();await p.locator('#keep-editing').click();await p.locator('#appointment-form button[value=done]').click();await p.locator('#review-form').waitFor();await read();
+ await p.locator('[name=answer]').evaluate(e=>{e.value='08:00'});await p.locator('#review-form .primary').click();await read();await p.locator('#review-form .primary').click();await closed(p);await read();
+ await p.locator('[data-action=detail][data-id=a]').first().click();await p.locator('[data-action=delete-one]').click();await read();await p.locator('#toast [data-action=undo]').click();await read();
+ assert.deepEqual([...found],[]);
+});
+test('the palette capture script presses buttons that exist in the settings',async t=>{
+ const names=[...fs.readFileSync(path.join(__dirname,'capture-palettes.cjs'),'utf8').matchAll(/getByRole\('button',\{name:'([^']+)'/g)].map(m=>m[1]);assert.ok(names.length);
+ const open=await classic(t,calendar([])),p=await open();await p.evaluate(()=>FRI_COMMAND('settings'));for(const name of names)assert.equal(await p.getByRole('button',{name,exact:true}).count(),1,name);
 });

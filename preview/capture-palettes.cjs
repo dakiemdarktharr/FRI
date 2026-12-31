@@ -23,7 +23,7 @@ async function main() {
    await page.evaluate(()=>FRI_COMMAND('settings'));
    await page.locator('#theme-mode').selectOption(mode);
    await page.locator('.palette-choice[data-palette="'+p.id+'"]').click();
-   await page.getByRole('button',{name:'Done',exact:true}).click();
+   await page.getByRole('button',{name:'Xong',exact:true}).click();
    await page.evaluate(()=>FRI_COMMAND('day'));
    await page.evaluate(()=>document.fonts.ready);
    await page.mouse.move(0,0);

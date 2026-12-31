@@ -965,7 +965,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "6df30ffd85b26534864cda446e4346de2b97c9b129b9ea4800a132f87f0ee415"
+      "sha256": "fbfa90c70dd1455bc624fe7ec2609f829408bbf10198adf54f822fe4a33d6d70"
     },
     {
       "path": "preview/backup.cjs",
@@ -985,7 +985,7 @@
     {
       "path": "preview/chrome.js",
       "mode": "utf8-lf",
-      "sha256": "faf2d494f00b0197838c6082829748d9bfbf158f3a5a0136849f5433f717c988"
+      "sha256": "fba05bf1020599848d870e93fd9b5936d620dc29ba0d1340c8f5bc03a1cdddf7"
     },
     {
       "path": "preview/design.css",
@@ -1030,7 +1030,7 @@
     {
       "path": "preview/keyboard.js",
       "mode": "utf8-lf",
-      "sha256": "4dc65d8c35e10e3539de7e82db743ceb43ee90d0e3c4178a20bd7dcce394dfaf"
+      "sha256": "389f17dd01e4bfda43e7cf44374e24ba48a2c49fc6d87523b818097ce5fc323d"
     },
     {
       "path": "preview/keyboard.test.cjs",
@@ -1065,7 +1065,7 @@
     {
       "path": "preview/shell.html",
       "mode": "utf8-lf",
-      "sha256": "ebab3a3f815716e573f6e383d98ac916d49f725052d70122a07e7b0a1f38c74a"
+      "sha256": "9d8bb4885d45c660b2c06838b0ea4c5745816340791cf2019947a80e97b5c975"
     },
     {
       "path": "preview/sidebar.test.cjs",
@@ -1110,7 +1110,7 @@
     {
       "path": "preview/time-picker.js",
       "mode": "utf8-lf",
-      "sha256": "93a13d38d2a2f11eccd312441f9c8eb958c953df6298959d25da8c6c28431a5e"
+      "sha256": "c22a68fa988f699223ee7c84e061b1cb8420c578b339f06de9926790ab5a7770"
     },
     {
       "path": "test-portal/README.md",

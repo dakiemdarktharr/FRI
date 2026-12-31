@@ -25,21 +25,21 @@ async function setup(t,{native=true,platform='win32',width=1100}={}){
 test('titlebar update pill follows actual progress and waits for saves before install',async t=>{
  const p=await setup(t);assert.equal(await p.locator('#fri-update').isHidden(),true);
  await p.evaluate(()=>emitUpdate({...updateFixture,phase:'available',latestVersion:'0.7.0',message:'Download when ready.'}));
- await p.getByRole('button',{name:/Update v0.7.0/}).click();assert.match(await p.locator('#fri-update').textContent(),/Downloading 42%/);assert.equal(await p.locator('#fri-update').isDisabled(),true);
+ await p.getByRole('button',{name:/Cập nhật v0.7.0/}).click();assert.match(await p.locator('#fri-update').textContent(),/Đang tải 42%/);assert.equal(await p.locator('#fri-update').isDisabled(),true);
  assert.deepEqual(await p.evaluate(()=>updateCalls),['status','download']);
- await p.evaluate(()=>finishDownload());await p.getByRole('button',{name:/Restart to update/}).click();
+ await p.evaluate(()=>finishDownload());await p.getByRole('button',{name:/Khởi động lại để cập nhật/}).click();
  await p.waitForFunction(()=>updateCalls.includes('install'));assert.deepEqual(await p.evaluate(()=>updateCalls.slice(-2)),['flush','install']);
 });
 test('update button remains available after a failed save and never installs',async t=>{
  const p=await setup(t);await p.evaluate(()=>{FRI_PREVIEW.flush=async()=>{throw Error('private file')};emitUpdate({...updateFixture,phase:'ready',latestVersion:'0.7.0',message:'Ready.'})});
- await p.locator('#fri-update').click();await p.getByRole('status').filter({hasText:'not saved yet'}).waitFor();assert.equal(await p.evaluate(()=>updateCalls.includes('install')),false);assert.equal(await p.locator('#fri-update').isEnabled(),true);
+ await p.locator('#fri-update').click();await p.getByRole('status').filter({hasText:'chưa được lưu'}).waitFor();assert.equal(await p.evaluate(()=>updateCalls.includes('install')),false);assert.equal(await p.locator('#fri-update').isEnabled(),true);
 });
 test('manual mac download is explicit and update control fits beside native window controls',async t=>{
  const p=await setup(t,{platform:'darwin',width:640});await p.evaluate(()=>emitUpdate({...updateFixture,phase:'manual',latestVersion:'0.7.0',message:'Use the manual installer.'}));
- await p.getByRole('button',{name:/Download v0.7.0/}).click();assert.equal(await p.evaluate(()=>updateCalls.at(-1)),'open-releases');
+ await p.getByRole('button',{name:/Tải v0.7.0/}).click();assert.equal(await p.evaluate(()=>updateCalls.at(-1)),'open-releases');
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),640);
  fs.mkdirSync(path.join(__dirname,'.build'),{recursive:true});await p.screenshot({path:path.join(__dirname,'.build/update-titlebar.png')});
 });
 test('web preview hides native updater and Help reports desktop requirement',async t=>{
- const p=await setup(t,{native:false});assert.equal(await p.locator('#fri-update').isHidden(),true);await p.locator('[data-menu=help]').click();await p.locator('[data-command=updates]').click();await p.getByRole('status').filter({hasText:'Install the FRI desktop app'}).waitFor();
+ const p=await setup(t,{native:false});assert.equal(await p.locator('#fri-update').isHidden(),true);await p.locator('[data-menu=help]').click();await p.locator('[data-command=updates]').click();await p.getByRole('status').filter({hasText:'Cài ứng dụng FRI desktop'}).waitFor();
 });

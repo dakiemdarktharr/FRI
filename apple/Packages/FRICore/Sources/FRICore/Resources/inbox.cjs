@@ -16,7 +16,7 @@
  function parse(text,name='',options={}){
   const input=String(text).trim();let raw;
   if(/\.json$/i.test(name)||/^[\[{]/.test(input)){
-   try{const value=JSON.parse(input);raw=Array.isArray(value)?value:value.events||value.appointments;if(!Array.isArray(raw))throw Error();return {rows:raw.slice(0,500).map(r=>F.normalize({...r,operationDecision:undefined,fieldDecisions:undefined,intentEvidence:undefined})),method:'JSON',warnings:raw.length>500?['Only the first 500 plans were read.']:[]}}catch{if(/\.json$/i.test(name))throw Error('Choose a JSON array of appointments or an object with an events array.');}
+   try{const value=JSON.parse(input);raw=Array.isArray(value)?value:value.events||value.appointments;if(!Array.isArray(raw))throw Error();return {rows:raw.slice(0,500).map(r=>F.normalize({...r,operation:Intent.classify(r?.evidence||r?.title,r?.operation).operation,operationDecision:undefined,fieldDecisions:undefined,intentEvidence:undefined})),method:'JSON',warnings:raw.length>500?['Only the first 500 plans were read.']:[]}}catch{if(/\.json$/i.test(name))throw Error('Choose a JSON array of appointments or an object with an events array.');}
   }
   if(/\.csv$/i.test(name)){
    const table=[];let row=[],cell='',quoted=false;
@@ -24,7 +24,7 @@
    if(quoted)throw Error('This CSV has an unclosed quoted field.');const headers=table.shift().map(h=>h.trim());
    if(!headers.includes('title'))throw Error('CSV needs a title column. Use date, time, duration and kind for scheduling.');
    raw=table.filter(r=>r.some(Boolean)).map(cells=>{const item={};headers.forEach((h,i)=>{if(['title','kind','date','time','duration','dueDate','dueTime','effortMinutes','leadDays','location','notes'].includes(h))item[h]=['duration','effortMinutes','leadDays'].includes(h)?Number(cells[i]):cells[i]});return item});
-   return {rows:raw.slice(0,500).map(r=>F.normalize({...r,operationDecision:undefined,intentEvidence:undefined})),method:'CSV',warnings:raw.length>500?['Only the first 500 plans were read.']:[]};
+   return {rows:raw.slice(0,500).map(r=>F.normalize({...r,operation:Intent.classify(r?.evidence||r?.title,r?.operation).operation,operationDecision:undefined,intentEvidence:undefined})),method:'CSV',warnings:raw.length>500?['Only the first 500 plans were read.']:[]};
   }
   const rows=Intent.withOcrEvidence(Intent.extractAll(input,options),options.ocr).map(r=>F.normalize(r)).filter(r=>r.title||r.evidence);
   // A later correction in this same source supersedes the earlier snapshot.
@@ -50,7 +50,10 @@
   // Fixed rows are resolved before flexible work, so work never displaces a class.
   for(const entry of records.filter(e=>e.row.kind!=='task')){
    const result=F.plan([entry.row],[...existing,...accepted],entry.settings);skipped.push(...result.skipped);result.issues.forEach(i=>hold(entry,i.reason));
-   for(const t of result.tasks){const collision=[...existing,...accepted].find(other=>overlap(t,other));if(collision)hold(entry,t.date+' '+t.time+' overlaps '+collision.title);else accept(t,entry)}
+   const clash=t=>[...existing,...accepted].find(other=>overlap(t,other));
+   // Both sides of midnight are one calendar event: with only one side saved, the other would count as already added.
+   const together=!!entry.row.eventIdentity&&!entry.row.weekdays.length&&result.tasks.some(clash);
+   for(const t of result.tasks){const collision=clash(t);if(collision)hold(entry,t.date+' '+t.time+' overlaps '+collision.title);else if(!together)accept(t,entry)}
   }
   const flexible=records.filter(e=>e.row.kind==='task').sort((a,b)=>F.stamp(a.row.dueDate,a.row.dueTime)-F.stamp(b.row.dueDate,b.row.dueTime)),breaks=[];
   for(const entry of flexible){const result=F.plan([entry.row],[...existing,...accepted,...breaks],entry.settings);result.tasks.forEach(t=>accept(t,entry));skipped.push(...result.skipped);result.issues.forEach(i=>hold(entry,i.reason));for(const t of result.tasks.filter(t=>t.assignmentKey)){const end=F.stamp(t.date,t.time)+t.duration*60000,d=new Date(end),minutes=d.getHours()*60+d.getMinutes(),rest=Math.min(entry.settings.breakMinutes??10,1440-minutes);if(rest&&F.day(d)===t.date)breaks.push({title:'Break',date:t.date,time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),duration:rest})}}

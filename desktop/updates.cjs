@@ -23,12 +23,16 @@ function createUpdates({updater,version,platform,packaged,testMode=false,publish
  updater.autoDownload=false;updater.autoInstallOnAppQuit=false;updater.allowDowngrade=false;updater.allowPrerelease=false;
  for(const [name,fn] of Object.entries(handlers))updater.on(name,fn);
  function run(fn){if(operation)return operation;operation=Promise.resolve().then(fn).catch(()=>error()).finally(()=>{operation=null});return operation}
- function check(){
+ // The timer checks again every half hour. Losing the connection then must not take
+ // back an update that was already found.
+ function check(background=false){
   if(!enabled||stopped)return Promise.resolve(read());
   if(operation||['downloading','ready','installing'].includes(state.phase))return operation||Promise.resolve(read());
-  return run(async()=>{set({phase:'checking',message:'Checking the official release feed…'});await updater.checkForUpdates();if(state.phase==='checking')error();return read()});
+  const found=background&&['available','manual'].includes(state.phase)?read():null;
+  return run(async()=>{set({phase:'checking',message:'Checking the official release feed…'});try{await updater.checkForUpdates()}catch(problem){if(!found)throw problem}if(['checking','error'].includes(state.phase)){if(found)set(found);else error()}return read()});
  }
  async function download(){
+  if(operation&&state.phase==='checking')await operation;
   if(operation)return operation;
   if(stopped||!enabled||!automatic||state.phase!=='available')throw Error('No downloadable update is available.');
   return run(async()=>{set({phase:'downloading',percent:0,message:'Downloading the update. You can keep using Fri.'});await updater.downloadUpdate();if(state.phase==='downloading')error();return read()});
@@ -49,7 +53,7 @@ function createUpdates({updater,version,platform,packaged,testMode=false,publish
    if(action==='open-releases'){if(stopped||!enabled||state.phase!=='manual')throw Error('No manual update is available.');await openReleases();return read()}
    throw Error('Unknown update action');
   },
-  start(){if(!enabled||startTimer||interval||stopped)return;startTimer=setTimeout(()=>{startTimer=null;void check()},4000);startTimer.unref?.();interval=setInterval(()=>void check(),30*60*1000);interval.unref?.()},
+  start(){if(!enabled||startTimer||interval||stopped)return;startTimer=setTimeout(()=>{startTimer=null;void check()},4000);startTimer.unref?.();interval=setInterval(()=>void check(true),30*60*1000);interval.unref?.()},
   stop(){stopped=true;clearTimeout(startTimer);clearInterval(interval);for(const [name,fn] of Object.entries(handlers))if(name!=='error')updater.removeListener(name,fn)}
  };
 }

@@ -16,3 +16,23 @@ test('VTODO METHOD:CANCEL cannot become a deadline; completed status is not fabr
  const canceled=parseCalendar(wrap(['METHOD:CANCEL','BEGIN:VTODO','UID:task','SEQUENCE:2','SUMMARY:Essay','END:VTODO']));assert.equal(canceled.events.length,1);assert.equal(canceled.events[0].operation,'cancel');assert.ok(canceled.events[0].evidence.includes('METHOD:CANCEL'));
  const completed=parseCalendar(wrap(['BEGIN:VTODO','UID:task','SUMMARY:Essay','STATUS:COMPLETED','DUE;VALUE=DATE:20261204','END:VTODO']));assert.equal(completed.events.length,0);assert.ok(completed.warnings.some(w=>w.includes('hoàn thành')));
 });
+const vietnam=['BEGIN:VTIMEZONE','TZID:Asia/Ho_Chi_Minh','BEGIN:STANDARD','TZOFFSETFROM:+0700','TZOFFSETTO:+0700','TZNAME:GMT+7','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
+const weekly=(hour,...extra)=>event(['UID:class','SEQUENCE:0','DTSTAMP:20291201T000000Z','SUMMARY:Class','DTSTART;TZID=Asia/Ho_Chi_Minh:20300107T'+hour+'0000','DTEND;TZID=Asia/Ho_Chi_Minh:20300107T'+hour+'4500',...extra]);
+const starts=result=>result.events.filter(row=>row.operation==='create').map(row=>row.sourceOccurrenceStart.slice(5,16));
+for(const [name,zone] of [['without VTIMEZONE',[]],['with VTIMEZONE',vietnam]])test('UTC end, excluded day, moved day and RDATE keep their local day '+name,async()=>{
+ const {parseCalendar}=await import('./calendar-source.js'),read=(...events)=>parseCalendar(wrap([...zone,...events.flat()]),{from:new Date('2030-01-01T00:00:00Z')});
+ assert.deepEqual(starts(read(weekly('18','RRULE:FREQ=WEEKLY;UNTIL=20300121T165959Z'))),['01-07T11:00','01-14T11:00','01-21T11:00'],'a class in the evening of the last day');
+ assert.deepEqual(starts(read(weekly('08','RRULE:FREQ=WEEKLY;UNTIL=20300120T165959Z'))),['01-07T01:00','01-14T01:00']);
+ const excluded=read(weekly('08','RRULE:FREQ=WEEKLY;COUNT=3','EXDATE:20300114T010000Z'));assert.deepEqual(starts(excluded),['01-07T01:00','01-21T01:00']);assert.equal(excluded.events.filter(row=>row.operation==='cancel').length,1);
+ const exception=(...lines)=>event(['UID:class','SEQUENCE:0','DTSTAMP:20291202T000000Z','SUMMARY:Class','RECURRENCE-ID:20300114T010000Z',...lines]),series=weekly('08','RRULE:FREQ=WEEKLY;COUNT=3');
+ const moved=read(series,exception('DTSTART;TZID=Asia/Ho_Chi_Minh:20300115T140000','DTEND;TZID=Asia/Ho_Chi_Minh:20300115T150000')).events;assert.equal(moved.length,3);assert.deepEqual(moved.map(row=>row.duration),[45,60,45]);assert.deepEqual(moved.map(row=>row.recurrenceId),['2030-01-07T08:00:00','2030-01-14T08:00:00','2030-01-21T08:00:00']);
+ const canceled=read(series,exception('DTSTART;TZID=Asia/Ho_Chi_Minh:20300114T080000','STATUS:CANCELLED')).events;assert.deepEqual(canceled.map(row=>row.operation),['create','cancel','create']);
+ assert.deepEqual(starts(read(weekly('08','RDATE;TZID=Asia/Ho_Chi_Minh:20300109T080000,20300111T080000'))),['01-07T01:00','01-09T01:00','01-11T01:00'],'DTSTART is the first day');
+ assert.equal(starts(read(weekly('08','RDATE;TZID=Asia/Ho_Chi_Minh:20300107T080000,20300109T080000'))).length,2);
+ assert.deepEqual(starts(read(weekly('08','RDATE;TZID=Asia/Ho_Chi_Minh:20300109T080000','EXDATE;TZID=Asia/Ho_Chi_Minh:20300107T080000'))),['01-09T01:00']);
+});
+test('operation ids saved by earlier versions stay the same',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js'),ids=(...extra)=>[...new Set(parseCalendar(wrap(weekly('08',...extra)),{from:new Date('2030-01-01T00:00:00Z'),sourceScope:'Lop'}).events.map(row=>row.operationId.split(':').at(-1)))];
+ assert.deepEqual(ids('RRULE:FREQ=WEEKLY;UNTIL=20300120T165959Z','EXDATE:20300114T010000Z'),['content-v1-98d66991ebf35bfd']);
+ assert.deepEqual(ids('RDATE;TZID=Asia/Ho_Chi_Minh:20300109T080000'),['content-v1-8bf006d488e59e48']);
+});

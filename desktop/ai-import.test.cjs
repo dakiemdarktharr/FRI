@@ -17,3 +17,11 @@ test('cancel discards a provider response arriving after revoke, without returni
  const ai=createAI({directory,crypto,request:async()=>{started();await new Promise(r=>release=r);return {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:'{"events":[],"warnings":[]}'}]}]})}}});
  const pending=ai.extract({text:'Họp 2030-01-04 10:00 45 min'});await ready;ai.cancel();release();await assert.rejects(pending,/canceled/);
 });
+
+test('cancelling while the key is unlocked sends nothing, and two imports never run at once',async()=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'fri-ai-cancel-'));await fs.writeFile(path.join(directory,'ai-config.json'),JSON.stringify({provider:'openai',apiKey:''}));await fs.writeFile(path.join(directory,'ai-key.encrypted'),'sealed:synthetic-key');
+ let unlock;const sent=[],slow={...crypto,decryptStringAsync:async bytes=>{await new Promise(resolve=>{unlock=resolve});return crypto.decryptStringAsync(bytes)}},request=(_url,options)=>{sent.push(options.body);return new Promise((_resolve,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason)))};
+ const until=async check=>{for(let i=0;i<200&&!check();i++)await new Promise(resolve=>setTimeout(resolve,5));assert.ok(check())},ai=createAI({directory,crypto:slow,request});
+ const first=assert.rejects(ai.extract({text:'private'}),/canceled/);await assert.rejects(ai.extract({text:'second'}),/already being read/);await until(()=>unlock);ai.cancel();unlock();await first;assert.deepEqual(sent,[]);
+ unlock=null;const again=assert.rejects(ai.extract({text:'private'}),/canceled/);await until(()=>unlock);unlock();await until(()=>sent.length===1);ai.cancel();await again;
+});

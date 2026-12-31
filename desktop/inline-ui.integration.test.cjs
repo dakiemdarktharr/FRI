@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {_electron}=require('../tests/node_modules/playwright');
-test('Day forms remain usable with large text, dark mode and reduced motion',{timeout:60000},async t=>{
+test('Day forms remain usable with large text, dark mode and reduced motion',{skip:process.platform!=='win32',timeout:60000},async t=>{
  const out=path.resolve(__dirname,'test-results/inline-ui');fs.mkdirSync(out,{recursive:true});
  const profile=fs.mkdtempSync(path.join(out,'profile-'));fs.writeFileSync(path.join(profile,'usage-guide-read'),'isolated UI check');
  const env={...process.env,FRI_TEST_MODE:'1',FRI_TEST_USER_DATA:profile,FRI_TEST_HIDDEN:'1'};delete env.ELECTRON_RUN_AS_NODE;

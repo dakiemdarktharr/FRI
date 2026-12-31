@@ -10,7 +10,8 @@ public struct ReminderPlan: Equatable, Sendable {
     public static func upcoming(_ tasks: [Appointment], now: Date = .now,
                                 calendar: Calendar = CalendarClock.local) -> [Self] {
         tasks.compactMap { item -> Self? in
-            guard !item.done, let minute = CalendarClock.minutes(item.time),
+            // An all-day plan is stored as starting at 00:00. Nobody wants its notice at 23:55.
+            guard !item.done, item.allDay != true, let minute = CalendarClock.minutes(item.time),
                   let day = CalendarClock.date(item.date, calendar: calendar),
                   let start = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0,
                                             of: day, matchingPolicy: .strict, repeatedTimePolicy: .first),

@@ -40,3 +40,22 @@ test('ICS links bypass crawling and model calls; archive rereads preserve separa
  await p.locator('[data-library-id]').click();await p.locator('#reread-source').click();
  assert.equal(await p.locator('[name=links]').inputValue(),'https://example.com/one.ics\nhttps://example.com/two.ics');
 });
+test('the same calendar file is read afresh on another day',{timeout:40000},async t=>{
+ const p=await fixture(t),ics=['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:class','DTSTAMP:20291201T000000Z','SUMMARY:Weekly class','DTSTART:20300103T080000','DTEND:20300103T090000','RRULE:FREQ=WEEKLY','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const upload=async()=>{await start(p);await p.locator('details').filter({has:p.locator('#source-scope')}).evaluate(e=>e.open=true);await p.locator('#source-scope').fill('Class');await p.locator('[name=files]').setInputFiles({name:'class.ics',mimeType:'text/calendar',buffer:Buffer.from(ics)});await read(p);await p.waitForFunction(()=>!FRI_INBOX.busy)};
+ await upload();await done(p);const last=async()=>(await state(p)).tasks.map(task=>task.date).sort().at(-1);assert((await last())<'2030-07-01');
+ await p.clock.setFixedTime(new Date('2030-06-15T14:07:00'));await upload();await p.locator('#apply-source-change').click();await p.waitForFunction(()=>!document.querySelector('#modal').open);assert((await last())>'2030-12-01');
+});
+test('free time today starts from now and a past day is refused',{timeout:40000},async t=>{
+ const p=await fixture(t);await p.clock.setFixedTime(new Date('2030-06-15T14:07:00'));
+ const find=async(date,before)=>{await p.evaluate(()=>FRI_TOOLS.focus());await p.locator('#focus-plan [name=title]').fill('Read');await p.locator('#focus-plan [name=date]').fill(date);await p.locator('#focus-plan [name=before]').fill(before);await p.locator('#focus-plan button[type=submit]').click()};
+ await find('2030-06-14','18:00');assert.match(await p.locator('#plan-result').innerText(),/đã qua/);
+ await find('2030-06-15','15:00');assert.match(await p.locator('#plan-result').innerText(),/thêm 10 phút/);
+ await find('2030-06-15','18:00');await p.waitForFunction(()=>!document.querySelector('#modal').open);const saved=(await state(p)).tasks.find(task=>task.title==='Read');assert.equal(saved?.time,'14:10');
+});
+test('reading several sources reports progress and limits in Vietnamese',{timeout:40000},async t=>{
+ const p=await fixture(t);await p.evaluate(()=>{window.said=[];new MutationObserver(()=>said.push(document.querySelector('#intake-progress span').textContent)).observe(document.querySelector('#intake-progress'),{subtree:true,childList:true,characterData:true})});
+ await start(p);await p.locator('[name=files]').setInputFiles([1,2].map(n=>({name:n+'.txt',mimeType:'text/plain',buffer:Buffer.from('Plan '+n+' 2030-01-0'+(n+1)+' 10:00 30 min')})));await read(p);await done(p);
+ const said=await p.evaluate(()=>window.said);assert(said.includes('Day · Đã đọc 2/2 nguồn'),said.join('|'));assert(!said.some(text=>/ of /.test(text)));
+ await start(p);await p.locator('[name=files]').setInputFiles(Array.from({length:51},(_,n)=>({name:n+'.txt',mimeType:'text/plain',buffer:Buffer.from('x')})));await read(p);assert.equal(await p.locator('#intake-error').innerText(),'Mỗi lần chọn tối đa 50 tệp và 10 liên kết.');
+});

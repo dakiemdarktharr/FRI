@@ -49,3 +49,13 @@ test('current and network error states are truthful and checks preserve a ready 
 test('shutdown stops actions and safely absorbs an in-flight updater error',async()=>{
  const {updater,updates,calls}=fixture();await updates.check();await updates.download();updates.stop();updater.emit('error',Error('connection closed during quit'));await assert.rejects(updates.install());assert.equal(calls.install,0);
 });
+
+test('losing the connection in the background keeps an update that was already found',async()=>{
+ const f=fixture();await f.updates.check();const found=f.updates.read();assert.equal(found.phase,'available');
+ f.updater.checkForUpdates=async()=>{f.updater.emit('error',Error('net'));throw Error('net')};
+ assert.deepEqual(await f.updates.check(true),found);assert.equal((await f.updates.check()).phase,'error','a check the person asks for still reports the failure');f.updates.stop();
+});
+test('Download pressed during a background check downloads after it',async()=>{
+ const f=fixture();await f.updates.check();let finish;f.updater.checkForUpdates=()=>new Promise(resolve=>{finish=()=>{f.updater.emit('update-available',{version:'0.7.0'});resolve()}});
+ const checking=f.updates.check(true);await new Promise(setImmediate);const download=f.updates.download();finish();await checking;assert.equal((await download).phase,'ready');assert.equal(f.calls.download,1);f.updates.stop();
+});

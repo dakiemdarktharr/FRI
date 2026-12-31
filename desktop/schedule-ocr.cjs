@@ -6,7 +6,9 @@ async function worker(directory){
  if(!workerPromise)workerPromise=(async()=>{
   const fs=require('node:fs/promises'),{createWorker,OEM,PSM}=require('tesseract.js');
   const langPath=path.join(directory||require('node:os').tmpdir(),'fri-ocr-models-v1');await fs.mkdir(langPath,{recursive:true});
-  for(const code of ['eng','vie']){const source=real(path.join(path.dirname(require.resolve('@tesseract.js-data/'+code+'/package.json')),'4.0.0_best_int',code+'.traineddata.gz'));const target=path.join(langPath,code+'.traineddata.gz');try{await fs.copyFile(source,target,require('node:fs').constants.COPYFILE_EXCL)}catch(e){if(e.code!=='EEXIST')throw e}}
+  for(const code of ['eng','vie']){const source=real(path.join(path.dirname(require.resolve('@tesseract.js-data/'+code+'/package.json')),'4.0.0_best_int',code+'.traineddata.gz'));const target=path.join(langPath,code+'.traineddata.gz'),size=file=>fs.stat(file).then(s=>s.size,()=>-1);
+   // An interrupted copy left a broken model that no later run replaced.
+   if(await size(target)!==await size(source)){const pending=target+'.'+process.pid+'.pending';try{await fs.copyFile(source,pending);await fs.rename(pending,target)}finally{await fs.unlink(pending).catch(()=>{})}}}
   const w=await createWorker(['vie','eng'],OEM.LSTM_ONLY,{langPath,workerPath:real(require.resolve('tesseract.js/src/worker-script/node/index.js')),cacheMethod:'none',errorHandler:()=>{}});await w.setParameters({tessedit_pageseg_mode:PSM.AUTO});return w;
  })().catch(e=>{workerPromise=null;throw e});return workerPromise;
 }

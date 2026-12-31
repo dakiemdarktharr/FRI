@@ -113,3 +113,42 @@ test('planned work creation receipt includes deadline and work blocks together f
  let s=mutate(queue(state(),'work',[row]),{action:'prepare'});assert.equal(s.tasks.length,3);assert.equal(s.sourceHistory.length,1);assert.equal(s.sourceHistory[0].after.length,3);assert.equal(s.sourceHistory[0].rows.length,1);
  s=mutate(s,{action:'undo',receiptId:s.sourceHistory[0].id});assert.equal(s.tasks.length,0);
 });
+const calendar=(...events)=>['BEGIN:VCALENDAR','VERSION:2.0',...events.flatMap(lines=>['BEGIN:VEVENT',...lines,'END:VEVENT']),'END:VCALENDAR'].join('\r\n');
+async function read(text,scope='Lớp K48'){const {parseCalendar}=await import('./calendar-source.js');return F.limitRows(parseCalendar(text,{sourceScope:scope,from:new Date(now)}).events.map(r=>F.normalize(r)));}
+const prepare=(s,id,items)=>mutate(queue(s,id,items),{action:'prepare'});
+const daily=({uid='daily',seq=0,stamp='20261202T000000Z',room='A',count=60,hour='08'}={})=>['UID:'+uid,'SEQUENCE:'+seq,'DTSTAMP:'+stamp,'SUMMARY:Toán '+uid,'LOCATION:'+room,'DESCRIPTION:'+'Mang theo sách và máy tính. '.repeat(30),'DTSTART:20261204T'+hour+'0000','DTEND:20261204T'+hour+'4500','RRULE:FREQ=DAILY;COUNT='+count];
+
+test('many updates of a class keep the calendar small, recognise every old export and still undo the newest',{timeout:120000},async()=>{
+ const State=require('../desktop/calendar-state.cjs');let s=prepare(state(),'r0',await read(calendar(daily({room:'R0'}))));s.settings={};const exports=[];
+ for(let i=1;i<=9;i++){const items=await read(calendar(daily({seq:i,room:'R'+i})));exports.push(items);s=prepare(s,'r'+i,items);s=mutate(s,{action:'apply',batchId:'r'+i,proposal:proposal(s,'r'+i)});}
+ const size=Buffer.byteLength(JSON.stringify(s.sourceHistory));assert.ok(size<2.3*1024*1024,'history is '+size+' bytes');State.validate(s);assert.equal(s.sourceHistory.length,10);
+ for(const items of [exports[0],exports[5],exports[8]]){const again=prepare(s,'old',items);assert.deepEqual(again.tasks,s.tasks);assert.equal(again.importQueue.length,0);assert.equal(again.sourceLastResult.skipped,1);}
+ const last=s.sourceHistory.at(-1).id,undone=mutate(s,{action:'undo',receiptId:last});assert.ok(undone.tasks.every(task=>task.location==='R8'));
+ assert.throws(()=>mutate(s,{action:'undo',receiptId:s.sourceHistory[1].id}),/chỉ còn giữ tóm tắt/);
+});
+test('the same calendar exported again leaves nothing to review and one entry in the history',async()=>{
+ let s=prepare(state(),'a',await read(calendar(daily({count:3}),daily({uid:'second',count:3,hour:'10'}))));const tasks=clone(s.tasks),created=s.sourceHistory[0].id;
+ for(const stamp of ['20261205T000000Z','20261206T000000Z']){s=prepare(s,'b',await read(calendar(daily({count:3,stamp}),daily({uid:'second',count:3,hour:'10',stamp}))));assert.equal(s.importQueue.length,0);assert.deepEqual(s.tasks,tasks);assert.deepEqual(s.sourceHistory.map(r=>r.operation),['observed-revision','create']);assert.equal(s.sourceHistory[0].rows.length,6);}
+ assert.equal(mutate(s,{action:'undo',receiptId:created}).tasks.length,0,'the import can still be undone');
+});
+test('a calendar over the row limit never cancels the days that did not fit',async()=>{
+ let s=state();for(const uid of ['one','two','three'])s=prepare(s,uid,await read(calendar(daily({uid,count:170,hour:{one:'07',two:'08',three:'09'}[uid]}))));assert.equal(s.tasks.length,510);
+ const items=await read(calendar(daily({uid:'one',count:170,hour:'07'}),daily({uid:'two',count:170}),daily({uid:'three',seq:1,room:'B',count:170,hour:'09'})));assert.equal(items.length,500);
+ s=prepare(s,'big',items);const p=proposal(s,'big');assert.equal(p.after.length,160);assert.ok(p.changes.every(change=>change.after!==null));
+ s=mutate(s,{action:'apply',batchId:'big',proposal:p});assert.equal(s.tasks.length,510);assert.equal(s.tasks.filter(task=>task.location==='B').length,160);
+});
+test('calendar titles that sound like commands are added, a cancelled event is not',async()=>{
+ const titled=(uid,title,day,...extra)=>['UID:'+uid,'DTSTAMP:20261202T000000Z','SUMMARY:'+title,'DTSTART:202612'+day+'T100000','DTEND:202612'+day+'T110000',...extra];
+ const s=prepare(state(),'t',await read(calendar(titled('1','Học bù cho buổi bị hủy','04'),titled('2','Xem phim hay','05'),titled('3','Chuyển sang năng lượng xanh','06'),titled('4','Họp nhóm','07','STATUS:CANCELLED'))));
+ assert.deepEqual(s.tasks.map(task=>task.title),['Học bù cho buổi bị hủy','Xem phim hay','Chuyển sang năng lượng xanh']);assert.equal(s.importQueue.length,0);
+});
+test('days of one class that clash wait separately and never offer to remove the days already added',async()=>{
+ const long='Thời khóa biểu học kỳ hai năm học 2026–2027 của lớp Kỹ thuật phần mềm K48',busy=d=>({id:'busy-'+d,title:'Bận',kind:'schedule',date:'2026-12-'+d,time:'08:00',duration:60});
+ let s=state();s.tasks=[busy('05'),busy('06')];s=prepare(s,'c',await read(calendar(daily({count:4})),long));assert.equal(s.tasks.length,4);assert.deepEqual(s.importQueue[0].rows.map(row=>row.date),['2026-12-05','2026-12-06']);assert.equal(proposal(s,'c'),undefined);
+ s.tasks=s.tasks.filter(task=>task.id!=='busy-05');s=mutate(s,{action:'prepare'});assert.equal(s.tasks.filter(task=>task.title==='Toán daily').length,3);assert.equal(s.importQueue[0].rows.length,1);
+});
+test('an overnight event whose second day clashes waits whole instead of losing that day',async()=>{
+ let items=await read(calendar(['UID:night','DTSTAMP:20261202T000000Z','SUMMARY:Ca đêm','DTSTART:20261204T230000']));items=[F.confirmField(items[0],'duration',120)];
+ let s=state();s.tasks=[{id:'busy',title:'Bận',kind:'schedule',date:'2026-12-05',time:'00:30',duration:30}];s=prepare(s,'n',items);assert.equal(s.tasks.length,1);assert.equal(s.importQueue[0].rows.length,1);
+ s.tasks=[];s=mutate(s,{action:'prepare'});assert.deepEqual(s.tasks.map(task=>task.duration),[60,60]);assert.equal(s.importQueue.length,0);
+});

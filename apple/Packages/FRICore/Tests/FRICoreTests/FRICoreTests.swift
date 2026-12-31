@@ -494,6 +494,10 @@ func directPublicHTTPSConnectsUsingTheVerifiedHostname() async throws {
     #expect(CalendarClock.day(target.firesAt, calendar: calendar) == "2026-11-23")
     #expect(calendar.component(.hour, from: target.firesAt) == 23)
     #expect(calendar.component(.minute, from: target.firesAt) == 57)
+    midnight.time = "00:00"
+    midnight.duration = 1440
+    midnight.allDay = true
+    #expect(ReminderPlan.upcoming([midnight], now: now, calendar: calendar).isEmpty)
 }
 
 @Test func reminderDoesNotShiftNonexistentDSTTimeToAnotherDay() throws {

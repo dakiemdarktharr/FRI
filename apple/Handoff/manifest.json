@@ -315,7 +315,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/calendar-reader.js",
       "mode": "utf8-lf",
-      "sha256": "00badffc51b59aeae146d8d1be194d35fba31ed08e18a983969a926ed2c6c12b"
+      "sha256": "df454566c0a831996dc41bf2b694f7076b0c1fd48c5d2d72b11526db601d93d8"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/import-schema.json",
@@ -400,7 +400,7 @@
     {
       "path": "apple/Tools/BundleCalendarReader.mjs",
       "mode": "utf8-lf",
-      "sha256": "97eaecd0fe56a432e57da26caf58f9eb4cd5787eb4a623fd824c82b0ff2818d7"
+      "sha256": "dd1f7a673e2e50c49b19bb0f6c19513f68195bd552f3d58b02556e8bc7031fee"
     },
     {
       "path": "apple/Tools/archive-on-mac.sh",

@@ -7522,7 +7522,7 @@
           continue;
         }
         for (const ex of related.filter((ex2) => !canceled(ex2))) event.relateException(new ICALmodule.Event(ex));
-        const expanded = [], it = event.iterator();
+        const expanded = [], used = /* @__PURE__ */ new Set(), it = event.iterator();
         let occurrence, steps = 0;
         const extra = { sourceTargetScope: "series", sourceSeriesComplete: true, sourceRangeFrom: from.toISOString(), sourceRangeUntil: until.toISOString() };
         while (occurrence = it.next()) {
@@ -7535,6 +7535,7 @@
             continue;
           }
           const detail = event.getOccurrenceDetails(occurrence);
+          used.add(detail.item.component);
           expanded.push(...read(detail.item, detail.startDate, detail.endDate, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
           if (expanded.length > 5e3) throw Error("Ch\u1ECDn kho\u1EA3ng l\u1ECBch nh\u1ECF h\u01A1n 5.000 b\u1EA3n ghi.");
         }
@@ -7542,9 +7543,15 @@
           const at = instant(date, zone);
           if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), "series", { ...extra, sourceOccurrenceStart: at.toISOString() }), evidence: "ICS \xB7 UID " + uid + " \xB7 EXDATE " + date.toString() });
         }
+        for (const ex of related) {
+          const id = ex.getFirstProperty("recurrence-id"), date = id.getFirstValue(), at = instant(date, id.getParameter("tzid") || date.zone.tzid);
+          if (used.has(ex) || canceled(ex) || excluded.some((item) => +instant(item.date, item.zone) === +at)) continue;
+          const moved = new ICALmodule.Event(ex);
+          expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: at.toISOString() }));
+        }
         if (!expanded.length) expanded.push({ ...cancelRow(c, "@range", "series", extra), evidence: "ICS \xB7 UID " + uid + " \xB7 Quy t\u1EAFc l\u1EB7p kh\xF4ng c\xF2n l\u1EA7n n\xE0o trong kho\u1EA3ng " + localDate(from) + "\u2013" + localDate(until) });
         rows.push(...expanded);
-        warnings.push("Repeating calendar expanded through " + localDate(until) + ". Ch\u1EC9 ph\u1EA1m vi n\xE0y \u0111\u01B0\u1EE3c \u0111\u1ED1i chi\u1EBFu.");
+        warnings.push("L\u1ECBch l\u1EB7p \u0111\u01B0\u1EE3c \u0111\u1ECDc \u0111\u1EBFn " + localDate(until).split("-").reverse().join("/") + ". Ch\u1EC9 ph\u1EA1m vi n\xE0y \u0111\u01B0\u1EE3c \u0111\u1ED1i chi\u1EBFu.");
       } catch (error) {
         warnings.push(error.message);
       }

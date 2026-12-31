@@ -47,3 +47,6 @@ test('a moved lesson stays when the rule no longer lands on its old time',async(
  assert.deepEqual(read(moved('RECURRENCE-ID;TZID=Asia/Ho_Chi_Minh:20300107T090000'),'EXDATE;TZID=Asia/Ho_Chi_Minh:20300107T090000').filter(row=>row.operation==='create').map(row=>row.date),['2030-01-14'],'an excluded day stays excluded');
  assert.equal(read(moved('RECURRENCE-ID;TZID=Asia/Ho_Chi_Minh:20300109T090000','STATUS:CANCELLED')).length,2);
 });
+test('the Apple app carries this version of the calendar reader',()=>{
+ const {status,stderr}=require('node:child_process').spawnSync(process.execPath,[require('node:path').join(__dirname,'../apple/Tools/BundleCalendarReader.mjs'),'check'],{encoding:'utf8'});assert.equal(status,0,stderr);
+});

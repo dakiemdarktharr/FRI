@@ -47,7 +47,9 @@ test('the exported backup is compact, so the largest calendar can come back',asy
 });
 test('a browser that blocks storage says so and still lets the student plan',async t=>{
  const blocked=()=>{const deny={get(){throw new DOMException('denied','SecurityError')}};Object.defineProperty(window,'localStorage',deny);Object.defineProperty(window,'sessionStorage',deny);IDBFactory.prototype.open=()=>{throw new DOMException('denied','SecurityError')}};
- for(const web of [true,false]){const open=await classic(t,null,{web,init:blocked}),p=await open();
+ // Some browsers refuse the indexedDB property itself, not only open().
+ const refused=()=>{const deny={get(){throw new DOMException('denied','SecurityError')}};for(const name of ['localStorage','sessionStorage','indexedDB'])Object.defineProperty(window,name,deny)};
+ for(const [web,init] of [[true,blocked],[true,refused],[false,blocked]]){const open=await classic(t,null,{web,init}),p=await open();
   await p.locator('#storage-notice').filter({hasText:'chặn việc lưu'}).waitFor();await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[name=title]').fill('Ôn tập');await p.locator('[name=time]').evaluate(e=>{e.value='16:00'});await p.locator('[name=duration]').evaluate(e=>{e.value='60'});await p.locator('#appointment-form button[value=done]').click();
   await p.locator('.feed-card').filter({hasText:'Ôn tập'}).locator('.task-toggle').click();await flush(p);assert.equal((await state(p)).tasks[0].done,true);
   const download=p.waitForEvent('download');await p.locator('#storage-notice button').click();assert.equal((await Backup.parse(fs.readFileSync(await (await download).path(),'utf8'))).state.tasks[0].title,'Ôn tập')}

@@ -3,13 +3,14 @@
  const State=typeof module==='object'?require('../desktop/calendar-state.cjs'):root.FriState;
  // Reading window.localStorage throws when the browser blocks site data.
  function siteStorage(){try{return root.localStorage}catch(error){const deny=()=>{throw error};return {blocked:true,getItem:deny,setItem:deny}}}
+ function siteDatabase(){try{return root.indexedDB}catch{return null}}
  // Keeps the calendar in this page only, for a browser that blocks every store.
  function temporary(){
   let state=null,last=Promise.resolve();
   const run=update=>{last=Promise.resolve().then(()=>{state=State.validate(update(state&&State.clone(state)));return {state:State.clone(state),revision:0}});return last};
   return {loadState:async()=>({state:state&&State.clone(state),revision:0}),saveState:(base,next)=>run(current=>State.merge(current,base,next)),transaction:run,settled:()=>last,onState:()=>()=>{}};
  }
- function create({name='fri-calendar-v2',key='fri-web-calendar-v1',indexedDB=root.indexedDB,storage=siteStorage(),BroadcastChannel=root.BroadcastChannel}={}){
+ function create({name='fri-calendar-v2',key='fri-web-calendar-v1',indexedDB=siteDatabase(),storage=siteStorage(),BroadcastChannel=root.BroadcastChannel}={}){
   let database=null,opening=null,initialized=false,lastOperation=Promise.resolve(),queue=Promise.resolve(),closed=false;
   const listeners=new Set(),migrationKey=key+'-migrated-v2',channel=BroadcastChannel?new BroadcastChannel(name):null;
   let mirrorError=false;

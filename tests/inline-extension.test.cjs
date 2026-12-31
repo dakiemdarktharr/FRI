@@ -34,7 +34,11 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  // The click uses the real closed-shadow button's geometry, not a page mock.
  const button=(await waitLabel()).children.find(n=>n.nodeName==='BUTTON');assert.ok(button);const box=(await cdp.send('DOM.getBoxModel',{backendNodeId:button.backendNodeId})).model.border;
  await worker.evaluate(()=>chrome.runtime.onMessage.addListener(message=>{if(message.type==='fri-review')globalThis.lastReview=message}));
- const created=context.waitForEvent('page');await page.mouse.click((box[0]+box[2])/2,(box[1]+box[5])/2);const popup=await created;await popup.waitForURL('https://getfri.vercel.app/app/**');
+ // Chrome loads the first page of a new window before the route above applies,
+ // so the live site would answer. Open it empty, then load the same address.
+ await worker.evaluate(()=>{const open=chrome.windows.create;chrome.windows.create=options=>{globalThis.opened=options.url;return open({...options,url:'about:blank'})}});
+ const created=context.waitForEvent('page');await page.mouse.click((box[0]+box[2])/2,(box[1]+box[5])/2);const popup=await created,opened=await worker.evaluate(()=>globalThis.opened);
+ assert.ok(opened.startsWith('https://getfri.vercel.app/app/#fri-capture='),opened);await popup.goto(opened);
  // The live app consumes and clears its fragment immediately. Verify the
  // actual handoff payload and resulting form instead of racing history cleanup.
  const handoff=await worker.evaluate(()=>globalThis.lastReview);assert.equal(handoff.text,'Meet design team on 12/12/2026 at 3 pm');assert.ok(Number.isFinite(Date.parse(handoff.sourceTimestamp)));

@@ -121,7 +121,7 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
     warnings.push('Thay đổi THISANDFUTURE cần xác nhận theo từng lần; không tự áp dụng.'); continue;
    }
    for (const ex of related.filter(ex => !canceled(ex))) event.relateException(new ICAL.Event(ex));
-   const expanded = [], it = event.iterator(); let occurrence, steps = 0;
+   const expanded = [], used = new Set(), it = event.iterator(); let occurrence, steps = 0;
    const extra = { sourceTargetScope: 'series', sourceSeriesComplete: true, sourceRangeFrom: from.toISOString(), sourceRangeUntil: until.toISOString() };
    while ((occurrence = it.next())) {
     if (++steps > 50000) throw Error('Quy tắc lặp quá lớn; hãy xuất khoảng ngày ngắn hơn.');
@@ -129,7 +129,7 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
     if (originalStart > until) break;
     const rid = occurrence.toString(), ex = related.find(v => v.getFirstPropertyValue('recurrence-id')?.toString() === rid);
     if (ex && canceled(ex)) { expanded.push(cancelRow(ex, rid, 'series', { ...extra, sourceOccurrenceStart: originalStart.toISOString() })); continue; }
-    const detail = event.getOccurrenceDetails(occurrence);
+    const detail = event.getOccurrenceDetails(occurrence); used.add(detail.item.component);
     expanded.push(...read(detail.item, detail.startDate, detail.endDate, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
     if (expanded.length > 5000) throw Error('Chọn khoảng lịch nhỏ hơn 5.000 bản ghi.');
    }
@@ -138,9 +138,16 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
     const at = instant(date, zone);
     if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: at.toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
    }
+   // A moved lesson stays in the calendar even when the rule no longer lands on its old time.
+   for (const ex of related) {
+    const id = ex.getFirstProperty('recurrence-id'), date = id.getFirstValue(), at = instant(date, id.getParameter('tzid') || date.zone.tzid);
+    if (used.has(ex) || canceled(ex) || excluded.some(item => +instant(item.date, item.zone) === +at)) continue;
+    const moved = new ICAL.Event(ex);
+    expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: at.toISOString() }));
+   }
    if (!expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });
    rows.push(...expanded);
-   warnings.push('Repeating calendar expanded through ' + localDate(until) + '. Chỉ phạm vi này được đối chiếu.');
+   warnings.push('Lịch lặp được đọc đến ' + localDate(until).split('-').reverse().join('/') + '. Chỉ phạm vi này được đối chiếu.');
   } catch (error) { warnings.push(error.message); }
  }
  for (const c of exceptions.filter(ex => !masters.some(m => m.getFirstPropertyValue('uid') === ex.getFirstPropertyValue('uid')))) {

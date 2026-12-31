@@ -244,3 +244,30 @@ test('compact history recognises exactly the same old sources and says why an ol
  assert.equal(outcome(seen[0], compact)[0], 0, 'the cancelled event stays cancelled');
  assert.equal(L.undo(tasks, compact.at(-1), { now }).tasks[0].time, '15:00'); assert.throws(() => L.undo(tasks, compact[2], { now }), /chỉ còn giữ tóm tắt/);
 });
+test('a calendar read again during an event keeps the days already past, also through Undo', async () => {
+ const make = (stamp, title, start = '20261203', end = '20261206') => wrap(event(['UID:camp', 'SEQUENCE:0', 'DTSTAMP:' + stamp, 'SUMMARY:' + title, 'DTSTART;VALUE=DATE:' + start, 'DTEND;VALUE=DATE:' + end]));
+ const tasks = storeCreates((await parse(make('20261202T000000Z', 'Camp'))).events), third = new Date('2026-12-05T08:00:00'), read = async (...args) => (await parse(make(...args), 'file:review.ics', { from: third })).events, look = rows => L.preview(rows, tasks, { now: +third, history: [] });
+ assert.deepEqual(tasks.map(task => task.date), ['2026-12-03', '2026-12-04', '2026-12-05']);
+ const same = look(await read('20261205T000000Z', 'Camp')); assert.equal(same.proposals.length, 0); assert.equal(same.skipped.length, 1);
+ const renamed = look(await read('20261205T000000Z', 'Forest camp')); assert.deepEqual(renamed.proposals[0].changes.map(change => change.field), ['title', 'notes']);
+ const result = L.apply(tasks, renamed.proposals[0], { now: +third, history: [] }); assert.deepEqual(result.tasks.map(task => task.title).sort(), ['Camp', 'Camp', 'Forest camp']);
+ assert.equal(L.stateFingerprint(L.undo(result.tasks, result.receipt, { now: +third }).tasks), L.stateFingerprint(tasks));
+ const longer = look(await read('20261205T000000Z', 'Camp', '20261203', '20261207')); assert.deepEqual(longer.proposals[0].after.map(task => task.date), ['2026-12-05', '2026-12-06']);
+ const later = look(await read('20261205T000000Z', 'Camp', '20261207', '20261209')); assert.deepEqual(later.proposals[0].after.map(task => task.date), ['2026-12-07', '2026-12-08'], 'days that moved are still moved');
+});
+
+test('an event deleted here is not added again by a new export until the user says so', async () => {
+ const weekly = stamp => wrap(event(['UID:review@example.test', 'SEQUENCE:0', 'DTSTAMP:' + stamp, 'SUMMARY:Class', 'DTSTART:20261204T100000', 'DTEND:20261204T110000', 'RRULE:FREQ=DAILY;COUNT=3']));
+ const single = stamp => one().replace('20261202T000000Z', stamp), yes = (row, operation) => ({ ...row, operation, clarification: undefined, operationDecision: { operation, evidenceHash: F.hash(row.evidence), at: now } });
+ for (const [make, count] of [[single, 1], [weekly, 3]]) {
+  const first = (await parse(make('20261202T000000Z'))).events, history = [{ version: 1, id: 'create-1', operation: 'create', at: now, rows: first, before: [], after: storeCreates(first), changes: [] }], rows = (await parse(make('20261203T000000Z'))).events;
+  const asked = preview(rows, [], history); assert.equal(asked.createRows.length, 0); assert.equal(asked.held.length, count);
+  const question = asked.held.filter(item => item.row.operation === 'unknown'); assert.equal(question.length, 1, 'one question for the whole class'); assert.match(question[0].reason, /đã xóa lịch này/); assert.equal(F.missing(F.normalize(question[0].row))[0], 'operation');
+  const pending = asked.held.map(item => item.row), decide = operation => pending.map(row => row === question[0].row ? yes(row, operation) : row);
+  assert.equal(preview(pending, [], history).held.length, count, 'still waiting for the answer');
+  assert.equal(preview(decide('create'), [], history).createRows.length, count);
+  const ignored = preview(decide('ignore'), [], history); assert.equal(ignored.createRows.length, 0); assert.equal(ignored.held.length, 0);
+  const cancelled = { id: 'cancel-1', operation: 'cancel', rows: first.map(row => ({ ...row, operation: 'cancel', sourceDtstamp: '2026-12-02T12:00:00Z' })), before: [], after: [] };
+  assert.equal(preview(rows, [], [...history, cancelled]).createRows.length, count, 'an event the source cancelled and reopened comes back');
+ }
+});

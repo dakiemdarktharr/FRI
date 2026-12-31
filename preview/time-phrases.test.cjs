@@ -33,6 +33,8 @@ const cases={
   ['Học 3h-5h chiều mai','2026-12-03 | 15:00 | 120 | Học'],
   ['họp 9h đến 2h chiều mai','2026-12-03 | 09:00 | 300 | họp'],
   ['Meeting tomorrow from 2 to 4 pm','2026-12-03 | 14:00 | 120 | Meeting'],
+  ['Họp nhóm 16:00 mai trong 1 giờ rưỡi','2026-12-03 | 16:00 | 90 | Họp nhóm'],
+  ['Họp nhóm mai lúc 4 giờ chiều kéo dài 2 giờ','2026-12-03 | 16:00 | 120 | Họp nhóm'],
   ['Meeting tomorrow 11 am - 1 pm','2026-12-03 | 11:00 | 120 | Meeting']],
  'names':[
   ['gặp chị Mai thứ sáu lúc 9h','2026-12-04 | 09:00 | 30 | gặp chị Mai'],
@@ -68,4 +70,8 @@ test('sources: the same phrases in messages',()=>{
  ])assert.equal(read(text),want,text);
  for(const text of ['Hủy họp nhóm 2030-01-04 10:00','Huỷ lịch họp 2030-01-04 10:00','huy lich hop 2030-01-04 10:00','Họp nhóm 2030-01-04 10:00 (hủy)'])assert.match(read(text),/^cancel /,text);
  assert.equal(Inbox.parse('Họp 2030-01-04 14:00 nhắc trước 10 phút','',{}).rows[0].duration,0,'a reminder is not a length');
+});
+test('pasted: “tối nay” after the hour is not left in the title',()=>{
+ const {extractAll}=require('./source-intent.cjs');
+ for(const [text,title]of [['Gọi mẹ 8h tối nay','Gọi mẹ'],['Học 8 giờ tối nay ở thư viện','Học ở thư viện'],['Họp nhóm 9h sáng nay','Họp nhóm'],['Gặp cô Nay 8h tối','Gặp cô Nay']])assert.equal(extractAll(text,{sourceTimestamp:'2026-12-02T08:00'})[0].title,title,text);
 });

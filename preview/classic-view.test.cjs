@@ -122,3 +122,24 @@ test('the palette capture script presses buttons that exist in the settings',asy
  const names=[...fs.readFileSync(path.join(__dirname,'capture-palettes.cjs'),'utf8').matchAll(/getByRole\('button',\{name:'([^']+)'/g)].map(m=>m[1]);assert.ok(names.length);
  const open=await classic(t,calendar([])),p=await open();await p.evaluate(()=>FRI_COMMAND('settings'));for(const name of names)assert.equal(await p.getByRole('button',{name,exact:true}).count(),1,name);
 });
+const intake=async(p,ics)=>{await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('#source-intake').waitFor();await p.locator('[name=files]').setInputFiles({name:'lop.ics',mimeType:'text/calendar',buffer:Buffer.from(ics)});await p.evaluate(()=>{document.querySelector('#source-scope').value='file:lop.ics'});await p.locator('#source-intake [type=submit]').click();await p.waitForFunction(()=>!window.FRI_INBOX.busy&&!document.querySelector('#source-intake'))};
+test('backup and calendar export still work after a refused plan, and their errors are Vietnamese',async t=>{
+ const open=await classic(t,calendar([task('a','Học nhóm','19:00',60)])),p=await open(),toast=p.locator('#toast');
+ await p.evaluate(()=>FRI_COMMAND('inline-capture'));await p.locator('#inline-text').fill('Họp nhóm 2030-01-02 lúc 19:00');await p.locator('.inline-small-label').click();await p.locator('#inline-submit').click();
+ await p.locator('#inline-error').filter({hasText:'trùng giờ'}).waitFor();await p.locator('[data-action=close-modal]').first().click();
+ for(const command of ['export','export-ics']){const saved=p.waitForEvent('download',{timeout:10000});await p.evaluate(c=>{void FRI_COMMAND(c)},command);assert.match((await saved).suggestedFilename(),/^FRI-/)}
+ for(const [text,expected] of [['hello','Tệp này không phải bản sao lưu FRI hợp lệ.'],['{}','Tệp này không phải bản sao lưu FRI, hoặc thuộc phiên bản chưa được hỗ trợ.']]){await p.locator('#backup-file').setInputFiles(file(text));await toast.filter({hasText:expected}).waitFor()}
+ const messages=await p.evaluate(()=>['2030-01-14 09:00 overlaps Khám răng','Calendar changed in another window. Review the latest version before saving this change.','Not enough free time before the deadline: 45 minutes remain. Increase lead days, widen work hours or reduce the estimate.','Invalid calendar dates','Lịch của tôi'].map(FriText));
+ assert.deepEqual(messages,['14/01/2030 09:00 trùng giờ với Khám răng','Lịch đã thay đổi ở cửa sổ khác. Xem bản mới nhất trước khi lưu thay đổi này.','Không đủ giờ trống trước hạn: còn thiếu 45 phút. Tăng số ngày chuẩn bị, mở rộng giờ làm việc hoặc giảm thời lượng.','Dữ liệu lịch không hợp lệ.','Lịch của tôi']);
+});
+test('free time to share leaves out hours already past, also when looking at an earlier day',async t=>{
+ const open=await classic(t,calendar([])),p=await open(),other={format:'fri-free-time',version:1,windows:[{start:'2030-01-01T02:00:00.000Z',end:'2030-01-02T11:00:00.000Z'}]};
+ for(const day of ['2030-01-02','2030-01-01']){await p.evaluate(d=>FRI_PREVIEW.openDay(d),day);await p.evaluate(()=>FRI_COMMAND('together'));await p.locator('#compare-free').setInputFiles(file({...other,windows:[{start:'2030-01-02T02:00:00.000Z',end:'2030-01-02T11:00:00.000Z'}]}));const found=p.locator('#common-times .selection-row');await found.first().waitFor();assert.match(await found.first().textContent(),/14:00.*18:00/);assert.equal(await found.count(),1);await p.locator('[data-action=close-modal]').first().click()}
+});
+test('an event deleted here asks before a new export adds it again',async t=>{
+ const ics=stamp=>['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:o','DTSTAMP:'+stamp,'DTSTART:20300110T020000Z','DTEND:20300110T030000Z','SUMMARY:Hop lop','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const open=await classic(t,calendar([])),p=await open();await intake(p,ics('20300101T000000Z'));assert.equal((await state(p)).tasks.length,1);await p.locator('[data-action=close-modal]').first().click();
+ const {id}=(await state(p)).tasks[0];await p.evaluate(()=>FRI_PREVIEW.openDay('2030-01-10'));await p.locator('[data-action=detail][data-id="'+id+'"]').first().click();await p.locator('[data-action=delete-one]').click();await flush(p);
+ await intake(p,ics('20300102T000000Z'));assert.equal((await state(p)).tasks.length,0);await p.locator('#clarify-import').filter({hasText:'Bạn đã xóa lịch này'}).waitFor();
+ await p.locator('#clarify-import [name=answer]').selectOption('create',{force:true});await p.locator('#clarify-import .primary').click();await p.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1);
+});

@@ -69,6 +69,13 @@
   task.sourceBaseline = isSource ? contentFingerprint(task) : old?.sourceBaseline || contentFingerprint(task);
   return task;
  }
+ const added = row => row.operation === 'create' && row.operationDecision?.operation === 'create';
+ // The newest handled revision of this event was not a cancellation, so a missing task was deleted by hand.
+ const deletedHere = (row, history) => {
+  const newest = history.filter(old => old.eventIdentity === row.eventIdentity).reduce((latest, old) => !latest || compareRevision(old, latest) > 0 ? old : latest, null);
+  return !!newest && newest.operation !== 'cancel';
+ };
+ const ended = (task, now) => task.kind !== 'deadline' && F.stamp(task.date, task.time) + (task.duration || 0) * 60000 <= now;
  // One source event can be saved as one part per day. Older calendars gave every
  // part of an event whose end the user filled in the same number.
  function savedParts(tasks) {
@@ -108,8 +115,10 @@
   const incompleteSeries = new Set(input.filter(row => seriesSnapshot(row) && !['create', 'update', 'cancel'].includes(row.operation)).map(row => row.seriesIdentity));
   const baseFingerprint = stateFingerprint(tasks), historyFingerprint = canonical(history);
   const hold = (rows, reason, candidates = []) => rows.forEach(row => held.push({ row: clone(row), reason, reasons: [reason], candidates: candidates.map(task => ({ id: task.id, title: task.title, date: task.date, time: task.time })) }));
+  const dismissed = new Set(input.filter(row => seriesSnapshot(row) && row.operation === 'ignore' && row.operationDecision && !tasks.some(task => task.sourceScope === row.sourceScope && task.seriesIdentity === row.seriesIdentity && inRange(task, row)) && deletedHere(row, previousRows.filter(old => old.sourceScope === row.sourceScope))).map(row => row.seriesIdentity));
   for (const row of input) {
    if (!row || typeof row !== 'object') continue;
+   if (dismissed.has(row.seriesIdentity)) { skipped.push({ row: clone(row), reason: 'Bạn đã chọn không thêm lại lịch này.' }); continue; }
    const operation = row.operation || 'unknown';
    if (incompleteSeries.has(row.seriesIdentity)) { hold([row], 'Một lần trong chuỗi chưa rõ ý định. Giữ nguyên cả chuỗi để xác nhận.'); continue; }
    if (operation === 'ignore') { skipped.push({ row: clone(row), reason: 'Nguồn không yêu cầu thay đổi lịch.' }); continue; }
@@ -194,6 +203,9 @@
     if (cancelOnly || row.operation === 'update') { hold(rows, 'Chưa tìm thấy lịch tương ứng để ' + (cancelOnly ? 'hủy' : 'cập nhật') + '. Chọn lịch liên quan.', []); continue; }
     // A cancellation receipt is a tombstone: an old snapshot cannot resurrect it.
     if (relevantHistory.some(old => rows.some(current => compareRevision(current, old) <= 0 && (old.operation === 'cancel' || old.eventIdentity === current.eventIdentity)))) { skipped.push({ row: clone(row), reason: 'Phiên bản này đã xử lý trước đó; không khôi phục lịch đã hủy.' }); continue; }
+    // Added before and no longer here: it was deleted in FRI. A new export does not bring it back without asking.
+    const removed = isSource && !rows.some(added) && rows.find(current => deletedHere(current, relevantHistory));
+    if (removed) { const reason = 'Bạn đã xóa lịch này khỏi FRI sau lần nhập trước. Thêm lại hay bỏ qua?'; hold([{ ...removed, operation: 'unknown', clarification: reason }], reason); hold(rows.filter(current => current !== removed), reason); continue; }
     createRows.push(...rows.filter(item => item.operation === 'create').map(clone)); continue;
    }
    if (isSource && !isSeries && row.sourceTargetScope !== 'series' && targets.some(task => task.eventIdentity !== row.eventIdentity) && !row.targetId) { hold(rows, 'Danh tính lịch không khớp nguồn.', targets); continue; }
@@ -206,6 +218,12 @@
     });
     if (after.some(task => !validateTask(task))) { hold(rows, 'Thiếu hoặc sai ngày, giờ, thời lượng cho bản cập nhật. Bổ sung trước khi áp dụng.', targets); continue; }
     if (after.some(task => task.kind === 'schedule' && F.stamp(task.date, task.time) + task.duration * 60000 <= (options.now ?? Date.now()))) { hold(rows, 'Bản cập nhật đã ở quá khứ. Xác nhận thời điểm nguồn và ngày cần dùng.', targets); continue; }
+   }
+   // A calendar read during an event leaves out the days already past. They happened, so they stay.
+   if (isSource && !cancelOnly) {
+    const live = new Set(rows.filter(item => item.operation !== 'cancel').map(item => item.eventIdentity)), next = new Set(after.map(task => task.id));
+    const kept = targets.filter(task => next.has(task.id) || !live.has(task.eventIdentity) || !ended(task, options.now ?? Date.now()));
+    if (kept.length) targets = kept;
    }
    if (!isSource && !cancelOnly && !changes(targets, after).length) {
     const hasReplacement = rows.some(item => item.date || item.time || item.dueDate || item.dueTime || item.duration > 0 || item.newTitle || item.targetTitle && titleKey(item.title) !== titleKey(item.targetTitle));
@@ -299,7 +317,7 @@
   const affected = tasks.filter(task => afterIds.has(task.id));
   if (stateFingerprint(affected) !== stateFingerprint(receipt.after)) throw Error('Lịch đã được chỉnh sau thao tác này; không thể hoàn tác tự động.');
   const unaffected = tasks.filter(task => !afterIds.has(task.id));
-  if (unaffected.some(task => beforeIds.has(task.id) || task.eventIdentity && receipt.before.some(old => old.eventIdentity === task.eventIdentity))) throw Error('Lịch này đã có phiên bản khác; cần xem lại trước khi hoàn tác.');
+  if (unaffected.some(task => beforeIds.has(task.id) || task.eventIdentity && receipt.before.some(old => old.eventIdentity === task.eventIdentity) && !ended(task, receipt.at))) throw Error('Lịch này đã có phiên bản khác; cần xem lại trước khi hoàn tác.');
   if (receipt.before.some(task => !validateTask(task))) throw Error('Bản lưu để hoàn tác không hợp lệ; dữ liệu hiện tại được giữ nguyên.');
   if (receipt.before.some(task => unaffected.some(other => overlap(task, other))) && options.allowConflicts !== true) throw Error('Hoàn tác sẽ trùng giờ với lịch hiện tại. Xem lại trước khi khôi phục.');
   return { tasks: [...unaffected, ...clone(receipt.before)], receipt: { version: 1, id: 'undo-' + receipt.id, operation: 'undo', undoOf: receipt.id, at: options.now ?? Date.now(), sourceScope: receipt.sourceScope, eventIdentity: receipt.eventIdentity, seriesIdentity: receipt.seriesIdentity, title: receipt.title, before: clone(receipt.after), after: clone(receipt.before), evidence: receipt.evidence, reason: 'Người dùng hoàn tác thay đổi từ nguồn.' } };

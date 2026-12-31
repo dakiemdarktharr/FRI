@@ -3,7 +3,7 @@ const wrap=body=>['BEGIN:VCALENDAR','VERSION:2.0',...body,'END:VCALENDAR'].join(
 const event=lines=>['BEGIN:VEVENT',...lines,'END:VEVENT'];
 test('calendar recurrence respects exclusions, exceptions, canceled dates and UTC',async()=>{
  const {parseCalendar}=await import('./calendar-source.js');const text=wrap([...event(['UID:series','SUMMARY:Class','DTSTART:20261123T030000Z','DTEND:20261123T040000Z','RRULE:FREQ=DAILY;COUNT=4','EXDATE:20261124T030000Z']),...event(['UID:series','RECURRENCE-ID:20261125T030000Z','SUMMARY:Moved class','DTSTART:20261125T050000Z','DTEND:20261125T060000Z']),...event(['UID:series','RECURRENCE-ID:20261126T030000Z','STATUS:CANCELLED','SUMMARY:Canceled class','DTSTART:20261126T030000Z','DTEND:20261126T040000Z'])]);
- const result=parseCalendar(text,{from:new Date('2026-11-22T00:00:00Z'),until:new Date('2026-11-30T00:00:00Z')});const active=result.events.filter(row=>row.operation==='create'),cancels=result.events.filter(row=>row.operation==='cancel');assert.equal(active.length,2);assert.equal(cancels.length,2);assert.ok(cancels.some(row=>row.evidence.includes('EXDATE')));assert.ok(cancels.some(row=>row.evidence.includes('STATUS:CANCELLED')));assert.equal(active[1].title,'Moved class');assert.equal(active[0].duration,60);assert.ok(result.warnings.some(w=>w.includes('expanded through')));
+ const result=parseCalendar(text,{from:new Date('2026-11-22T00:00:00Z'),until:new Date('2026-11-30T00:00:00Z')});const active=result.events.filter(row=>row.operation==='create'),cancels=result.events.filter(row=>row.operation==='cancel');assert.equal(active.length,2);assert.equal(cancels.length,2);assert.ok(cancels.some(row=>row.evidence.includes('EXDATE')));assert.ok(cancels.some(row=>row.evidence.includes('STATUS:CANCELLED')));assert.equal(active[1].title,'Moved class');assert.equal(active[0].duration,60);assert.ok(result.warnings.some(w=>w.includes('Lịch lặp được đọc đến 30/11/2026')));
 });
 test('IANA zone without VTIMEZONE, multi-day all-day, overnight and past filtering',async()=>{
  const {parseCalendar}=await import('./calendar-source.js');const text=wrap([...event(['UID:zone','SUMMARY:New York call','DTSTART;TZID=America/New_York:20261125T090000','DTEND;TZID=America/New_York:20261125T100000']),...event(['UID:allday','SUMMARY:Conference','DTSTART;VALUE=DATE:20261123','DTEND;VALUE=DATE:20261126']),...event(['UID:night','SUMMARY:Night work','DTSTART:20261124T233000','DTEND:20261125T010000'])]);
@@ -35,4 +35,15 @@ test('operation ids saved by earlier versions stay the same',async()=>{
  const {parseCalendar}=await import('./calendar-source.js'),ids=(...extra)=>[...new Set(parseCalendar(wrap(weekly('08',...extra)),{from:new Date('2030-01-01T00:00:00Z'),sourceScope:'Lop'}).events.map(row=>row.operationId.split(':').at(-1)))];
  assert.deepEqual(ids('RRULE:FREQ=WEEKLY;UNTIL=20300120T165959Z','EXDATE:20300114T010000Z'),['content-v1-98d66991ebf35bfd']);
  assert.deepEqual(ids('RDATE;TZID=Asia/Ho_Chi_Minh:20300109T080000'),['content-v1-8bf006d488e59e48']);
+});
+test('a moved lesson stays when the rule no longer lands on its old time',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js'),range={from:new Date('2030-01-01T00:00:00+07:00'),until:new Date('2030-02-01T00:00:00+07:00'),sourceScope:'file:class.ics'};
+ const moved=(id,...extra)=>event(['UID:class','SEQUENCE:0','DTSTAMP:20291201T000000Z',id,'SUMMARY:Make-up','DTSTART;TZID=Asia/Ho_Chi_Minh:20300110T090000','DTEND;TZID=Asia/Ho_Chi_Minh:20300110T094500',...extra]);
+ const read=(exception,...rule)=>parseCalendar(wrap([...vietnam,...weekly('09','RRULE:FREQ=WEEKLY;COUNT=2',...rule),...exception]),range).events;
+ const rows=read(moved('RECURRENCE-ID;TZID=Asia/Ho_Chi_Minh:20300109T090000'));
+ assert.deepEqual(rows.map(row=>[row.title,row.date]),[['Class','2030-01-07'],['Class','2030-01-14'],['Make-up','2030-01-10']]);
+ assert.equal(new Set(rows.map(row=>row.seriesIdentity)).size,1);assert.equal(rows[2].sourceOccurrenceStart,'2030-01-09T02:00:00.000Z');assert.equal(rows[2].sourceSeriesComplete,true);
+ assert.equal(read(moved('RECURRENCE-ID:20300107T020000Z')).length,2,'an old time written in UTC is one of the two lessons');
+ assert.deepEqual(read(moved('RECURRENCE-ID;TZID=Asia/Ho_Chi_Minh:20300107T090000'),'EXDATE;TZID=Asia/Ho_Chi_Minh:20300107T090000').filter(row=>row.operation==='create').map(row=>row.date),['2030-01-14'],'an excluded day stays excluded');
+ assert.equal(read(moved('RECURRENCE-ID;TZID=Asia/Ho_Chi_Minh:20300109T090000','STATUS:CANCELLED')).length,2);
 });

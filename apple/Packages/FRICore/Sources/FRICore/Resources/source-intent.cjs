@@ -116,7 +116,7 @@
   // Words that only look like a date or time (“cô Mai”, “lần thứ hai”) keep a mark so
   // the title does not lose them.
   let title=[...scan].map((c,i)=>s[i]==='_'&&c!=='_'&&!/^sang$/i.test(scan.slice(i-1,i+3))?c+'\ue000':c).join('').replace(/^(?:(?:Cập nhật|Thông báo|Chốt lại|Xin|Vui lòng|Please)\s*[:：]?\s*)*(?:Hủy|Cancel(?:led|ed)?|Đổi giờ|Dời|Chuyển|Đổi|Reschedule|Move|Rename|Update)\s*/i,'')
-   .replace(/\d{4}-\d{2}-\d{2}|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{4})?\b/g,'').replace(/\b\d{1,2}(?::[0-5]\d|h(?:[0-5]\d)?|g[0-5]\d|\s+giờ(?:\s+[0-5]?\d\s+phút)?|(?=\s+rưỡi))(?:\s*rưỡi|\s+kém\s+\d{1,2}(?:\s+phút)?)?(?:\s*(?:sáng|chiều|tối|trưa|đêm|khuya|am|pm)(?![\p{L}]))?/giu,'')
+   .replace(/\d{4}-\d{2}-\d{2}|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{4})?\b/g,'').replace(/\b\d{1,2}(?::[0-5]\d|h(?:[0-5]\d)?|g[0-5]\d|\s+giờ(?:\s+[0-5]?\d\s+phút)?|(?=\s+rưỡi))(?:\s*rưỡi|\s+kém\s+\d{1,2}(?:\s+phút)?)?(?:\s*(?:sáng|chiều|tối|trưa|đêm|khuya|am|pm)(?![\p{L}])(?:\s+nay(?![\p{L}]))?)?/giu,'')
    .replace(/\b\d+\s*(?:minutes?|min|phút)\b/gi,'').replace(/\b(?:deadline|due)\b/gi,'').replace(/(?:(?<![\p{L}])(?<!ăn )(?:sáng|chiều|tối|trưa|đêm)\s+(?=mai(?![\p{L}])|ngày mai|hôm nay|thứ\s*[\p{L}\d]))/giu,'').replace(/(?:ngày mai|hôm nay|ngày kia|ngày mốt|\bmai\b|tomorrow|today|tonight|thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|(?<![\p{L}])(?:tối|sáng|chiều|trưa|đêm)\s+nay|(?<![\p{L}])tuần\s+(?:này|sau|tới)|next week|this week)/giu,'').replace(/(?:cả ngày|all[ -]day|(?:tiết|periods?)\s*\d+(?:\s*[-–]\s*\d+)?)/gi,'')
    .replace(/\s+(?:ngày|lúc|trong|từ|sang|đến|tới|from|to|for)\s*(?=$|[,:;])/gi,' ').replace(/\s+/g,' ').replace(/^[\s:;,-]+|[\s:;,-]+$/g,'').trim();
   title=title.replace(/(?:\s+(?:ngày|lúc|trong|từ|sang|đến|tới|from|to|for))+\s*$/gi,'').trim();

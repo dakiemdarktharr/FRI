@@ -57,7 +57,47 @@ function save(){
  if(!writeRunning){writeRunning=true;saveQueue=(async()=>{try{while(pendingWrites.length){const write=pendingWrites[0],result=await persistence.saveState(write.base,write.next);pendingWrites.shift();pendingSaves=pendingWrites.length;if(!pendingSaves){adopt({...state,...result.state});render()}}}catch(error){void saveFailure(error)}finally{writeRunning=false}})()}return true}
  try{localStorage.setItem(window.FRI_WEB_APP?'fri-web-calendar-v1':'fri-liquid-preview-v1',JSON.stringify(state));return true}catch{toast('Kho lưu đã đầy. Thay đổi vẫn được giữ trong cửa sổ này.');return false}
 }
-function toast(message,undoFn){window.FriSound?.play('notification',{message});clearTimeout(toastTimer);undo=undoFn||null;$('#toast').innerHTML=escape(message)+(undo?' <button data-action="undo">Hoàn tác</button>':'');$('#toast').hidden=false;if(!undo)toastTimer=setTimeout(()=>$('#toast').hidden=true,7000)}
+// Storage, backup and import code is shared with the English calendar and the
+// Apple app, so its messages are English. This view is Vietnamese.
+const texts=[
+ [/(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d) overlaps /g,'$3/$2/$1 $4 trùng giờ với '],
+ [/Not enough free time before the deadline: (\d+) minutes remain\. Increase lead days, widen work hours or reduce the estimate\./g,'Không đủ giờ trống trước hạn: còn thiếu $1 phút. Tăng số ngày chuẩn bị, mở rộng giờ làm việc hoặc giảm thời lượng.'],
+ ['Choose a valid work window and session length.','Chọn khung giờ làm việc và thời lượng mỗi phiên hợp lệ.'],
+ ['End date must be on or after the start.','Ngày kết thúc phải từ ngày bắt đầu trở đi.'],
+ ['Import one academic year at a time.','Mỗi lần chỉ nhập một năm học.'],
+ ['Only the first 500 plans were read.','Chỉ đọc 500 lịch đầu tiên.'],
+ ['Choose a JSON array of appointments or an object with an events array.','Chọn tệp JSON là danh sách lịch hoặc có mục events.'],
+ ['This CSV has an unclosed quoted field.','Tệp CSV có dấu ngoặc kép chưa đóng.'],
+ ['CSV needs a title column. Use date, time, duration and kind for scheduling.','Tệp CSV cần cột title. Dùng thêm các cột date, time, duration và kind để xếp lịch.'],
+ ['Choose a FRI free-time file','Chọn tệp giờ trống do FRI xuất.'],
+ ['Invalid free-time interval','Tệp giờ trống có khoảng thời gian không hợp lệ.'],
+ ['Backup exceeds 16 MB','Tệp sao lưu vượt 16 MB.'],
+ ['Backup is not valid JSON','Tệp này không phải bản sao lưu FRI hợp lệ.'],
+ ['Unsupported FRI backup version','Tệp này không phải bản sao lưu FRI, hoặc thuộc phiên bản chưa được hỗ trợ.'],
+ ['Backup has no valid integrity record','Bản sao lưu thiếu mã kiểm tra toàn vẹn hợp lệ.'],
+ ['Backup integrity check failed. The file was changed or damaged.','Bản sao lưu không qua được kiểm tra toàn vẹn. Tệp đã bị sửa hoặc hỏng.'],
+ ['Secure backup verification is unavailable. Open FRI over HTTPS or localhost.','Không thể kiểm tra bản sao lưu an toàn. Mở FRI qua HTTPS hoặc localhost.'],
+ ['Calendar changed in another window. Review the latest version before saving this change.','Lịch đã thay đổi ở cửa sổ khác. Xem bản mới nhất trước khi lưu thay đổi này.'],
+ ['Calendar exceeds 8 MB','Lịch vượt 8 MB. Xuất bản sao lưu rồi xóa bớt dữ liệu cũ.'],
+ ['Calendar is too complex','Lịch có quá nhiều dữ liệu để lưu.'],
+ ['Appointment crosses midnight','Lịch phải kết thúc trước nửa đêm.'],
+ [/Invalid (?:calendar|circular calendar|appointment|deadline|all-day appointment|flexible time limit|active date|categories|widgets)(?: (?:number|value|field|dates|collection|kind|details|completion))?(?![\w ])/g,'Dữ liệu lịch không hợp lệ.'],
+ ['Browser storage is full. Export a backup before closing FRI.','Bộ nhớ trình duyệt đã đầy. Xuất bản sao lưu trước khi đóng FRI.'],
+ ['Calendar could not be saved. Your previous saved version is intact.','Chưa lưu được lịch. Bản đã lưu trước đó vẫn nguyên vẹn.'],
+ ['Calendar storage is closed','Kho lưu lịch đã đóng. Tải lại trang để tiếp tục.'],
+ ['This browser cannot open reliable calendar storage. Export your data and use a supported browser.','Trình duyệt này không mở được kho lưu lịch tin cậy. Xuất dữ liệu và dùng trình duyệt được hỗ trợ.'],
+ ['Another tab is blocking the calendar upgrade. Close older FRI tabs and retry.','Một thẻ khác đang chặn việc mở lịch. Đóng các thẻ FRI cũ rồi thử lại.'],
+ ['Calendar storage could not be opened. Existing data has not been replaced.','Không mở được kho lưu lịch. Dữ liệu hiện có không bị thay thế.'],
+ ['Saved calendar could not be validated. It has not been replaced.','Lịch đã lưu không hợp lệ và chưa bị thay thế.'],
+ ['Legacy calendar storage could not be read safely. No saved data was changed.','Không đọc được kho lưu cũ một cách an toàn. Dữ liệu đã lưu không thay đổi.'],
+ ['The migrated calendar database is missing. Restore a verified backup; the diagnostic copy has not replaced your calendar.','Không tìm thấy kho lưu lịch. Hãy khôi phục một bản sao lưu; bản chẩn đoán chưa thay thế lịch của bạn.'],
+ ['Your previous browser calendar is invalid. It has not been replaced. Export the original data for recovery.','Lịch cũ trong trình duyệt không hợp lệ và chưa bị thay thế. Xuất dữ liệu gốc để khôi phục.'],
+ ['Calendar has not been opened safely. Existing data has not been overwritten.','Lịch chưa được mở an toàn. Dữ liệu hiện có không bị ghi đè.'],
+ ['Choose a valid calendar timezone','Chọn múi giờ hợp lệ.'],
+ ['Choose a reminder between 0 and 10080 minutes','Chọn thời gian nhắc từ 0 đến 10080 phút.']
+];
+window.FriText=message=>texts.reduce((text,[from,to])=>typeof from==='string'?text.replaceAll(from,to):text.replace(from,to),String(message??''));
+function toast(message,undoFn){message=window.FriText(message);window.FriSound?.play('notification',{message});clearTimeout(toastTimer);undo=undoFn||null;$('#toast').innerHTML=escape(message)+(undo?' <button data-action="undo">Hoàn tác</button>':'');$('#toast').hidden=false;if(!undo)toastTimer=setTimeout(()=>$('#toast').hidden=true,7000)}
 const currentTasks=()=>state.tasks.filter(t=>t.date===state.active).sort((a,b)=>a.time.localeCompare(b.time));
 function openDay(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;state.active=date;if(!state.tabs.includes(date))state.tabs.push(date);view='day';monthCursor=date;collection=null;save();render();$('#workspace-scroll').scrollTop=0;$('#app').classList.remove('sidebar-open')}
 function openModal(title,body,subtitle=''){
@@ -259,24 +299,23 @@ window.FRI_COMMAND=async(command)=>{
 function downloadFile(name,text,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 async function saveFailure(error){
  health.record('save-failed');
- const recovery=++recoveryGeneration,message=String(error?.message||'Không lưu được dữ liệu.');let latest;
+ const recovery=++recoveryGeneration,message=window.FriText(error?.message||'Không lưu được dữ liệu.');let latest;
  try{latest=(await persistence.loadState()).state}catch{}
  if(recovery!==recoveryGeneration)return;
  openModal('Thay đổi chưa được lưu','<p class="detail-note">'+escape(message)+'</p><p class="form-hint">Bản đang sửa vẫn ở cửa sổ này. Xuất bản đó trước khi đóng để giữ lại các thay đổi. Nếu lịch ở cửa sổ khác mới hơn, mở bản đã lưu rồi xem và áp dụng lại phần cần sửa.</p><div class="modal-actions"><button class="primary" id="save-recovery-export">Xuất bản đang sửa</button>'+ (latest?'<button class="secondary" id="save-recovery-latest">Mở bản đã lưu</button>':'')+'<button class="secondary" id="save-recovery-retry">Thử lưu lại</button></div><p id="save-recovery-error" role="alert"></p>');
- $('#save-recovery-export').onclick=async()=>{try{downloadFile('FRI-unsaved-'+today+'.json',JSON.stringify(await window.FriBackup.create(JSON.parse(JSON.stringify(state)))),'application/json');toast('Đã xuất các thay đổi chưa lưu.')}catch(e){$('#save-recovery-error').textContent=e.message}};
- if(latest)$('#save-recovery-latest').onclick=async()=>{try{const epoch=writeEpoch,expected=JSON.parse(JSON.stringify(state)),result=await persistence.saveState(latest,latest);if(recovery!==recoveryGeneration||epoch!==writeEpoch||!window.FriState.same(state,expected)){if($('#save-recovery-error'))$('#save-recovery-error').textContent='Có thay đổi mới trong lúc mở bản đã lưu. Nội dung đang sửa vẫn được giữ; hãy xuất lại trước khi tiếp tục.';return}pendingWrites.length=0;pendingSaves=0;adopt(result.state);applySettings();closeModal();render();toast('Đang dùng bản đã lưu. Các thay đổi chưa lưu nằm trong bản xuất nếu bạn đã tải xuống.')}catch(e){$('#save-recovery-error').textContent=e.message}};
+ $('#save-recovery-export').onclick=async()=>{try{downloadFile('FRI-unsaved-'+today+'.json',JSON.stringify(await window.FriBackup.create(JSON.parse(JSON.stringify(state)))),'application/json');toast('Đã xuất các thay đổi chưa lưu.')}catch(e){$('#save-recovery-error').textContent=window.FriText(e.message)}};
+ if(latest)$('#save-recovery-latest').onclick=async()=>{try{const epoch=writeEpoch,expected=JSON.parse(JSON.stringify(state)),result=await persistence.saveState(latest,latest);if(recovery!==recoveryGeneration||epoch!==writeEpoch||!window.FriState.same(state,expected)){if($('#save-recovery-error'))$('#save-recovery-error').textContent='Có thay đổi mới trong lúc mở bản đã lưu. Nội dung đang sửa vẫn được giữ; hãy xuất lại trước khi tiếp tục.';return}pendingWrites.length=0;pendingSaves=0;adopt(result.state);applySettings();closeModal();render();toast('Đang dùng bản đã lưu. Các thay đổi chưa lưu nằm trong bản xuất nếu bạn đã tải xuống.')}catch(e){$('#save-recovery-error').textContent=window.FriText(e.message)}};
  $('#save-recovery-retry').onclick=()=>{closeModal();save()};
 }
-async function settleSaves(retryCommand=false){
+async function settleSaves(){
  await saveQueue;if(pendingSaves)throw Error('Có thay đổi chưa lưu. Giữ ứng dụng mở và thử lưu lại.');
- const settled=persistence?.settled?.();
- // A rejected source command has not changed the stored calendar. A new
- // command may retry against a fresh transaction after the previous one ends.
- // Pending/failed editor saves remain blocked above; flush still rejects.
- if(retryCommand)await Promise.resolve(settled).catch(()=>{});else await settled;
+ // A refused command (an overlap, an outdated preview) told its caller and left the
+ // stored calendar as it was, so the next command only has to wait for its end.
+ // Failed editor saves are still pending and are refused above.
+ await Promise.resolve(persistence?.settled?.()).catch(()=>{});
 }
 async function flush(){await sourceQueue;await settleSaves()}
-function sourceAction(input){const operation=sourceQueue.then(async()=>{await settleSaves(true);let result;if(window.friDesktop)result=await window.friDesktop.service('source-action',input);else if(persistence)result=await persistence.transaction(current=>window.FriSourceActions.mutate(current,input));else{const next=window.FriSourceActions.mutate(state,input);localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(next));result={state:next}}adopt(result.state);render();return state});sourceQueue=operation.catch(()=>{});return operation}
+function sourceAction(input){const operation=sourceQueue.then(async()=>{await settleSaves();let result;if(window.friDesktop)result=await window.friDesktop.service('source-action',input);else if(persistence)result=await persistence.transaction(current=>window.FriSourceActions.mutate(current,input));else{const next=window.FriSourceActions.mutate(state,input);localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(next));result={state:next}}adopt(result.state);render();return state});sourceQueue=operation.catch(()=>{});return operation}
 function restoreUndo(expected,previous){const operation=sourceQueue.then(async()=>{await settleSaves();if(!window.FriState.same(state,expected))throw Error('Lịch đã thay đổi sau khi khôi phục. Giữ lại bản mới; không thể hoàn tác bản cũ.');let result;if(persistence)result=await persistence.saveState(expected,previous);else{const stored=JSON.parse(localStorage.getItem('fri-liquid-preview-v1'));if(!window.FriState.same(stored,expected))throw Error('Lịch đã đổi ở cửa sổ khác. Không thể hoàn tác.');localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(previous));result={state:previous}}state.active=previous.active;adopt(result.state);applySettings();render();return state});sourceQueue=operation.catch(()=>{});return operation}
 $('#backup-file').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
@@ -293,7 +332,7 @@ window.setupKeyboard({singleKeys:()=>state.settings.singleKeys!==false,command:c
 const firstAction=await window.friDesktop?.takeStartAction?.();if(firstAction)window.FRI_COMMAND(firstAction);
 window.setupInlineCapture?.({openModal,closeModal,escape,toast,commit:(input,proposal)=>{
  const operation=sourceQueue.then(async()=>{
-  await settleSaves(true);let output,result;
+  await settleSaves();let output,result;
   if(window.friDesktop){output=await window.friDesktop.createInlineEvent(input,proposal.text);if(output.error){const e=Error(output.error);e.code=output.code;throw e}result={state:output.state}}
   else if(persistence)result=await persistence.transaction(current=>{output=window.FriInlineCapture.addToState(current,input,proposal,uid());return output.state});
   else{output=window.FriInlineCapture.addToState(state,input,proposal,uid());localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(output.state));result={state:output.state}}

@@ -26,7 +26,7 @@
    $('inline-form').onsubmit=async event=>{
     event.preventDefault();if(saving)return;saving=true;update();$('inline-error').hidden=true;
     try{const result=await commit(read(),item);closeModal();draft=null;toast(result.duplicate?'Lịch này đã có trong Fri.':'Đã thêm vào Fri.');}
-    catch(error){if(error.code==='FRI_INLINE_OVERLAP')$('inline-overlap-wrap').hidden=false;$('inline-error').textContent=error.message;$('inline-error').hidden=false;}
+    catch(error){if(error.code==='FRI_INLINE_OVERLAP')$('inline-overlap-wrap').hidden=false;$('inline-error').textContent=window.FriText(error.message);$('inline-error').hidden=false;}
     finally{saving=false;if($('inline-submit'))update()}
    };
    ($('inline-date').value?$('inline-time').value?$('inline-title'):$('inline-time'):$('inline-date')).focus();

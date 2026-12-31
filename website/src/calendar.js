@@ -333,7 +333,7 @@ export function mountApp({pool,root,go,data,toast}){
   load().then(()=>{if(off.signal.aborted)return;if(mode==='sample')cal=data?.plan?empty():sample();render({jump:true});if(notice){toast(notice);notice=''}
     if(unsaved){const kept=unsaved;unsaved=null;resume(kept)}
     if(data?.plan)bring(blank({...data.plan,duration:Math.max(15,data.plan.duration||60)}));
-    else if(captured){const c=captured;captured=null;const typed=c.fresh,p=Capture.analyze(c.text,{typed});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:p?.date&&p?.time?'':t('errDate')})}});
+    else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' ')})}});
   // Nothing here is built for one width, so a resize only needs a new measure.
   return {fluid:true,measure:render,destroy(){if(draft&&$('#edit')&&JSON.stringify(draft)!==baseKey)unsaved={draft,base,start};off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};
 }
@@ -341,6 +341,6 @@ export function mountApp({pool,root,go,data,toast}){
 // once, removed from the address and only ever opened as an unsaved draft.
 let captured=null;
 if(!window.FRI?.file&&location.pathname.startsWith('/app')&&location.hash.startsWith('#fri-capture=')&&location.hash.length<=8000){
-  try{const q=new URLSearchParams(location.hash.slice(1)),text=q.get('fri-capture')||'',age=Date.now()-Date.parse(q.get('fri-authored'));if(text&&text.length<=1200)captured={text:text.trim(),fresh:age>=0&&age<=60000}}catch{}
+  try{const q=new URLSearchParams(location.hash.slice(1)),text=q.get('fri-capture')||'',stamp=q.get('fri-authored')||'',age=Date.now()-Date.parse(stamp);if(text&&text.length<=1200)captured={text:text.trim(),stamp:age>=0&&age<=60000?stamp:''}}catch{}
   history.replaceState(null,'',location.pathname+location.search);
 }

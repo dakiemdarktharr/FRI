@@ -144,7 +144,8 @@ test('sandboxed assistant accepts a chosen source, reviews once, and revokes a c
     for(const theme of ['light','dark']){
       await app.evaluate(({BrowserWindow},theme)=>BrowserWindow.getAllWindows()[0].webContents.send('meeting:theme',theme),theme);
       await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
-      const png=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG().toString('base64'));
+      // A Mac without a graphics card can refuse the first copies of a new window.
+      let png;for(let i=0;!png;i++)try{png=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG().toString('base64'));}catch(e){if(i===20||!/UnknownVizError/.test(e.message))throw e;await new Promise(r=>setTimeout(r,250));}
       fs.writeFileSync(path.join(screenshots,'windows-assistant-'+theme+'.png'),Buffer.from(png,'base64'));
     }
     assert.equal(await page.locator('#sources option').count(),1);

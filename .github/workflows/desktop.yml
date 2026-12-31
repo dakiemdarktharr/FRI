@@ -118,9 +118,13 @@ jobs:
       - run: docker run -d --name fri-test -p 127.0.0.1:8080:8080 fri-web:test
       - name: Check the served interface
         run: |
-          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/app/ -o /tmp/fri.html
-          grep -q 'data-menu="new"' /tmp/fri.html
-          grep -q 'FRI_WEB_APP' /tmp/fri.html
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/app/ -o /tmp/app.html
+          grep -q '<main id="main">' /tmp/app.html
+          script=$(grep -o '/assets/site\.[0-9a-f]*\.js' /tmp/app.html)
+          curl -fsS "http://127.0.0.1:8080$script" -o /dev/null
+          curl -fsS http://127.0.0.1:8080/app/classic/ -o /tmp/classic.html
+          grep -q 'data-menu="new"' /tmp/classic.html
+          grep -q 'FRI_WEB_APP' /tmp/classic.html
           test "$(docker inspect --format='{{.Config.User}}' fri-test)" != 'root'
       - if: always()
         run: |

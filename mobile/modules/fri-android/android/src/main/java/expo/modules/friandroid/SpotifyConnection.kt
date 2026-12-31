@@ -22,6 +22,20 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.concurrent.thread
 
+/** Why a token request failed. Only a refresh token Spotify itself calls dead ends the saved session. */
+internal enum class SpotifyTokenFailure(val message:String){
+ REVOKED("Reconnect Spotify. Your session has expired or access was removed."),
+ SIGN_IN("Spotify did not accept this sign-in. Connect again."),
+ APP("Spotify did not accept this app. Check the Client ID. Your connection is kept."),
+ RETRY("Spotify could not connect. Try again.");
+ companion object{fun of(status:Int,error:String?,grant:String?)=when{
+  status!=400&&status!=401->RETRY
+  error=="invalid_client"||error=="unauthorized_client"->APP
+  error=="invalid_grant"->if(grant=="refresh_token")REVOKED else SIGN_IN
+  else->RETRY
+ }}
+}
+
 /** Spotify credentials never enter Room, a calendar export, or the React Native bridge. */
 object SpotifyConnection {
  private const val alias="fri.spotify.session.v1"
@@ -52,8 +66,9 @@ object SpotifyConnection {
   }finally{conn.disconnect()}
  }
  private fun token(c:Context,data:JSONObject,params:Map<String,String>){val(code,text)=request("https://accounts.spotify.com/api/token","POST",params.entries.joinToString("&"){enc(it.key)+"="+enc(it.value)})
-  if(code !in 200..299){if(code==400||code==401)save(c,JSONObject().put("clientId",data.optString("clientId")));error("Reconnect Spotify. Check app access and try again.")}
-  val t=JSONObject(text);data.put("access",t.getString("access_token")).put("refresh",t.optString("refresh_token",data.optString("refresh"))).put("expires",System.currentTimeMillis()+t.getLong("expires_in")*1000);save(c,data)
+  val reply=runCatching{JSONObject(text)}.getOrNull()
+  if(code !in 200..299){val failure=SpotifyTokenFailure.of(code,reply?.opt("error") as? String,params["grant_type"]);if(failure==SpotifyTokenFailure.REVOKED)save(c,JSONObject().put("clientId",data.optString("clientId")));error(failure.message)}
+  val t=reply?.takeIf{it.optString("access_token").isNotBlank()&&it.optLong("expires_in")>0}?:error("Spotify returned an invalid session.");data.put("access",t.getString("access_token")).put("refresh",t.optString("refresh_token",data.optString("refresh"))).put("expires",System.currentTimeMillis()+t.getLong("expires_in")*1000);save(c,data)
  }
  private fun api(c:Context,path:String,method:String="GET",body:String?=null):JSONObject {
   var data=read(c);check(data.optString("refresh").isNotBlank()){"Connect Spotify first."}

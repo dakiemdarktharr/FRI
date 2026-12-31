@@ -59,7 +59,8 @@ addEventListener('pointerdown',e=>{if(e.target.closest('.water')||e.target===doc
 let rt,width=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const f=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),w=innerWidth!==width;width=innerWidth;pool.size='';pool.resize();if(w)show(route,{instant:true,keepScroll:0}).then(()=>scrollTo(0,f*(document.documentElement.scrollHeight-innerHeight)));else page?.measure({jump:true})},140)});
 
 // Anything that changes the page's height moves the pool with it.
-let tall=0;new ResizeObserver(()=>{const h=root.offsetHeight;if(Math.abs(h-tall)>1&&page&&!root.classList.contains('leave')){tall=h;page.measure({jump:true})}else tall=h}).observe(root);
+// Measuring can change the height again, so it waits for the next frame instead of running inside the observer.
+let tall=0,due=0;const heightWatch=new ResizeObserver(()=>{due||=requestAnimationFrame(()=>{due=0;const h=root.offsetHeight;if(Math.abs(h-tall)>1&&page&&!root.classList.contains('leave'))page.measure({jump:true});tall=root.offsetHeight})});
 
 async function boot(){
   const loader=$('#loader'),start=performance.now(),seen=session.get('fri-seen'),wait=seen||pool.reduced?0:2000;
@@ -68,6 +69,7 @@ async function boot(){
   try{await Promise.race([Promise.all(['800 40px Unbounded','400 16px BeVietnamPro','600 16px BeVietnamPro','700 16px BeVietnamPro'].map(f=>document.fonts.load(f,'aẾ'))),new Promise(r=>setTimeout(r,1500))])}catch{}
   pool.setLogo((x,w,h)=>{x.fillStyle='#fff';x.font='800 400px Unbounded';x.textAlign='center';x.fillText('fri.',w/2,h*.79,w-30)});
   const r=read();try{await show(r.route,{section:r.section})}catch(e){console.error(e);open();throw e}
+  heightWatch.observe(root); // only now: the fonts can arrive during a resize notice, and the first page must not be drawn inside one
   await new Promise(r=>setTimeout(r,Math.max(0,wait-(performance.now()-start))));open();
 }
 boot();

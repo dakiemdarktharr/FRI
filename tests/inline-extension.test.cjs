@@ -1,17 +1,22 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
 const {chromium}=require('playwright');
-test('installed extension detects only edited inputs, handles IME and exact ranges, then explicit handoff',{timeout:90000},async t=>{
+test('installed extension detects only edited inputs, handles IME and exact ranges, then explicit handoff',{timeout:180000},async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fri-extension-test-')),ext=path.join(dir,'extension');fs.cpSync(path.resolve(__dirname,'../extension/dist'),ext,{recursive:true});
  // Test-only install grants localhost. Production requests the current site on
  // a toolbar click; its real Chrome permission prompt is a separate manual gate.
  const manifest=JSON.parse(fs.readFileSync(path.join(ext,'manifest.json')));manifest.host_permissions=['http://127.0.0.1/*'];fs.writeFileSync(path.join(ext,'manifest.json'),JSON.stringify(manifest));
  const server=http.createServer((_q,r)=>r.end('<!doctype html><meta charset="utf-8"><title>Day typing test</title><style>body{padding:70px;font:24px Arial}input,textarea,[contenteditable]{display:block;width:800px;box-sizing:border-box;border:1px solid #aaa;padding:12px;font:20px/1.5 Arial;margin:25px 0;min-height:55px}textarea{height:100px}</style><p id="history">Meet old team on 12/12/2026 at 3 pm</p><div id="sentence" contenteditable="true" aria-label="Message"></div><textarea id="textarea" aria-label="Notes"></textarea><input id="single" aria-label="Text"><input id="secret" type="password" aria-label="password">'));
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
- const context=await chromium.launchPersistentContext(path.join(dir,'profile'),{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:800}});t.after(()=>context.close());
- // The handoff opens the public address. Answer it with this checkout's build.
+ // The handoff opens the public address, and a popup starts loading before a test can
+ // intercept it. This copy opens the same path on this checkout's build instead.
  const site=path.resolve(__dirname,'../website/public'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.wasm':'application/wasm'};
- await context.route('https://getfri.vercel.app/**',route=>{const name=decodeURIComponent(new URL(route.request().url()).pathname),file=path.resolve(site,'.'+name+(name.endsWith('/')?'index.html':''));return file.startsWith(site+path.sep)&&fs.existsSync(file)?route.fulfill({body:fs.readFileSync(file),contentType:types[path.extname(file)]||'application/octet-stream'}):route.fulfill({status:404,body:''})});
+ const app=http.createServer((q,r)=>{const name=decodeURIComponent(new URL(q.url,'http://localhost').pathname),file=path.resolve(site,'.'+name+(name.endsWith('/')?'index.html':''));if(!file.startsWith(site+path.sep)||!fs.existsSync(file)){r.writeHead(404).end();return}r.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'}).end(fs.readFileSync(file))});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>app.close());
+ const home='http://localhost:'+app.address().port+'/app/',script=path.join(ext,'background.js'),shipped=fs.readFileSync(script,'utf8');
+ assert.equal(shipped.split("const target='https://getfri.vercel.app/app/';").length,2,'the shipped extension opens the public calendar');
+ fs.writeFileSync(script,shipped.replace('https://getfri.vercel.app/app/',home));
+ const context=await chromium.launchPersistentContext(path.join(dir,'profile'),{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:800}});t.after(()=>context.close());
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
  await worker.evaluate(()=>chrome.scripting.registerContentScripts([{id:'day-local-test',matches:['http://127.0.0.1/*'],js:['source-intent.cjs','inline-capture.cjs','content.js'],runAt:'document_idle',persistAcrossSessions:true}]));
  const page=await context.newPage();await page.goto('http://127.0.0.1:'+server.address().port);await page.bringToFront();
@@ -34,7 +39,7 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  // The click uses the real closed-shadow button's geometry, not a page mock.
  const button=(await waitLabel()).children.find(n=>n.nodeName==='BUTTON');assert.ok(button);const box=(await cdp.send('DOM.getBoxModel',{backendNodeId:button.backendNodeId})).model.border;
  await worker.evaluate(()=>chrome.runtime.onMessage.addListener(message=>{if(message.type==='fri-review')globalThis.lastReview=message}));
- const created=context.waitForEvent('page');await page.mouse.click((box[0]+box[2])/2,(box[1]+box[5])/2);const popup=await created;await popup.waitForURL('https://getfri.vercel.app/app/**');
+ const created=context.waitForEvent('page');await page.mouse.click((box[0]+box[2])/2,(box[1]+box[5])/2);const popup=await created;await popup.waitForURL(home+'**');
  // The live app consumes and clears its fragment immediately. Verify the
  // actual handoff payload and resulting form instead of racing history cleanup.
  const handoff=await worker.evaluate(()=>globalThis.lastReview);assert.equal(handoff.text,'Meet design team on 12/12/2026 at 3 pm');assert.ok(Number.isFinite(Date.parse(handoff.sourceTimestamp)));

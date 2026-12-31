@@ -1120,7 +1120,7 @@
     {
       "path": "test-portal/api/portal.js",
       "mode": "utf8-lf",
-      "sha256": "90acfe77275b83771afe2b13407483468bbdc53735cbc9bca711f3330acfb8bb"
+      "sha256": "84c576a843dc6394d60d79799a68f585feae2f8e63769d4d28347c8887d37e76"
     },
     {
       "path": "tests/fixtures/day-message-corpus.json",

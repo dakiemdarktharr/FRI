@@ -28,7 +28,7 @@
   let count=0;
   for(const task of [...state.tasks].sort((a,b)=>a.id.localeCompare(b.id))){
    if(task.cancelled===true||task.status==='cancelled')continue;
-   const start=task.allDay?null:instant(task.date,task.time,timezone);
+   let start=null;if(!task.allDay)try{start=instant(task.date,task.time,timezone)}catch(error){throw Error('“'+task.title+'” · '+task.date.split('-').reverse().join('/')+' '+task.time+': '+error.message)}
    lines.push('BEGIN:VEVENT','UID:fri-'+task.id+'@calendar.fri','DTSTAMP:'+at,'SUMMARY:'+text(task.title));
    if(task.allDay)lines.push('DTSTART;VALUE=DATE:'+compact(task.date),'DTEND;VALUE=DATE:'+compact(nextDate(task.date)));
    else{lines.push('DTSTART:'+utc(start));if(task.duration>0)lines.push('DTEND:'+utc(start+task.duration*60000))}

@@ -965,7 +965,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "fbbda19c2c39ad8a186adcffbee1e3c031a05172bd52279c5d3e2535a37825f2"
+      "sha256": "6df30ffd85b26534864cda446e4346de2b97c9b129b9ea4800a132f87f0ee415"
     },
     {
       "path": "preview/backup.cjs",
@@ -1025,7 +1025,7 @@
     {
       "path": "preview/keyboard.css",
       "mode": "utf8-lf",
-      "sha256": "be24e0ae5dc1c8fb1aeec464365f1d48be59b2a2da42f4fb95901a5f81578321"
+      "sha256": "61ace84f8b17baeb85607786ad661256ac8bbe6bbb114958fe7fb7d8e5a955c9"
     },
     {
       "path": "preview/keyboard.js",

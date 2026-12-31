@@ -28,7 +28,7 @@ test('markup in a calendar that is already stored is not run',async t=>{
  const s=calendar([task('a','Học nhóm','19:00',60)],{widgets:['upnext',markup,'health'],drafts:[{...task(markup,'Nháp','',0)}]});Object.assign(s.settings,{sidebar:'image',image:'/track.png',activity:{steps:markup,date:today}});
  const open=await classic(t,s),p=await open();assert.equal(await p.locator('#shader').evaluate(e=>e.style.backgroundImage),'');
  await p.locator('[data-native=health]').click();await p.locator('#activity-form').waitFor();assert.equal(await p.locator('[name=steps]').inputValue(),'0');await p.keyboard.press('Escape');
- await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[name=title]').fill('Ôn tập');await p.locator('#appointment-form button[value=done]').click();await p.locator('#review-form').waitFor();
+ await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[name=title]').fill('Ôn tập');await p.locator('#appointment-form button[value=done]').click();await p.locator('#review-form').waitFor();await p.keyboard.press('Escape');await p.evaluate(()=>FRI_COMMAND('schedule'));assert.match(await p.locator('[data-action=draft-review]').textContent(),/Còn 1 /);
  await p.waitForTimeout(300);assert.equal(await p.locator('#modal img,#widgets img').count(),0);assert.equal(await p.evaluate(()=>window.injected),undefined);
 });
 test('markup in a restored backup is not run, saved or shown, and the rest is restored',async t=>{
@@ -51,4 +51,52 @@ test('a browser that blocks storage says so and still lets the student plan',asy
   await p.locator('#storage-notice').filter({hasText:'chặn việc lưu'}).waitFor();await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[name=title]').fill('Ôn tập');await p.locator('[name=time]').evaluate(e=>{e.value='16:00'});await p.locator('[name=duration]').evaluate(e=>{e.value='60'});await p.locator('#appointment-form button[value=done]').click();
   await p.locator('.feed-card').filter({hasText:'Ôn tập'}).locator('.task-toggle').click();await flush(p);assert.equal((await state(p)).tasks[0].done,true);
   const download=p.waitForEvent('download');await p.locator('#storage-notice button').click();assert.equal((await Backup.parse(fs.readFileSync(await (await download).path(),'utf8'))).state.tasks[0].title,'Ôn tập')}
+});
+
+const field=(p,values)=>p.locator('#appointment-form').evaluate((form,values)=>{for(const [name,value] of Object.entries(values)){form.elements[name].value=value;form.elements[name].dispatchEvent(new Event('change',{bubbles:true}))}},values);
+const plan=async(p,values)=>{await p.evaluate(()=>FRI_COMMAND('schedule'));await field(p,values);await p.locator('#appointment-form button[value=done]').click()};
+const edit=async(p,id,values)=>{await p.locator(`[data-action=detail][data-id=${id}]`).first().click();await p.locator(`[data-action=edit][data-id=${id}]`).click();await field(p,values);await p.locator('#appointment-form button[value=done]').click()};
+const closed=p=>p.locator('#modal').waitFor({state:'hidden'});
+
+test('an all-day plan that is given a time stops being all-day; other edits keep it',async t=>{
+ for(const web of [true,false]){const open=await classic(t,calendar([task('holiday','Nghỉ lễ','00:00',1440,{allDay:true})]),{web}),p=await open();
+  await edit(p,'holiday',{title:'Nghỉ Tết'});await closed(p);await flush(p);let [saved]=(await state(p)).tasks;assert.deepEqual([saved.title,saved.allDay,saved.duration],['Nghỉ Tết',true,1440]);
+  await edit(p,'holiday',{time:'14:00',duration:'60'});await closed(p);await flush(p);await reload(p);[saved]=(await state(p)).tasks;assert.deepEqual([saved.time,saved.duration,'allDay' in saved],['14:00',60,false])}
+});
+test('a plan left without its time is kept and offered, and does not hold up the next one',async t=>{
+ const open=await classic(t,calendar([])),p=await open();await plan(p,{title:'Bỏ dở',time:'',duration:'60'});await p.locator('#review-form').waitFor();await p.keyboard.press('Escape');await closed(p);assert.match(await p.locator('#toast').textContent(),/giữ bản nháp/);
+ await plan(p,{title:'Học nhóm',time:'16:00',duration:'60'});await closed(p);await flush(p);let s=await state(p);assert.deepEqual(s.tasks.map(t=>t.title),['Học nhóm']);assert.deepEqual(s.drafts.map(t=>t.title),['Bỏ dở']);
+ await reload(p);await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[name=title]').fill('Đang gõ');await p.locator('[data-action=draft-review]').click();await p.locator('#keep-editing').click();assert.equal(await p.locator('[name=title]').inputValue(),'Đang gõ');
+ await p.keyboard.press('Escape');await p.locator('#discard-edit').click();await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[data-action=draft-review]').click();await p.locator('#review-form strong').filter({hasText:'Bỏ dở'}).waitFor();
+ await p.locator('[name=answer]').evaluate(e=>{e.value='16:30'});await p.locator('#review-form .primary').click();await p.locator('[data-action=review-adjust]').click();await p.locator('#review-form strong').filter({hasText:'Bỏ dở'}).waitFor();
+ await p.locator('[name=answer]').evaluate(e=>{e.value='20:00'});await p.locator('#review-form .primary').click();await closed(p);await flush(p);s=await state(p);assert.deepEqual(s.drafts,[]);assert.deepEqual(s.tasks.map(t=>t.title+' '+t.time).sort(),['Bỏ dở 20:00','Học nhóm 16:00']);
+ await p.evaluate(()=>FRI_COMMAND('schedule'));assert.equal(await p.locator('[data-action=draft-review]').count(),0);
+});
+test('two windows keep their own day and share the plans',async t=>{
+ const open=await classic(t,calendar([task('a','Học nhóm','19:00',60)])),a=await open(),b=await open();await a.evaluate(()=>FRI_PREVIEW.openDay('2030-01-05'));await flush(a);await b.evaluate(()=>FRI_PREVIEW.openDay('2030-02-20'));await flush(b);
+ await a.waitForFunction(()=>FRI_PREVIEW.getState().tabs.includes('2030-02-20'));assert.equal((await state(a)).active,'2030-01-05');assert.equal((await state(b)).active,'2030-02-20');
+ await a.evaluate(()=>FRI_PREVIEW.openDay('2030-01-02'));await a.locator('[data-action=toggle-task][data-id=a]').click();await flush(a);await b.waitForFunction(()=>FRI_PREVIEW.getState().tasks[0].done);assert.equal((await state(b)).active,'2030-02-20');assert.match(await b.locator('#full-date').textContent(),/20/);
+});
+test('undo of a delete brings back the finished day, unless a new plan is still open',async t=>{
+ const open=await classic(t,calendar([task('a','Học nhóm','19:00',60,{done:true})],{finished:[today]})),p=await open(),remove=async()=>{await p.locator('[data-action=detail][data-id=a]').first().click();await p.locator('[data-action=delete-one]').click();await closed(p);await flush(p)};
+ await remove();assert.deepEqual((await state(p)).finished,[]);await p.locator('#toast [data-action=undo]').click();await flush(p);assert.deepEqual((await state(p)).finished,[today]);assert.equal((await state(p)).tasks.length,1);
+ await remove();const other=await open();await plan(other,{title:'Mới',time:'08:00',duration:'30'});await closed(other);await flush(other);await p.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1);
+ await p.locator('#toast [data-action=undo]').click();await flush(p);assert.equal((await state(p)).tasks.length,2);assert.deepEqual((await state(p)).finished,[]);
+});
+test('editing only the title keeps a group that is not in the list; search finds both ways of writing accents',async t=>{
+ const open=await classic(t,calendar([task('a','Họp nhóm','19:00',60,{category:'Trường'}),task('b','Ôn tập'.normalize('NFD'),'08:00',60,{category:''})])),p=await open();
+ await edit(p,'a',{title:'Họp nhóm 2'});await closed(p);await edit(p,'b',{notes:'chương 1'});await closed(p);await flush(p);assert.deepEqual((await state(p)).tasks.map(t=>t.category).sort(),['','Trường']);
+ await p.evaluate(()=>FRI_COMMAND('search'));for(const [query,title] of [['Họp nhóm'.normalize('NFD'),'Họp nhóm 2'],['ôn tập','Ôn tập'.normalize('NFD')]]){await p.locator('#search-input').fill(query);assert.deepEqual(await p.locator('#search-results strong').allTextContents(),[title])}
+});
+test('choosing a sidebar image reports success only when it was saved',async t=>{
+ const image={name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jK1sAAAAASUVORK5CYII=','base64')};
+ for(const web of [true,false]){const open=await classic(t,calendar([]),{web}),p=await open();
+  await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#sidebar-upload').setInputFiles(image);await p.locator('#toast').filter({hasText:/new view|ảnh/}).waitFor();const success=await p.locator('#toast').textContent();
+  await p.evaluate(()=>{document.querySelector('#toast').textContent='';window.toasts=[];new MutationObserver(()=>toasts.push(document.querySelector('#toast').textContent)).observe(document.querySelector('#toast'),{childList:true});const full=()=>{throw new DOMException('full','QuotaExceededError')};IDBObjectStore.prototype.put=full;Storage.prototype.setItem=full});
+  await p.evaluate(()=>FRI_COMMAND('settings'));await p.locator('#sidebar-upload').setInputFiles(image);if(web)await p.locator('#save-recovery-retry').waitFor();else await p.locator('#toast').filter({hasText:'Kho lưu đã đầy'}).waitFor();
+  await p.waitForTimeout(200);assert.ok(!(await p.evaluate(()=>toasts)).includes(success))}
+});
+test('a restored look is applied at once, and undone at once',async t=>{
+ const open=await classic(t,calendar([])),p=await open(),look=()=>p.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.dataset.palette]),s=calendar([]);Object.assign(s.settings,{theme:'dark',palette:'iris'});assert.deepEqual(await look(),['light','aqua']);
+ await restore(p,await Backup.create(s));assert.deepEqual(await look(),['dark','iris']);await p.locator('#toast [data-action=undo]').click();await p.locator('#toast').filter({hasText:'hoàn tác khôi phục'}).waitFor();assert.deepEqual(await look(),['light','aqua']);
 });

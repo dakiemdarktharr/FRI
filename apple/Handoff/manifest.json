@@ -925,7 +925,7 @@
     {
       "path": "mobile/src/app/(tabs)/calendar.tsx",
       "mode": "utf8-lf",
-      "sha256": "707078aebfa819b5791b1bcc9f44ebcfa77e44e8300d4e26a70a572a4e84ddfa"
+      "sha256": "2ffad2221e04520aaaf39679722cac17bfa688ab0df0f6214cc852eae75abc72"
     },
     {
       "path": "mobile/src/app/(tabs)/index.tsx",
@@ -955,7 +955,7 @@
     {
       "path": "mobile/src/components/ui.tsx",
       "mode": "utf8-lf",
-      "sha256": "35ef6f822c7b32b7d35040f31ea3f91184d23a72e8d5e21a9425e10b44f0e93f"
+      "sha256": "507d28a1b62d3974656181d63353bbf9ed422a601e28dddbd7fcb0f22c9fefa9"
     },
     {
       "path": "mobile/src/lib/store.tsx",

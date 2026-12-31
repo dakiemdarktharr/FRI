@@ -174,10 +174,10 @@ test('the widget shows what comes next, not a plan that is already over',async t
   await page.waitForFunction(()=>document.querySelector('#count').textContent);assert.equal(await page.locator('#task').textContent(),shown,'at '+now);await page.close();
  }
 });
-test('pausing, turning off or locking during a read is not shown as an error',windowsOnly,async t=>{
- for(const action of ['pause','forget','lock'])await t.test(action,async t=>{
+test('pausing, locking or changing a setting during a read is not shown as an error',windowsOnly,async t=>{
+ for(const [action,value] of [['pause'],['forget'],['lock'],['mode','visible'],['ocr',false]])await t.test(action,async t=>{
   let fail;const e=day(t,{},()=>new Promise((_resolve,reject)=>{fail=reject})),a=e.make();a.open();const settings=e.open('inline-settings.html')[0];await until(()=>fail,'a read in progress');
-  if(action==='lock')e.electron.powerMonitor.emit('lock-screen');else await e.invoke(settings,'fri:inline',action);
+  if(action==='lock')e.electron.powerMonitor.emit('lock-screen');else await e.invoke(settings,'fri:inline',action,value);
   fail(Error('stopped'));await sleep(50);assert.equal(settings.sent.at(-1)[1].error,'');
  });
 });

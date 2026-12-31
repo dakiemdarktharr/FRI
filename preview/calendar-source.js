@@ -113,6 +113,19 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
    if (start && c.hasProperty('rdate') && !c.hasProperty('rrule') && !c.getAllProperties('rdate').some(property => property.getValues().some(date => !start.compare(date.start || date)))) {
     const first = new ICAL.Property('rdate'); first.setValue(start.clone()); c.addProperty(first);
    }
+   // An exception or EXDATE may name its lesson in another zone, or by its day only. Give it
+   // the start as the rule writes it: that is how the reader and saved identities know a lesson.
+   if (start && (related.length || excluded.length)) {
+    const names = [...related.map(ex => ex.getFirstProperty('recurrence-id')), ...c.getAllProperties('exdate')].map(property => ({ property, zone: property.getParameter('tzid'), values: property.getValues() }));
+    const lands = names.flatMap(({ zone, values }) => values.map((date, index) => { let at = NaN; try { at = +instant(date, zone || date.zone.tzid); } catch { /* a skipped clock time names no lesson */ } return { values, index, date, at }; })), last = Math.max(0, ...lands.map(item => item.at || 0)) + 172800000;
+    const it = new ICAL.Event(c).iterator(); let occurrence, steps = 0;
+    while (lands.length && (occurrence = it.next()) && ++steps <= 50000) {
+     const at = +instant(occurrence, startZone || occurrence.zone.tzid), day = occurrence.toString().slice(0, 10);
+     for (const item of lands) if (item.at === at || item.date.isDate !== occurrence.isDate && item.date.toString().slice(0, 10) === day) item.values[item.index] = occurrence.clone();
+     if (at > last) break;
+    }
+    for (const { property, values } of names) if (values.length > 1) property.setValues(values); else property.setValue(values[0]);
+   }
    const event = new ICAL.Event(c);
    if (!event.startDate) throw Error('Một sự kiện thiếu ngày bắt đầu.');
    if (!event.isRecurring()) { rows.push(...read(event, event.startDate, event.endDate, c, 'single')); continue; }
@@ -141,8 +154,9 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
    // A moved lesson stays in the calendar even when the rule no longer lands on its old time.
    for (const ex of related) {
     const id = ex.getFirstProperty('recurrence-id'), date = id.getFirstValue(), at = instant(date, id.getParameter('tzid') || date.zone.tzid);
-    if (used.has(ex) || canceled(ex) || excluded.some(item => +instant(item.date, item.zone) === +at)) continue;
+    if (used.has(ex) || canceled(ex) || excluded.some(item => +instant(item.date, item.zone) === +at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
     const moved = new ICAL.Event(ex);
+    if (at > until && instant(moved.startDate, ex.getFirstProperty('dtstart').getParameter('tzid') || moved.startDate.zone.tzid) > until) continue;
     expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: at.toISOString() }));
    }
    if (!expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });

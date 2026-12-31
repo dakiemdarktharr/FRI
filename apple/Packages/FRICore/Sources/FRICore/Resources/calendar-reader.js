@@ -7510,6 +7510,26 @@
           first.setValue(start.clone());
           c.addProperty(first);
         }
+        if (start && (related.length || excluded.length)) {
+          const names = [...related.map((ex) => ex.getFirstProperty("recurrence-id")), ...c.getAllProperties("exdate")].map((property) => ({ property, zone: property.getParameter("tzid"), values: property.getValues() }));
+          const lands = names.flatMap(({ zone, values }) => values.map((date, index) => {
+            let at = NaN;
+            try {
+              at = +instant(date, zone || date.zone.tzid);
+            } catch {
+            }
+            return { values, index, date, at };
+          })), last = Math.max(0, ...lands.map((item) => item.at || 0)) + 1728e5;
+          const it2 = new ICALmodule.Event(c).iterator();
+          let occurrence2, steps2 = 0;
+          while (lands.length && (occurrence2 = it2.next()) && ++steps2 <= 5e4) {
+            const at = +instant(occurrence2, startZone || occurrence2.zone.tzid), day = occurrence2.toString().slice(0, 10);
+            for (const item of lands) if (item.at === at || item.date.isDate !== occurrence2.isDate && item.date.toString().slice(0, 10) === day) item.values[item.index] = occurrence2.clone();
+            if (at > last) break;
+          }
+          for (const { property, values } of names) if (values.length > 1) property.setValues(values);
+          else property.setValue(values[0]);
+        }
         const event = new ICALmodule.Event(c);
         if (!event.startDate) throw Error("M\u1ED9t s\u1EF1 ki\u1EC7n thi\u1EBFu ng\xE0y b\u1EAFt \u0111\u1EA7u.");
         if (!event.isRecurring()) {
@@ -7545,8 +7565,9 @@
         }
         for (const ex of related) {
           const id = ex.getFirstProperty("recurrence-id"), date = id.getFirstValue(), at = instant(date, id.getParameter("tzid") || date.zone.tzid);
-          if (used.has(ex) || canceled(ex) || excluded.some((item) => +instant(item.date, item.zone) === +at)) continue;
+          if (used.has(ex) || canceled(ex) || excluded.some((item) => +instant(item.date, item.zone) === +at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
           const moved = new ICALmodule.Event(ex);
+          if (at > until && instant(moved.startDate, ex.getFirstProperty("dtstart").getParameter("tzid") || moved.startDate.zone.tzid) > until) continue;
           expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: at.toISOString() }));
         }
         if (!expanded.length) expanded.push({ ...cancelRow(c, "@range", "series", extra), evidence: "ICS \xB7 UID " + uid + " \xB7 Quy t\u1EAFc l\u1EB7p kh\xF4ng c\xF2n l\u1EA7n n\xE0o trong kho\u1EA3ng " + localDate(from) + "\u2013" + localDate(until) });

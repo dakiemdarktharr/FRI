@@ -50,3 +50,17 @@ test('a moved lesson stays when the rule no longer lands on its old time',async(
 test('the Apple app carries this version of the calendar reader',()=>{
  const {status,stderr}=require('node:child_process').spawnSync(process.execPath,[require('node:path').join(__dirname,'../apple/Tools/BundleCalendarReader.mjs'),'check'],{encoding:'utf8'});assert.equal(status,0,stderr);
 });
+test('a lesson is recognised however its old time is written',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js'),range={from:new Date('2030-01-01T00:00:00+07:00'),until:new Date('2030-02-01T00:00:00+07:00'),sourceScope:'file:class.ics'},zone=';TZID=Asia/Ho_Chi_Minh:';
+ const master=(start,...rule)=>event(['UID:class','DTSTAMP:20291201T000000Z','SUMMARY:Class','DTSTART'+start,'DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=2',...rule]),other=(id,...extra)=>event(['UID:class','DTSTAMP:20291201T000000Z','RECURRENCE-ID'+id,'SUMMARY:Moved','DTSTART'+zone+'20300110T090000','DURATION:PT1H',...extra]);
+ const dates=(...lines)=>parseCalendar(wrap([...vietnam,...lines.flat()]),range).events.filter(row=>row.operation==='create').map(row=>row.date).sort();
+ const local=zone+'20300107T090000',utc=':20300107T020000Z',day=';VALUE=DATE:20300107';
+ for(const [start,id] of [[utc,local],[local,utc],[local,day],[utc,day]]){
+  assert.deepEqual(dates(master(start),other(id)),['2030-01-10','2030-01-14'],start+' moved by '+id);
+  assert.deepEqual(dates(master(start),other(id,'STATUS:CANCELLED')),['2030-01-14'],start+' cancelled by '+id);
+  assert.deepEqual(dates(master(start,'EXDATE'+id)),['2030-01-14'],start+' excluded by '+id);
+  assert.deepEqual(dates(master(start,'EXDATE'+id),other(start)),['2030-01-14'],start+' excluded and moved');
+ }
+ const far=event(['UID:class','DTSTAMP:20291201T000000Z','RECURRENCE-ID'+zone+'20300304T090000','SUMMARY:Moved','DTSTART'+zone+'20300305T090000','DURATION:PT1H']);
+ assert.deepEqual(dates(event(['UID:class','DTSTAMP:20291201T000000Z','SUMMARY:Class','DTSTART'+local,'DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=20']),far),['2030-01-07','2030-01-14','2030-01-21','2030-01-28'],'a change after the range that was read waits for its turn');
+});

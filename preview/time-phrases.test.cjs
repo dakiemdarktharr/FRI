@@ -75,3 +75,6 @@ test('pasted: “tối nay” after the hour is not left in the title',()=>{
  const {extractAll}=require('./source-intent.cjs');
  for(const [text,title]of [['Gọi mẹ 8h tối nay','Gọi mẹ'],['Học 8 giờ tối nay ở thư viện','Học ở thư viện'],['Họp nhóm 9h sáng nay','Họp nhóm'],['Gặp cô Nay 8h tối','Gặp cô Nay']])assert.equal(extractAll(text,{sourceTimestamp:'2026-12-02T08:00'})[0].title,title,text);
 });
+test('typed: a place named with “trong” keeps its word',()=>{
+ const {analyze}=require('./inline-capture.cjs');for(const [text,title]of [['Gặp ở bên trong 9h mai','Gặp ở bên trong'],['Chờ ở trong 9h mai','Chờ ở trong'],['Họp nhóm 9h mai trong 2 giờ','Họp nhóm']])assert.equal(analyze(text,{typed:true,sourceTimestamp:'2026-12-02T08:00'}).title,title,text);
+});

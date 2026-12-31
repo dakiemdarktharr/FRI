@@ -315,7 +315,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/calendar-reader.js",
       "mode": "utf8-lf",
-      "sha256": "df454566c0a831996dc41bf2b694f7076b0c1fd48c5d2d72b11526db601d93d8"
+      "sha256": "8f43302e7a5d08568e95ec1d47b5d568efe10730bd40e5b017733b6f8cc283c1"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/import-schema.json",
@@ -325,7 +325,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "e5c77a36e1b48905bd8bb59c827535bbaec3a82175ecb148066b63d807f8b655"
+      "sha256": "e22aec6f234f5fc69f280822cc6a93ef7159aa37407c5bc0728d3f85324e323a"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js",
@@ -350,7 +350,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "867d3157fd2bdea854c87042b245b4b7188d560daac54c2a3b217cd93a2d7d1a"
+      "sha256": "eac31ba0407a6736612b6c40a77b500c5c285f920d8f2c9ed7e59dd6e5a1686d"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
@@ -400,7 +400,7 @@
     {
       "path": "apple/Tools/BundleCalendarReader.mjs",
       "mode": "utf8-lf",
-      "sha256": "dd1f7a673e2e50c49b19bb0f6c19513f68195bd552f3d58b02556e8bc7031fee"
+      "sha256": "cc2a836cb7f510c8775a3b484310989196fd7d2a46d510fa8e15ca18abed9b40"
     },
     {
       "path": "apple/Tools/archive-on-mac.sh",
@@ -545,7 +545,7 @@
     {
       "path": "desktop/inline-assistant.cjs",
       "mode": "utf8-lf",
-      "sha256": "c2cc7f511b7fa3d5b838e622f671a7a860f280848c4fd72e2a1d09d78d362f9a"
+      "sha256": "6dd063e099903f8482c522c5fa9844bd7c28a810ced4a12735969c2b0f8791db"
     },
     {
       "path": "desktop/inline.css",
@@ -980,7 +980,7 @@
     {
       "path": "preview/calendar-source.js",
       "mode": "utf8-lf",
-      "sha256": "4ead726735e0f9ac69750afa06f1a7fc96dabb20fd6b6cf03ff4591360202cce"
+      "sha256": "ae7125592b9e34aa1cd5594e8f27b5c3d8fd9c6ded24f2639b8fb8c96e223b45"
     },
     {
       "path": "preview/chrome.js",
@@ -1005,7 +1005,7 @@
     {
       "path": "preview/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "e5c77a36e1b48905bd8bb59c827535bbaec3a82175ecb148066b63d807f8b655"
+      "sha256": "e22aec6f234f5fc69f280822cc6a93ef7159aa37407c5bc0728d3f85324e323a"
     },
     {
       "path": "preview/inline-message-corpus.test.cjs",
@@ -1075,7 +1075,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "a7dbf8b55ce0706880ff45ba696d2a9f419184685c5f806425c982b4192b62fb"
+      "sha256": "2c33f514388d9b56eaf227df2aefc9dfa5dbef8fe5673446816465136a4309ad"
     },
     {
       "path": "preview/sound.js",
@@ -1100,7 +1100,7 @@
     {
       "path": "preview/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "867d3157fd2bdea854c87042b245b4b7188d560daac54c2a3b217cd93a2d7d1a"
+      "sha256": "eac31ba0407a6736612b6c40a77b500c5c285f920d8f2c9ed7e59dd6e5a1686d"
     },
     {
       "path": "preview/spotify.js",

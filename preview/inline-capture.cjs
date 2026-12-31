@@ -61,7 +61,7 @@
   }
   let title=text;
   for(const match of matches.slice().reverse()){
-   const before=title.slice(0,match.index).replace(/(?:\b(?:at|on|from|to|for)|(?:ngày|lúc|vào|từ|đến|tới|trong|kéo dài))\s*$/i,'');
+   const before=title.slice(0,match.index).replace(/(?:\b(?:at|on|from|to|for)|(?:ngày|lúc|vào|từ|đến|tới|(?<!bên |ở |phía )trong|kéo dài))\s*$/i,'');
    title=before+' '+title.slice(match.index+match[0].length);
   }
   title=title.replace(/\b(?:at|on|from|to)\s*(?=$|[,.])/gi,' ').replace(/(?:lúc|vào|sang|ngày)\s*(?=$|[,.;])/gi,' ')

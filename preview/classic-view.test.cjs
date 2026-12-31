@@ -141,5 +141,12 @@ test('an event deleted here asks before a new export adds it again',async t=>{
  const open=await classic(t,calendar([])),p=await open();await intake(p,ics('20300101T000000Z'));assert.equal((await state(p)).tasks.length,1);await p.locator('[data-action=close-modal]').first().click();
  const {id}=(await state(p)).tasks[0];await p.evaluate(()=>FRI_PREVIEW.openDay('2030-01-10'));await p.locator('[data-action=detail][data-id="'+id+'"]').first().click();await p.locator('[data-action=delete-one]').click();await flush(p);
  await intake(p,ics('20300102T000000Z'));assert.equal((await state(p)).tasks.length,0);await p.locator('#clarify-import').filter({hasText:'Bạn đã xóa lịch này'}).waitFor();
+ assert.deepEqual(await p.locator('#clarify-import [name=answer] option').allTextContents(),['Bỏ qua','Thêm lại']);
+ await p.locator('#keep-import').click();await intake(p,ics('20300103T000000Z'));await p.locator('#clarify-import').filter({hasText:'Bạn đã xóa lịch này'}).waitFor();
  await p.locator('#clarify-import [name=answer]').selectOption('create',{force:true});await p.locator('#clarify-import .primary').click();await p.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1);
+});
+test('skipping one uncertain lesson adds the rest of the class',async t=>{
+ const lesson=(...lines)=>['BEGIN:VEVENT','UID:w','DTSTAMP:20300101T000000Z','SUMMARY:Lop',...lines,'END:VEVENT'],ics=['BEGIN:VCALENDAR','VERSION:2.0',...lesson('DTSTART:20300107T020000Z','DTEND:20300107T030000Z','RRULE:FREQ=WEEKLY;COUNT=3'),...lesson('RECURRENCE-ID:20300114T020000Z','STATUS:TENTATIVE','DTSTART:20300114T020000Z','DTEND:20300114T030000Z'),'END:VCALENDAR'].join('\r\n');
+ const open=await classic(t,calendar([])),p=await open();await intake(p,ics);await p.locator('#skip-import').click();await p.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===2);
+ assert.deepEqual((await state(p)).tasks.map(x=>x.date).sort(),['2030-01-07','2030-01-21']);assert.equal((await state(p)).importQueue.length,0);
 });

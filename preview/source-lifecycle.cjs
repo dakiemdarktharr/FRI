@@ -69,12 +69,22 @@
   task.sourceBaseline = isSource ? contentFingerprint(task) : old?.sourceBaseline || contentFingerprint(task);
   return task;
  }
+ // Asked when an event was added before and is no longer in the calendar, so it was deleted in FRI.
+ const deletedQuestion = 'Bạn đã xóa lịch này khỏi FRI sau lần nhập trước. Thêm lại hay bỏ qua?';
  const added = row => row.operation === 'create' && row.operationDecision?.operation === 'create';
- // The newest handled revision of this event was not a cancellation, so a missing task was deleted by hand.
- const deletedHere = (row, history) => {
-  const newest = history.filter(old => old.eventIdentity === row.eventIdentity).reduce((latest, old) => !latest || compareRevision(old, latest) > 0 ? old : latest, null);
-  return !!newest && newest.operation !== 'cancel';
- };
+ const groupKey = row => row.sourceTargetScope === 'series' ? row.seriesIdentity : row.eventIdentity;
+ const sameEvent = (row, old) => old.eventIdentity === row.eventIdentity, samePart = (row, old) => partKey(old) === partKey(row);
+ // A cancelled series or range is stored once, not under each of its lessons.
+ const newestHandled = (row, history, same) => history.filter(old => same(row, old) || old.operation === 'cancel' && (wholeSeries(old) || old.recurrenceId === '@range') && relevantRevision(row, old)).reduce((latest, old) => !latest || compareRevision(old, latest) > 0 ? old : latest, null);
+ // The newest handled revision was not a cancellation, so a missing task was deleted by hand.
+ const deletedHere = (row, history, same = sameEvent) => { const newest = newestHandled(row, history, same); return !!newest && newest.operation !== 'cancel'; };
+ const contentOf = row => F.hash(canonical(['title', 'kind', 'date', 'time', 'duration', 'allDay', 'location'].map(key => row[key] || '')));
+ // "Skip" stays the answer until the source changes the event. Lessons after the
+ // range read at that time belong to the same skipped class.
+ function stillDeclined(rows, history) {
+  const until = Math.max(...history.filter(old => old.declined).map(old => Date.parse(old.sourceRangeUntil) || 0));
+  return until >= 0 && rows.every(row => { const newest = newestHandled(row, history, samePart); return newest ? newest.declined === contentOf(row) : seriesSnapshot(row) && Date.parse(row.sourceOccurrenceStart) > until; });
+ }
  const ended = (task, now) => task.kind !== 'deadline' && F.stamp(task.date, task.time) + (task.duration || 0) * 60000 <= now;
  // One source event can be saved as one part per day. Older calendars gave every
  // part of an event whose end the user filled in the same number.
@@ -112,20 +122,32 @@
   if (!Array.isArray(input) || !Array.isArray(tasks) || input.length > 10000 || tasks.length > 10000) throw Error('Nguồn hoặc lịch vượt giới hạn đối chiếu.');
   const history = Array.isArray(options.history) ? options.history : Array.isArray(options.receipts) ? options.receipts : [];
   const previousRows = historyRows(history), createRows = [], proposals = [], observations = [], revisions = [], held = [], skipped = [], groups = new Map();
-  const incompleteSeries = new Set(input.filter(row => seriesSnapshot(row) && !['create', 'update', 'cancel'].includes(row.operation)).map(row => row.seriesIdentity));
+  // The question about a deleted event is asked anew each time, about the newest waiting export only.
+  input = input.map(row => row?.clarification !== deletedQuestion ? row : { ...row, clarification: undefined, operation: row.operation === 'unknown' ? 'create' : row.operation === 'create' ? 'create' : 'ignore', declinedHere: !['unknown', 'create'].includes(row.operation) || undefined });
+  const declined = new Set(input.filter(row => row?.declinedHere).map(groupKey)), left = new Set(input.filter(row => scoped(row) && row.operation === 'ignore').map(row => row.eventIdentity));
+  const incompleteSeries = new Set(input.filter(row => seriesSnapshot(row) && !['create', 'update', 'cancel', 'ignore'].includes(row.operation)).map(row => row.seriesIdentity));
   const baseFingerprint = stateFingerprint(tasks), historyFingerprint = canonical(history);
   const hold = (rows, reason, candidates = []) => rows.forEach(row => held.push({ row: clone(row), reason, reasons: [reason], candidates: candidates.map(task => ({ id: task.id, title: task.title, date: task.date, time: task.time })) }));
-  const dismissed = new Set(input.filter(row => seriesSnapshot(row) && row.operation === 'ignore' && row.operationDecision && !tasks.some(task => task.sourceScope === row.sourceScope && task.seriesIdentity === row.seriesIdentity && inRange(task, row)) && deletedHere(row, previousRows.filter(old => old.sourceScope === row.sourceScope))).map(row => row.seriesIdentity));
+  // Rows of an event that is not in the calendar now: new ones are added, deleted ones come back only on request.
+  const bringBack = (rows, history, same) => {
+   const create = rows.filter(row => row.operation === 'create'), removed = !rows.some(added) && create.find(row => deletedHere(row, history, same));
+   if (!removed) createRows.push(...create.map(clone));
+   else if (stillDeclined(create, history)) skipped.push({ row: clone(rows[0]), reason: 'Bạn đã chọn không thêm lại lịch này.' });
+   else { hold([{ ...removed, operation: 'unknown', clarification: deletedQuestion }], deletedQuestion); hold(rows.filter(row => row !== removed), deletedQuestion); }
+  };
   for (const row of input) {
    if (!row || typeof row !== 'object') continue;
-   if (dismissed.has(row.seriesIdentity)) { skipped.push({ row: clone(row), reason: 'Bạn đã chọn không thêm lại lịch này.' }); continue; }
+   if (scoped(row) && declined.has(groupKey(row))) {
+    if (row.operation !== 'cancel') { const { declinedHere, ...kept } = row; revisions.push({ ...clone(kept), operation: 'ignore', declined: contentOf(row) }); }
+    skipped.push({ row: clone(row), reason: 'Bạn đã chọn không thêm lại lịch này.' }); continue;
+   }
    const operation = row.operation || 'unknown';
    if (incompleteSeries.has(row.seriesIdentity)) { hold([row], 'Một lần trong chuỗi chưa rõ ý định. Giữ nguyên cả chuỗi để xác nhận.'); continue; }
    if (operation === 'ignore') { skipped.push({ row: clone(row), reason: 'Nguồn không yêu cầu thay đổi lịch.' }); continue; }
    if (!['create', 'update', 'cancel'].includes(operation)) { hold([row], row.clarification || 'Chưa rõ cần tạo, đổi hay hủy. Hãy xác nhận ý định.'); continue; }
    const review=F.reviewMissing(row);if(review){hold([row],review[1]);continue;}
    if (!scoped(row) && operation === 'create') { createRows.push(clone(row)); continue; }
-   const key = scoped(row) ? (row.sourceTargetScope === 'series' ? row.seriesIdentity : row.eventIdentity) : operationKey(row);
+   const key = scoped(row) ? groupKey(row) : operationKey(row);
    if (!groups.has(key)) groups.set(key, []);
    const group = groups.get(key);
    if (!group.some(old => canonical(old) === canonical(row))) group.push(row);
@@ -158,6 +180,7 @@
    let targets = candidateTasks(row, tasks);
    // A lesson already under way starts before the range that was read, but it is still in the source.
    if (isSeries) { const inSeries = new Set(targets), read = new Set(rows.map(current => current.eventIdentity)); targets = tasks.filter(task => inSeries.has(task) || task.sourceScope === row.sourceScope && read.has(task.eventIdentity)); }
+   if (left.size) targets = targets.filter(task => !left.has(task.eventIdentity) || task.sourceScope !== row.sourceScope);
    if (!isSource && targets.length !== 1) { hold(rows, targets.length ? 'Có nhiều lịch phù hợp. Chọn chính xác lịch cần thay đổi.' : 'Chưa tìm thấy lịch cần thay đổi. Chọn lịch liên quan; không tạo lịch mới từ yêu cầu này.', targets); continue; }
    if (isSource && !targets.length && !row.targetId) {
     const legacy = tasks.filter(task => {
@@ -203,10 +226,8 @@
     if (cancelOnly || row.operation === 'update') { hold(rows, 'Chưa tìm thấy lịch tương ứng để ' + (cancelOnly ? 'hủy' : 'cập nhật') + '. Chọn lịch liên quan.', []); continue; }
     // A cancellation receipt is a tombstone: an old snapshot cannot resurrect it.
     if (relevantHistory.some(old => rows.some(current => compareRevision(current, old) <= 0 && (old.operation === 'cancel' || old.eventIdentity === current.eventIdentity)))) { skipped.push({ row: clone(row), reason: 'Phiên bản này đã xử lý trước đó; không khôi phục lịch đã hủy.' }); continue; }
-    // Added before and no longer here: it was deleted in FRI. A new export does not bring it back without asking.
-    const removed = isSource && !rows.some(added) && rows.find(current => deletedHere(current, relevantHistory));
-    if (removed) { const reason = 'Bạn đã xóa lịch này khỏi FRI sau lần nhập trước. Thêm lại hay bỏ qua?'; hold([{ ...removed, operation: 'unknown', clarification: reason }], reason); hold(rows.filter(current => current !== removed), reason); continue; }
-    createRows.push(...rows.filter(item => item.operation === 'create').map(clone)); continue;
+    if (isSource) bringBack(rows, relevantHistory, sameEvent); else createRows.push(...rows.filter(item => item.operation === 'create').map(clone));
+    continue;
    }
    if (isSource && !isSeries && row.sourceTargetScope !== 'series' && targets.some(task => task.eventIdentity !== row.eventIdentity) && !row.targetId) { hold(rows, 'Danh tính lịch không khớp nguồn.', targets); continue; }
    let after = [];
@@ -224,6 +245,8 @@
     const live = new Set(rows.filter(item => item.operation !== 'cancel').map(item => item.eventIdentity)), next = new Set(after.map(task => task.id));
     const kept = targets.filter(task => next.has(task.id) || !live.has(task.eventIdentity) || !ended(task, options.now ?? Date.now()));
     if (kept.length) targets = kept;
+    // Everything saved is over; only the days still to come are left to decide.
+    else { bringBack(rows, relevantHistory, samePart); continue; }
    }
    if (!isSource && !cancelOnly && !changes(targets, after).length) {
     const hasReplacement = rows.some(item => item.date || item.time || item.dueDate || item.dueTime || item.duration > 0 || item.newTitle || item.targetTitle && titleKey(item.title) !== titleKey(item.targetTitle));
@@ -266,7 +289,7 @@
  function revisionRow(row) {
   if (row.handled) return row;
   if (!clean(row.eventIdentity)) return ['update', 'cancel'].includes(row.operation) ? { operation: row.operation, handled: handledKey(row) } : null;
-  const keys = [...revisionFields, ...(row.recurrenceId === '@range' ? ['sourceRangeFrom', 'sourceRangeUntil'] : []), ...(row.sourceOccurrenceStart ? [] : ['date', 'time'])];
+  const keys = [...revisionFields, ...(row.recurrenceId === '@range' ? ['sourceRangeFrom', 'sourceRangeUntil'] : row.declined ? ['declined', 'sourceRangeUntil'] : []), ...(row.sourceOccurrenceStart ? [] : ['date', 'time'])];
   return Object.fromEntries(keys.filter(key => row[key] !== undefined && row[key] !== '').map(key => [key, row[key]]));
  }
  // True when every source that `old` would stop is stopped by `next` as well.
@@ -322,6 +345,6 @@
   if (receipt.before.some(task => unaffected.some(other => overlap(task, other))) && options.allowConflicts !== true) throw Error('Hoàn tác sẽ trùng giờ với lịch hiện tại. Xem lại trước khi khôi phục.');
   return { tasks: [...unaffected, ...clone(receipt.before)], receipt: { version: 1, id: 'undo-' + receipt.id, operation: 'undo', undoOf: receipt.id, at: options.now ?? Date.now(), sourceScope: receipt.sourceScope, eventIdentity: receipt.eventIdentity, seriesIdentity: receipt.seriesIdentity, title: receipt.title, before: clone(receipt.after), after: clone(receipt.before), evidence: receipt.evidence, reason: 'Người dùng hoàn tác thay đổi từ nguồn.' } };
  }
- const api = { preview, apply, undo, remember, compactHistory, candidateTasks, contentFingerprint, stateFingerprint, compareRevision, validateTask };
+ const api = { deletedQuestion, preview, apply, undo, remember, compactHistory, candidateTasks, contentFingerprint, stateFingerprint, compareRevision, validateTask };
  if (typeof module === 'object') module.exports = api; else root.FriSourceLifecycle = api;
 })(typeof window === 'undefined' ? globalThis : window);

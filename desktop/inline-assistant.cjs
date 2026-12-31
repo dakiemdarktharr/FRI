@@ -97,10 +97,9 @@ function createInlineAssistant({store,changed,showCalendar}){
   // Explicitly focusing the suggestion (mouse or assistive technology) starts
   // a review interaction. Do not discard its source while its button is used.
   if(alive(windows.get('chip'))&&windows.get('chip').isFocused())return;
-  busy=true;
+  busy=true;let generation=pollGeneration;
   try{
    reader ||= require('./inline-reader.cjs').createReader();
-   let generation=pollGeneration;
    const readingAt=Date.now(),observation=await query();metric('read',{ms:Date.now()-readingAt});
    if(generation!==pollGeneration)return;
    failures=0;if(lastError){lastError='';notify()}
@@ -146,8 +145,8 @@ function createInlineAssistant({store,changed,showCalendar}){
    lastError='';
    if(item&&rects?.length){if(!proposal||Core.key(proposal)!==Core.key(item)||JSON.stringify(proposal.rects)!==JSON.stringify(rects.map(toDips)))await show(item,rects)}else closeHint();
   }catch{closeHint();reader?.stop();reader=null;
-   // Pausing, turning off or locking ends the reader on purpose.
-   if(!enabled||paused||locked)return;
+   // Pausing, locking or another setting ends the reader on purpose.
+   if(generation!==pollGeneration||!enabled||paused||locked)return;
    // Starting the reader costs a new process. Wait longer after each failure.
    retryAt=Date.now()+Math.min(30000,500*2**Math.min(failures++,6));lastError='Day chưa đọc được cửa sổ này. Đang thử lại.';notify();}
   finally{busy=false}

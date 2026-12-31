@@ -258,7 +258,7 @@ test('a calendar read again during an event keeps the days already past, also th
 
 test('an event deleted here is not added again by a new export until the user says so', async () => {
  const weekly = stamp => wrap(event(['UID:review@example.test', 'SEQUENCE:0', 'DTSTAMP:' + stamp, 'SUMMARY:Class', 'DTSTART:20261204T100000', 'DTEND:20261204T110000', 'RRULE:FREQ=DAILY;COUNT=3']));
- const single = stamp => one().replace('20261202T000000Z', stamp), yes = (row, operation) => ({ ...row, operation, clarification: undefined, operationDecision: { operation, evidenceHash: F.hash(row.evidence), at: now } });
+ const single = stamp => one().replace('20261202T000000Z', stamp), yes = (row, operation) => ({ ...row, operation, operationDecision: { operation, evidenceHash: F.hash(row.evidence), at: now } });
  for (const [make, count] of [[single, 1], [weekly, 3]]) {
   const first = (await parse(make('20261202T000000Z'))).events, history = [{ version: 1, id: 'create-1', operation: 'create', at: now, rows: first, before: [], after: storeCreates(first), changes: [] }], rows = (await parse(make('20261203T000000Z'))).events;
   const asked = preview(rows, [], history); assert.equal(asked.createRows.length, 0); assert.equal(asked.held.length, count);
@@ -270,4 +270,56 @@ test('an event deleted here is not added again by a new export until the user sa
   const cancelled = { id: 'cancel-1', operation: 'cancel', rows: first.map(row => ({ ...row, operation: 'cancel', sourceDtstamp: '2026-12-02T12:00:00Z' })), before: [], after: [] };
   assert.equal(preview(rows, [], [...history, cancelled]).createRows.length, count, 'an event the source cancelled and reopened comes back');
  }
+});
+// One calendar file read again and again, through the same steps as the import window.
+async function student(t) {
+ const A = require('./source-actions.cjs'); let state = { tasks: [], importQueue: [], sourceHistory: [] }, count = 0;
+ const step = (input, day) => { state = JSON.parse(JSON.stringify(A.mutate(state, input, { now: +new Date(day + 'T08:00:00') }))); };
+ const api = {
+  days: () => state.tasks.map(task => task.date.slice(5)).sort(), waiting: () => state.importQueue.flatMap(batch => batch.rows), questions: () => api.waiting().filter(row => F.missing(F.normalize(row, { userDecision: true }))?.[0] === 'operation'),
+  read: async (text, day) => { const rows = (await parse(text, 'file:review.ics', { from: new Date(day + 'T08:00:00'), until: new Date(+new Date(day + 'T08:00:00') + 60 * 86400000) })).events; state.importQueue.push({ id: 'b' + ++count, label: 'x', scope: 'file:review.ics', rows, settings: {} }); step({ action: 'prepare' }, day); },
+  answer: (operation, day) => { const [row] = api.questions(), batch = state.importQueue.find(item => item.rows.some(other => other.sourceKey === row.sourceKey)); step({ action: 'decide', batchId: batch.id, sourceKey: row.sourceKey, evidenceHash: F.hash(row.evidence), operation }, day); step({ action: 'prepare' }, day); },
+  apply: day => { for (const batch of [...state.importQueue]) for (const proposal of L.preview(batch.rows, state.tasks, { history: state.sourceHistory, now: +new Date(day + 'T08:00:00') }).proposals) step({ action: 'apply', batchId: batch.id, proposal }, day); },
+  remove: keep => { state.tasks = state.tasks.filter(keep || (() => false)); }
+ };
+ return api;
+}
+const lessons = (stamp, rule = 'COUNT=3', extra = []) => wrap(event(['UID:w', 'DTSTAMP:' + stamp + 'T000000Z', 'SUMMARY:Class', 'DTSTART:20300107T090000', 'DTEND:20300107T100000', 'RRULE:FREQ=WEEKLY;' + rule, ...extra]));
+const visit = (stamp, title = 'Dentist') => wrap(event(['UID:s', 'DTSTAMP:' + stamp + 'T000000Z', 'SUMMARY:' + title, 'DTSTART:20300121T090000', 'DTEND:20300121T100000']));
+const camp = (stamp, end) => wrap(event(['UID:c', 'DTSTAMP:' + stamp + 'T000000Z', 'SUMMARY:Camp', 'DTSTART;VALUE=DATE:20300103', 'DTEND;VALUE=DATE:' + end]));
+
+test('a class the source cancelled and opened again comes back without a question', async t => {
+ for (const gone of [['COUNT=3', ['STATUS:CANCELLED']], ['UNTIL=20291231T000000', []]]) {
+  const s = await student(t); await s.read(lessons('20300101'), '2030-01-02'); assert.deepEqual(s.days(), ['01-07', '01-14', '01-21']);
+  await s.read(lessons('20300102', ...gone), '2030-01-02'); s.apply('2030-01-02'); assert.deepEqual(s.days(), []);
+  await s.read(lessons('20300103'), '2030-01-03'); assert.deepEqual(s.days(), ['01-07', '01-14', '01-21']); assert.equal(s.waiting().length, 0);
+ }
+});
+
+test('the answer about a deleted event is remembered until the source changes it', async t => {
+ for (const [make, days, changed] of [[visit, ['01-21'], stamp => visit(stamp, 'Dentist, room 2')], [lessons, ['01-07', '01-14', '01-21'], stamp => lessons(stamp, 'COUNT=4')]]) for (const word of ['ignore', 'cancel', 'update']) {
+  const s = await student(t); await s.read(make('20300101'), '2030-01-02'); s.remove();
+  await s.read(make('20300102'), '2030-01-02'); await s.read(make('20300103'), '2030-01-03'); assert.equal(s.questions().length, 1, 'two waiting exports ask one question'); assert.equal(s.waiting().length, days.length);
+  s.answer(word, '2030-01-03'); assert.deepEqual([s.days(), s.waiting().length], [[], 0]);
+  await s.read(make('20300103'), '2030-01-03'); await s.read(make('20300104'), '2030-01-04'); assert.deepEqual([s.days(), s.waiting().length], [[], 0], 'an unchanged event is not asked about again');
+  await s.read(changed('20300105'), '2030-01-05'); assert.equal(s.questions().length, 1, 'a changed event is');
+  s.answer('create', '2030-01-05'); assert.equal(s.days().length, make === visit ? 1 : 4); assert.equal(s.waiting().length, 0);
+ }
+});
+
+test('a class without an end that was skipped stays skipped as time goes on', async t => {
+ const s = await student(t), daily = stamp => lessons(stamp, 'INTERVAL=1'); await s.read(daily('20300101'), '2030-01-02'); s.remove(); await s.read(daily('20300102'), '2030-01-02'); s.answer('ignore', '2030-01-02');
+ await s.read(daily('20300120'), '2030-01-20'); assert.deepEqual([s.days(), s.waiting().length], [[], 0]);
+});
+
+test('skipping one tentative lesson keeps the rest of the class', async t => {
+ const s = await student(t), tentative = event(['UID:w', 'DTSTAMP:20300101T000000Z', 'RECURRENCE-ID:20300114T090000', 'STATUS:TENTATIVE', 'SUMMARY:Class', 'DTSTART:20300114T090000', 'DTEND:20300114T100000']);
+ await s.read(lessons('20300101').replace('END:VCALENDAR', tentative.concat('END:VCALENDAR').join('\r\n')), '2030-01-02'); assert.equal(s.questions().length, 1);
+ s.answer('ignore', '2030-01-02'); assert.deepEqual([s.days(), s.waiting().length], [['01-07', '01-21'], 0]);
+});
+
+test('days already past stay when an event that was over is extended, and deleted days are asked about', async t => {
+ const s = await student(t); await s.read(camp('20300101', '20300105'), '2030-01-02'); await s.read(camp('20300105', '20300107'), '2030-01-05'); s.apply('2030-01-05'); assert.deepEqual([s.days(), s.waiting().length], [['01-03', '01-04', '01-05', '01-06'], 0]);
+ const left = await student(t); await left.read(camp('20300101', '20300106'), '2030-01-02'); left.remove(task => task.date === '2030-01-03'); await left.read(camp('20300104', '20300106'), '2030-01-04'); left.apply('2030-01-04');
+ assert.deepEqual(left.days(), ['01-03']); assert.equal(left.questions().length, 1); left.answer('create', '2030-01-04'); assert.deepEqual(left.days(), ['01-03', '01-04', '01-05']);
 });

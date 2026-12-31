@@ -87,7 +87,40 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     const page=await tab(c);await page.locator('#dock-text').fill("A$$AP $& $' tomorrow 9am");await page.keyboard.press('Enter');await toast(page,"A$$AP $& $' landed on");
   });
 
+  // ---- a typed sentence that cannot be saved as it is
+  const typed=async(page,text)=>{await page.locator('#dock-text').fill(text);await page.keyboard.press('Enter')};
+  const asked=async(page,hint,title,date,time,duration)=>{await page.locator('#edit .err',{hasText:hint}).waitFor();
+    assert.deepEqual([(await field(page,'title').inputValue()).toLowerCase(),await field(page,'date').inputValue(),await field(page,'time').inputValue(),await field(page,'duration').inputValue()],[title.toLowerCase(),date,time,String(duration)])};
+  const keepFromHome=async(page,text)=>{await page.locator('#drop-text').fill(text);await page.locator('#drop-form button').click();await page.locator('#keep').click();await ready(page)};
+  scenario('a sentence that moves a plan asks before it adds a second one',[A],async c=>{
+    const page=await tab(c);await typed(page,'move team meeting to Friday 3 pm');await page.locator('#edit .err',{hasText:'leaves the old one'}).waitFor();
+    assert.equal(await field(page,'time').inputValue(),'15:00');assert.equal((await saved(page)).length,1);
+  });
+  scenario('a sentence from the home page that moves a plan asks too',[A],async c=>{
+    const page=await tab(c,'/?nogl');await page.locator('#lang').click();await settle(page);await keepFromHome(page,'Dời họp nhóm sang thứ sáu 15:00');
+    await page.locator('#edit .err',{hasText:'giữ nguyên kế hoạch cũ'}).waitFor();assert.equal((await saved(page)).length,1);
+  });
+  scenario('a plan from the home page that passes midnight is kept and explained',[A],async c=>{
+    const page=await tab(c,'/?nogl');await keepFromHome(page,'call mom tomorrow 11:45 pm');await asked(page,'before midnight','call mom','2030-01-03','23:45',30);
+    await field(page,'duration').selectOption('15');await page.locator('#save').click();await titles(page,['Alpha','Call mom']);
+  });
+  scenario('a typed plan that passes midnight names the real problem',[A],async c=>{
+    const page=await tab(c);await typed(page,'call mom tomorrow 11:45 pm');await asked(page,'before midnight','call mom','2030-01-03','23:45',30);assert.equal(await page.locator('#edit .err',{hasText:'Choose a day'}).count(),0);
+  });
+  scenario('a typed plan that cannot be stored opens in the editor',[A],async c=>{
+    const page=await tab(c);await full(page);await typed(page,'dentist tomorrow 9 am');await toast(page,'could not be saved');await asked(page,'could not be saved','dentist','2030-01-03','09:00',30);
+    await page.evaluate(()=>roomAgain());await page.locator('#save').click();await titles(page,['Alpha','Dentist']);
+  });
   // ---- leaving the sample week
+  scenario('the first own plan never overlaps the sample week',null,async c=>{
+    const page=await tab(c,'/app/?nogl#fri-capture='+encodeURIComponent('dentist on 02/01/2030 at 9:30')+'&fri-authored='+encodeURIComponent(now.toISOString()));
+    await page.locator('#edit').waitFor();assert.equal(await field(page,'date').inputValue(),day);assert.equal(await field(page,'time').inputValue(),'09:30');
+    await page.locator('#save').click();await until(()=>saved(page),t=>t?.length===1,'the plan is saved without a question');
+  });
+  scenario('work planned for a sample deadline leaves with the sample week',null,async c=>{
+    const page=await tab(c);await open(page,'example-9');await page.locator('#w-go').click();await toast(page,'work blocks added');
+    await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await titles(page,['Gamma']);
+  });
   scenario('a restore that cannot be stored does not turn the sample week into a real calendar',null,async c=>{
     const page=await tab(c);await full(page);await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await Backup.create(calendar([A]))))});
     await page.locator('#r-go').click();await toast(page,'could not be saved');await page.evaluate(()=>roomAgain());assert.equal(await page.locator('#sample').isVisible(),true);
@@ -116,6 +149,18 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await page.goto(origin+'/app/?nogl');await ready(page);await page.locator('.plan.live').first().waitFor();
     await page.evaluate(()=>{const d=window.lastDb;d.close();d.dispatchEvent(new Event('close'))});
     await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await titles(page,['Alpha','Gamma']);
+  });
+
+  // ---- a calendar that cannot be opened
+  const shut=async(c,script)=>{await c.addInitScript(script);const page=await c.newPage();page.on('pageerror',e=>c.errors.push(e.message));await page.clock.setFixedTime(now);await page.goto(origin+'/app/?nogl');await ready(page);return page};
+  scenario('a browser that cannot save shows an empty calendar and keeps saying so',null,async c=>{
+    const page=await shut(c,()=>{IDBFactory.prototype.open=()=>{throw Error('no storage')}});const bar=page.locator('#unsaved');await bar.waitFor();
+    assert.equal(await page.locator('.plan.live').count(),0);await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await page.locator('.plan.live').waitFor();
+    assert.match(await bar.innerText(),/disappear when you close/);await page.locator('#lang').click();await settle(page);assert.match(await bar.innerText(),/khi đóng trang/);
+  });
+  scenario('a calendar whose database is gone is not replaced by example plans',null,async c=>{
+    const page=await shut(c,()=>{localStorage.setItem('fri-web-calendar-v1-migrated-v2','1')});await page.locator('#unsaved').waitFor();
+    assert.equal(await page.locator('.plan.live').count(),0);assert.equal(await page.locator('#sample').isVisible(),false);assert.equal(await db(page),null);
   });
 
   // ---- bringing plans in
@@ -151,6 +196,22 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     assert.equal(await page.locator('.rows li').count(),500);await page.locator('#panel .note',{hasText:'Only the first 500'}).waitFor();
   });
 
+  // ---- backups and other files
+  const restore=async(page,file)=>{await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});await page.locator('#r-go').waitFor()};
+  scenario('a backup with damaged parts says that they were left out',[A],async c=>{
+    const page=await tab(c),file=await Backup.create({...calendar([B]),widgets:['upnext','<b>']});await restore(page,file);await page.locator('#panel .err',{hasText:'could not be read and are left out'}).waitFor();
+    await page.locator('#r-go').click();await toast(page,'Backup restored. Some parts of the backup');await titles(page,['Beta']);
+    await page.locator('#lang').click();await settle(page);await restore(page,file);await page.locator('#r-go').click();await toast(page,'Đã khôi phục bản sao. Một số phần');
+  });
+  scenario('an older backup says that it has no check, a sound one says nothing more',[A],async c=>{
+    const page=await tab(c);await restore(page,{format:'fri-backup',schema:1,state:calendar([B])});await page.locator('#r-go').click();await toast(page,'no check for damage');assert.equal(await page.locator('#toast',{hasText:'left out'}).count(),0);
+    await restore(page,await Backup.create(calendar([A])));assert.equal(await page.locator('#panel .err').count(),0);await page.locator('#r-go').click();await titles(page,['Alpha']);assert.match(await page.locator('#toast span').first().innerText(),/^Backup restored\.$/);
+  });
+  scenario('a failed export is not called a change that was not saved',[plan('plan-n','Night run','02:30',{date:'2030-03-10'})],async c=>{
+    const page=await tab(c,'/app/?nogl',new Date('2030-03-10T15:00:00Z'));await page.locator('#more').click();await page.locator('#m-ics').click();
+    await toast(page,/could not be made|cannot be exported/);
+  },{timezoneId:'America/New_York'});
+
   // ---- plans handed over by the browser extension
   const handed=(text,stamp)=>'/app/?nogl#fri-capture='+encodeURIComponent(text)+'&fri-authored='+encodeURIComponent(stamp);
   const draftOf=async page=>{await page.locator('#edit').waitFor();return [await field(page,'title').inputValue(),await field(page,'date').inputValue(),await field(page,'time').inputValue()]};
@@ -168,8 +229,33 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await page.locator('#save').click();await titles(page,['Alpha','họp nhóm']);
   });
 
+  // ---- finished days, all-day plans and the list
+  const finished=async page=>(await db(page)).finished;
+  const finish=async c=>{const page=await c.newPage();await page.goto(origin+'/build.json');await db(page,{...calendar([{...A,done:true}]),finished:[day,'2030-01-03']});await page.close();return tab(c)};
+  scenario('a finished day opens again when it gets a new plan, and Undo closes it',null,async c=>{
+    const page=await finish(c);await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await titles(page,['Alpha','Gamma']);assert.deepEqual(await finished(page),['2030-01-03']);
+    await page.locator('#toast button').click();await titles(page,['Alpha']);assert.deepEqual((await finished(page)).sort(),[day,'2030-01-03']);
+  });
+  scenario('a finished day opens again when its plan is marked not done',null,async c=>{
+    const page=await finish(c);await open(page,'plan-a');await page.locator('#did').click();await until(()=>saved(page),t=>t[0].done===false,'not done');assert.deepEqual(await finished(page),['2030-01-03']);
+  });
+  scenario('editing the title of a done plan leaves the finished day alone',null,async c=>{
+    const page=await finish(c);await open(page,'plan-a');await field(page,'title').fill('Alpha two');await page.locator('#save').click();await titles(page,['Alpha two']);assert.deepEqual(await finished(page),[day,'2030-01-03']);
+  });
+  scenario('an all-day plan has no clock time in the month',[plan('plan-h','Holiday','00:00',{duration:1440,allDay:true})],async c=>{
+    await c.addInitScript(()=>localStorage.setItem('fri-view','month'));const page=await tab(c),mat=page.locator('.plan.live[data-id="plan-h"]');
+    assert.doesNotMatch(await mat.innerText(),/12 am/);assert.equal(await mat.getAttribute('aria-label'),'Holiday, Wednesday 2 January, All day');
+  });
+  scenario('Done in the list keeps the keyboard where it was',[A,B],async c=>{
+    const page=await tab(c);await page.getByRole('radio',{name:'List'}).check({force:true});const did=page.locator('[data-done="plan-b"]');await did.focus();await page.keyboard.press('Enter');await until(()=>saved(page),t=>t.find(p=>p.id==='plan-b').done,'Beta done');
+    await page.waitForFunction(()=>document.activeElement?.dataset?.done==='plan-b',null,{polling:100});
+  });
+
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
+  scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{
+    const page=await tab(c,'/?nogl');await page.locator('#lang').click();await settle(page);assert.equal(await page.locator('footer nav').getAttribute('aria-label'),'Cuối trang');
+  });
   scenario('an iPhone is offered the browser calendar first',null,async c=>{
     await c.addInitScript(()=>Object.defineProperty(Navigator.prototype,'platform',{get:()=>'iPhone'}));const page=await tab(c,'/?nogl');assert.match(await page.locator('#gets li').first().innerText(),/Browser/);
   });

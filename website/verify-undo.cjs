@@ -28,14 +28,15 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
   async function expectSaved(page,want,why){let got;for(let i=0;i<50;i++){got=await saved(page);try{assert.deepEqual(byId(got),byId(want));assert.equal(got.length,want.length);return}catch{await page.waitForTimeout(100)}}assert.deepEqual(byId(got),byId(want),why)}
   const shown=page=>page.locator('.plan.live').evaluateAll(e=>e.map(x=>x.dataset.id).sort());
   const expectShown=async(page,ids)=>{await page.waitForFunction(ids=>JSON.stringify([...document.querySelectorAll('.plan.live')].map(e=>e.dataset.id).sort())===ids,JSON.stringify([...ids].sort()),{timeout:8000,polling:100}).catch(async()=>assert.deepEqual(await shown(page),[...ids].sort()))};
-  async function tab(context,route='/app/?nogl'){const page=await context.newPage();page.on('pageerror',e=>context.errors.push(e.message));
+  async function tab(context,route='/app/?nogl',first='.plan.live'){const page=await context.newPage();page.on('pageerror',e=>context.errors.push(e.message));
     await page.clock.setFixedTime(now);
     // Undo is offered for seven seconds. A slow machine may need longer between two tabs.
     await page.addInitScript(()=>{const wait=window.setTimeout;window.setTimeout=(run,ms,...rest)=>wait(run,ms===7000?120000:ms,...rest)});
     await page.goto(origin+route);
     await page.waitForFunction(classic=>classic?window.FRI_PREVIEW&&window.FRI_TOOLS:!document.querySelector('#site').inert,route.includes('classic'),{polling:100});
     // Every scenario starts with plans to see, the sample week included. They are drawn a moment after the page is ready.
-    if(!route.includes('classic'))await page.locator('.plan.live').first().waitFor();return page}
+    // Without storage there is only the notice about it.
+    if(!route.includes('classic'))await page.locator(first).first().waitFor();return page}
   const open=async(page,id)=>{await page.locator(`.plan.live[data-id="${id}"]`).focus();await page.keyboard.press('Enter');await page.locator('#edit').waitFor()};
   const remove=async(page,id)=>{await open(page,id);await page.locator('#del').click()};
   const retitle=async(page,id,title)=>{await open(page,id);await page.locator('#edit [name=title]').fill(title);await page.locator('#save').click();await page.locator('#edit').waitFor({state:'detached'})};
@@ -116,7 +117,8 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
     await button.evaluate(b=>b.click());await conflict(one);await expectSaved(one,[C]);await reloadBoth([one,two],[C]);
   });
   await scenario('Undo works without storage',null,async c=>{
-    await c.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:undefined}));const one=await tab(c),before=await shown(one);
+    await c.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:undefined}));const one=await tab(c,'/app/?nogl','#unsaved');assert.deepEqual(await shown(one),[]);
+    await add(one,'Delta today 3pm');await one.locator('.plan.live',{hasText:'Delta'}).waitFor();const before=await shown(one);assert.equal(before.length,1);
     await add(one,'Gamma today 9pm');await one.waitForFunction(n=>document.querySelectorAll('.plan.live').length===n,before.length+1,{polling:100});await undo(one);await expectShown(one,before);
   });
   await scenario('undoing a restored backup keeps a setting changed in another tab',[A,B],async c=>{

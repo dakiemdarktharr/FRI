@@ -70,8 +70,8 @@
   if(r.weekdays.length)return !!r.repeatUntil&&r.repeatUntil<day(new Date(now));
   return validDate(r.date)&&(r.time&&r.duration?stamp(r.date,r.time)+r.duration*60000<=now:r.date<day(new Date(now)));
  }
- function task(r,date,at,duration,kind='schedule',suffix=''){
-  const t={...provenance(r),id:'import-'+hash([r.eventIdentity||r.sourceKey||r.title,r.eventIdentity?r.sourcePart||0:date,r.eventIdentity?'':at,kind,suffix].join('|')),sourceKey:(r.sourceKey||'source-'+hash(r.title+'|'+r.evidence))+':'+date+':'+at+':'+kind+suffix,title:r.title,date,time:at,duration,kind,allDay:r.allDay,category:r.kind==='task'?'Work':'Personal',location:r.location,notes:text((r.notes?r.notes+'\n':'')+(r.evidence?'Source: '+r.evidence:''),2000),done:false};
+ function task(r,date,at,duration,kind='schedule',suffix='',piece=0){
+  const t={...provenance(r),id:'import-'+hash([r.eventIdentity||r.sourceKey||r.title,r.eventIdentity?(r.sourcePart||0)+(piece?'+'+piece:''):date,r.eventIdentity?'':at,kind,suffix].join('|')),sourceKey:(r.sourceKey||'source-'+hash(r.title+'|'+r.evidence))+':'+date+':'+at+':'+kind+suffix,title:r.title,date,time:at,duration,kind,allDay:r.allDay,category:r.kind==='task'?'Work':'Personal',location:r.location,notes:text((r.notes?r.notes+'\n':'')+(r.evidence?'Source: '+r.evidence:''),2000),done:false};
   if(root.FriSourceLifecycle)t.sourceBaseline=root.FriSourceLifecycle.contentFingerprint(t);return t;
  }
  function overlap(a,b){return a.date===b.date&&a.duration>0&&b.duration>0&&minutes(a.time)<minutes(b.time)+b.duration&&minutes(b.time)<minutes(a.time)+a.duration}
@@ -96,7 +96,7 @@
    }
    for(const d of dates){if(stamp(d,r.time)+r.duration*60000<=now){skipped.push({title:r.title,reason:'Already past'});continue}
     // Split overnight blocks at local midnight, retaining a shared series identity.
-    let left=r.duration,date=d,start=minutes(r.time);while(left){const take=Math.min(left,1440-start);const t=task(r,date,time(start),take);t.seriesKey=r.sourceKey||'series-'+hash(r.title+'|'+r.time);if(stamp(date,time(start))+take*60000>now)add(t);else skipped.push({title:r.title,reason:'Already past'});left-=take;date=shift(date,1);start=0;}
+    let left=r.duration,date=d,start=minutes(r.time),piece=0;while(left){const take=Math.min(left,1440-start);const t=task(r,date,time(start),take,'schedule','',piece++);t.seriesKey=r.sourceKey||'series-'+hash(r.title+'|'+r.time);if(stamp(date,time(start))+take*60000>now)add(t);else skipped.push({title:r.title,reason:'Already past'});left-=take;date=shift(date,1);start=0;}
    }
   }
   pending.sort((a,b)=>stamp(a.dueDate,a.dueTime)-stamp(b.dueDate,b.dueTime)||b.effortMinutes-a.effortMinutes||a.title.localeCompare(b.title));

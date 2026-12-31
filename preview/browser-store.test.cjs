@@ -21,6 +21,13 @@ for(const [engine,type] of [['Chromium',chromium],['WebKit',webkit]])test(engine
     await page.reload();const reopened=await page.evaluate(async()=>{window.store=FriBrowserStore.create();return store.loadState()});assert.equal(reopened.state.tasks[0].time,'11:00');assert.equal(reopened.state.tasks[0].done,true);assert.equal(reopened.state.settings.reminders,false);assert.deepEqual(reopened.state.sourceHistory,fixture().sourceHistory);assert.deepEqual(reopened.state.importQueue,fixture().importQueue);
    }finally{await context.close()}
   });
+  await t.test('a connection dropped by the browser is opened again',async()=>{
+   const context=await browser.newContext(),page=await context.newPage();try{
+    await page.goto(url);const title=await page.evaluate(async state=>{const open=IDBFactory.prototype.open;let last;IDBFactory.prototype.open=function(...a){const request=open.apply(this,a);request.addEventListener('success',()=>{last=request.result});return request};
+     const store=FriBrowserStore.create();await store.loadState();await store.saveState(null,state);last.close();last.dispatchEvent(new Event('close'));
+     const next=structuredClone(state);next.tasks[0].title='After';return (await store.saveState(state,next)).state.tasks[0].title},fixture());assert.equal(title,'After');
+   }finally{await context.close()}
+  });
   await t.test('export to new browser profile then verified restore retains full data',async()=>{
    const context=await browser.newContext(),newProfile=await browser.newContext();try{
     const page=await context.newPage();await page.goto(url);const backup=await page.evaluate(async state=>{window.store=FriBrowserStore.create();await store.loadState();await store.saveState(null,state);return JSON.stringify(await FriBackup.create((await store.refresh()).state,{now:'2029-12-02T00:00:00Z'}))},fixture());

@@ -20,6 +20,8 @@ function sample(){
 }
 // The calendar outlives the page: going home and back does not reload it.
 let store=null,cal=null,saved=null,mode='',loading=null,notice='',onChange=()=>{};
+// A plan still being typed when the page is drawn again or left. The next page opens it as it was.
+let unsaved=null;
 function load(){
   return loading||=(async()=>{
     try{store=Store.create();const r=await store.loadState();saved=r.state;cal=r.state||sample();mode=r.state?'saved':'sample';
@@ -27,10 +29,11 @@ function load(){
     catch(e){cal=sample();mode='memory';notice=t('memory')+(reason(e)?' '+reason(e):'')}
   })();
 }
-async function persist(next,base=saved){ // answers with an error text, or nothing
-  if(mode==='memory'||mode==='sample'){cal=next;return ''}
-  try{const r=await store.saveState(base,next);saved=cal=r.state;return ''}
-  catch(e){try{const r=await store.refresh();if(r.state)saved=cal=r.state}catch{}return e?.code==='FRI_STALE_STATE'?t('conflictStale'):t('saveFail',{why:reason(e)}).trim()}
+// The sample week ends only when a real calendar is saved or found, never by a save that failed.
+async function persist(next,base=saved,first=false){ // answers with an error text, or nothing
+  if(mode==='memory'||mode==='sample'&&!first){cal=next;return ''}
+  try{const r=await store.saveState(base,next);saved=cal=r.state;mode='saved';return ''}
+  catch(e){try{const r=await store.refresh();if(r.state){saved=cal=r.state;mode='saved'}}catch{}return e?.code==='FRI_STALE_STATE'?t('conflictStale'):t('saveFail',{why:reason(e)}).trim()}
 }
 // Undo reverses the change that was asked for, on top of whatever is saved by now.
 // Restoring the old list instead would drop what another tab saved in between.
@@ -47,7 +50,7 @@ function inverse(asked,before){
 export const appHTML=()=>`<section class="deck app-deck" id="app-deck"><h1 class="sr" id="h1" tabindex="-1">${t('titleApp')}</h1>
   <div class="bar"><div class="turn"><button class="btn quiet round" id="prev" aria-label="${t('prev')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><button class="btn quiet round" id="next" aria-label="${t('next')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button><button class="btn quiet" id="today"><span>${t('today')}</span></button></div>
   <h2 class="period" id="period" aria-live="polite"></h2>
-  <fieldset class="seg" id="views"><legend class="sr">${t('week')}</legend>${['week','month','list'].map(v=>`<label><input type="radio" name="view" value="${v}"><span class="v-${v}"></span></label>`).join('')}</fieldset>
+  <fieldset class="seg" id="views"><legend class="sr">${t('view')}</legend>${['week','month','list'].map(v=>`<label><input type="radio" name="view" value="${v}"><span class="v-${v}"></span></label>`).join('')}</fieldset>
   <label class="find"><span class="sr">${t('search')}</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg><input id="find" type="search" maxlength="80" placeholder="${t('search')}"></label>
   <button class="btn quiet" id="bring"><span>${t('importT')}</span></button><button class="btn quiet" id="more" popovertarget="more-menu"><span>${t('more')}</span></button>
   <div class="menu" id="more-menu" popover><button class="phone" data-for="today">${t('today')}</button><button class="phone" data-for="bring">${t('importT')}</button><button id="m-backup">${t('backup')}</button><button id="m-restore">${t('restore')}</button><button id="m-ics">${t('exportIcs')}</button>${window.FRI.file?'':`<a href="/app/classic/">${t('classic')}</a>`}<input type="file" id="restore-file" accept=".json,application/json" hidden></div></div>
@@ -68,15 +71,18 @@ export function mountApp({pool,root,go,data,toast}){
 
   // ---- saving, always with a way back
   async function commit(next,say,{undo=true,clear=false}={}){
-    const before=cal,wasSample=mode==='sample';
-    if(wasSample&&clear){next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-'))};mode='saved';saved=null}
-    const back=undo&&say&&!(wasSample&&clear)?inverse(next,before):null,bad=await persist(next);
-    if(bad){if(wasSample&&clear)mode='sample';if(off.signal.aborted)return false;render();toast(bad);return false}
+    const before=cal,first=mode==='sample'&&clear;
+    if(first)next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-'))};
+    const back=undo&&say&&!first?inverse(next,before):null,bad=await persist(next,first?null:saved,first);
+    // Another tab started the calendar first. What was added here is new, so it goes on top.
+    if(bad&&first&&mode==='saved')return commit({...cal,tasks:[...cal.tasks,...next.tasks]},say,{undo});
+    if(bad){if(off.signal.aborted)return false;render();toast(bad);return false}
     if(off.signal.aborted)return true;render();
-    if(say)toast(wasSample&&clear?t('sampleGone'):say,back&&undoAction(back));
+    if(say)toast(first?t('sampleGone'):say,back&&undoAction(back));
     return true;
   }
-  const undoAction=back=>({label:t('undo'),run:async()=>{const bad=await back();if(off.signal.aborted)return;render();if(bad)toast(bad)}});
+  // The button outlives this page, so the page that is open by then draws the result.
+  const undoAction=back=>({label:t('undo'),run:async()=>{const bad=await back();if(off.signal.aborted)onChange();else render();if(bad)toast(bad)}});
   const withTask=p=>({...cal,tasks:cal.tasks.some(q=>q.id===p.id)?cal.tasks.map(q=>q.id===p.id?p:q):[...cal.tasks,p]});
   const update=(p,say)=>commit(withTask(p),say);
   const clash=p=>isDue(p)||p.allDay?null:cal.tasks.find(q=>q.id!==p.id&&!isDue(q)&&!q.allDay&&q.date===p.date&&mins(q.time)<end(p)&&mins(p.time)<end(q));
@@ -173,7 +179,7 @@ export function mountApp({pool,root,go,data,toast}){
       panel.innerHTML=`<form id="edit" novalidate><header><h2>${t(existing()?'editPlan':'newPlan')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
       <label class="f"><span>${t('title')}</span><input name="title" maxlength="160" value="${esc(p.title)}"></label>
       <fieldset class="seg two"><legend class="sr">${t('kind')}</legend>${['schedule','deadline'].map(k=>`<label><input type="radio" name="kind" value="${k}" ${(p.kind||'schedule')===k?'checked':''}><span>${t(k==='schedule'?'appointment':'deadline')}</span></label>`).join('')}</fieldset>
-      <div class="f-row"><label class="f"><span>${t('dayF')}</span><input type="date" name="date" value="${p.date||''}"></label><label class="f"><span id="time-l"></span><input type="time" name="time" value="${p.time||''}"></label></div>
+      <div class="f-row"><label class="f"><span>${t('dayF')}</span><input type="date" name="date" max="9999-12-31" value="${p.date||''}"></label><label class="f"><span id="time-l"></span><input type="time" name="time" value="${p.time||''}"></label></div>
       <label class="f" id="len"><span>${t('length')}</span><select name="duration">${lens.map(n=>`<option value="${n}" ${n===p.duration?'selected':''}>${lengthName(n)}</option>`).join('')}</select></label>
       <fieldset class="work" id="work"><legend>${t('findTime')}</legend><label class="f"><span>${t('hoursNeeded')}</span><input type="number" id="w-h" min="1" max="60" value="4"></label><label class="f"><span>${t('daysAhead')}</span><input type="number" id="w-d" min="1" max="60" value="4"></label><button type="button" class="btn quiet" id="w-go"><span>${t('plan')}</span></button></fieldset>
       <fieldset class="swatches"><legend>${t('colour')}</legend>${cats.map(c=>`<label><input type="radio" name="category" value="${esc(c)}" ${c===p.category?'checked':''}><span><i class="c-${colourOf({category:c})}"></i>${esc(catName(c))}</span></label>`).join('')}</fieldset>
@@ -185,6 +191,7 @@ export function mountApp({pool,root,go,data,toast}){
       showDraft();
     });
   }
+  function resume(kept){open(kept.draft);({base,start}=kept);baseKey='';refresh()}
   const lengthName=n=>n<60?`${n} ${t('minutes')}`:t('hoursShort',{n:String(Math.round(n/6)/10).replace('.',ui.lang==='vi'?',':'.')});
   const kindShown=()=>{const due=isDue(draft);$('#len').hidden=due;$('#work').hidden=!due;$('#time-l').textContent=t(due?'dueAt':'start')};
   function showDraft(){const it=pool.items.get('p-'+draft?.id);if(!it||small())return;const y=it.to.y-scrollY;if(y<$('#nav').offsetHeight+20||y+it.to.h>innerHeight-20)scrollTo({top:Math.max(0,it.to.y-innerHeight/2),behavior:pool.reduced?'auto':'smooth'})}
@@ -244,11 +251,12 @@ export function mountApp({pool,root,go,data,toast}){
       else if(told)footer()}
     render();
   }
-  function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&end(draft)>1440?['time','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
+  function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&mins(f.time.value)+ +f.duration.value>1440?['duration','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
   async function save({anyway=false,over=null}={}){
     if(!check())return;const r=settle(over);if(told(r))return;const p=r.plan,hit=clash(p),known=!!base;
     if(hit&&!anyway){footer(t('overlap',{title:hit.title}),()=>save({anyway:true,over}));return}
     if(!(known?await commit(withTask(p),t('saved')):await commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}))){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
+    if(off.signal.aborted){if(unsaved?.draft.id===p.id)unsaved=null;return}
     draft=null;closePanel();if(!known)splashAt(p.id);
   }
   async function fit(){
@@ -287,7 +295,7 @@ export function mountApp({pool,root,go,data,toast}){
   floats.addEventListener('pointerdown',e=>{const el=e.target.closest('.plan.live');if(!el||e.button||!mouse(e)||!grid)return;const p=tasks().find(q=>q.id===el.dataset.id);if(!p)return;const it=pool.items.get('p-'+p.id);
     drag={p,el,it,x:e.clientX,y:e.clientY+scrollY,to:{...it.to},grip:!!e.target.closest('.grip'),moving:false,next:p};el.setPointerCapture(e.pointerId)},sig);
   floats.addEventListener('pointermove',e=>{if(!drag)return;const g=grid,dx=e.clientX-drag.x,dy=e.clientY+scrollY-drag.y;if(!drag.moving&&Math.hypot(dx,dy)<5)return;drag.moving=true;drag.el.classList.add('dragging');const p=drag.p,to=drag.to;
-    if(drag.grip){const d=clamp(Math.round((p.duration+dy/g.hh*60)/15)*15,15,1440-mins(p.time));drag.next={...p,duration:d};drag.it.to={...to,h:Math.max(20,to.h+dy)};drag.it.held=true}
+    if(drag.grip){const rest=1440-mins(p.time),d=clamp(Math.round((p.duration+dy/g.hh*60)/15)*15,Math.min(15,rest),rest);drag.next={...p,duration:d};drag.it.to={...to,h:Math.max(20,to.h+dy)};drag.it.held=true}
     else{const x=to.x+dx,y=to.y+dy,i=clamp(Math.floor((x+to.w/2-g.left)/g.w),0,g.ds.length-1),m=clamp(Math.round(((y-g.top)/g.hh*60+g.from*60)/15)*15,g.from*60,Math.min(g.to*60-15,1440-Math.max(15,p.duration)));drag.next={...p,date:g.ds[i],time:hhmm(m)};drag.it.to={x,y,w:to.w,h:to.h};drag.it.held=true}
     const s=$('i',drag.el);if(s)s.textContent=clock(drag.next.time)+(isDue(p)?'':' – '+clock(hhmm(Math.min(1439,end(drag.next)))));pool.poke()},sig);
   function endDrag(ok){if(!drag)return;const {p,next,it,el,moving,grip,late}=drag;drag=null;it.held=false;el.classList.remove('dragging');el.dataset.html='';if(late)refresh();if(!moving)return;skip=true;setTimeout(()=>{skip=false},0);
@@ -298,7 +306,7 @@ export function mountApp({pool,root,go,data,toast}){
   floats.addEventListener('pointerup',()=>endDrag(true),sig);floats.addEventListener('pointercancel',()=>endDrag(false),sig);
   const openId=id=>{const p=cal.tasks.find(q=>q.id===id);if(p&&draft?.id!==id)open(p)};
   floats.addEventListener('click',e=>{const el=e.target.closest('.plan.live');if(el&&!skip)openId(el.dataset.id)},sig);
-  root.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('.strip [data-day]'),f=e.target.closest('[data-done]');if(o)openId(o.dataset.open);if(d){cursor=d.dataset.day;render();$(`.strip [data-day="${cursor}"]`)?.focus({preventScroll:true})}if(f){const p=cal.tasks.find(q=>q.id===f.dataset.done);update({...p,done:!p.done},p.done?t('notDone'):t('done'))}},sig);
+  root.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('.strip [data-day]'),f=e.target.closest('[data-done]');if(o)openId(o.dataset.open);if(d){cursor=d.dataset.day;render();$(`.strip [data-day="${cursor}"]`)?.focus({preventScroll:true})}if(f){const p=cal.tasks.find(q=>q.id===f.dataset.done);if(p)update({...p,done:!p.done},p.done?t('notDone'):t('done'))}},sig);
   addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(drag){endDrag(false);return}if(panelOpen()&&!$('#more-menu').matches(':popover-open'))draft?askLeave(closePanel):closePanel()},sig);
 
   // ---- the bar
@@ -306,7 +314,7 @@ export function mountApp({pool,root,go,data,toast}){
   $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);$('#today').onclick=()=>{cursor=today();query='';$('#find').value='';if(view==='list')view='week';render()};
   $$('input[name=view]').forEach(e=>e.onchange=()=>{view=e.value;query='';$('#find').value='';local.set('fri-view',view);render();scrollTo({top:0})});
   $('#find').addEventListener('input',e=>{query=e.target.value.trim();render()},sig);
-  $('#fresh').onclick=async()=>{mode='saved';saved=null;const bad=await persist(empty());if(bad){mode='memory';cal=empty();toast(bad)}render();$('#dock-text').focus()};
+  $('#fresh').onclick=async()=>{const bad=await persist(empty(),null,true);if(bad){if(mode==='sample'){mode='memory';cal=empty()}toast(bad)}render();$('#dock-text').focus()};
   $('#more-menu').addEventListener('toggle',e=>{if(e.newState!=='open')return;const r=$('#more').getBoundingClientRect(),m=$('#more-menu');m.style.top=r.bottom+8+'px';m.style.left=clamp(r.right-m.offsetWidth,8,innerWidth-m.offsetWidth-8)+'px'},sig);
   const shutMenu=()=>$('#more-menu').hidePopover?.();
   $$('#more-menu .phone').forEach(b=>b.onclick=()=>{shutMenu();$('#'+b.dataset.for).click()});
@@ -315,17 +323,19 @@ export function mountApp({pool,root,go,data,toast}){
   $('#m-restore').onclick=()=>$('#restore-file').click();
   $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>State.MAX_BYTES+4096)throw Error(t('tooBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r.state))}catch(x){toast(t('readFail',{why:reason(x)}))}};
   function confirmRestore(next){draft=null;panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p><div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
-    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const old=mode==='sample'?null:cal;if(mode==='sample'){mode='saved';saved=null}const back=old&&inverse(next,old),bad=await persist(next);closePanel();toast(bad||t('restored'),!bad&&back?undoAction(back):null)}}
+    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const old=mode==='sample'?null:cal,back=old&&inverse(next,old),bad=await persist(next,saved,!old);closePanel();toast(bad||t('restored'),!bad&&back?undoAction(back):null)}}
   $('#bring').onclick=()=>askLeave(()=>{draft=null;ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
-    importer=mountImport({panel,existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';closePanel();if(await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}});render()});
+    importer=mountImport({panel,existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(!off.signal.aborted){closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
 
   // ---- arriving
   onChange=()=>{if(off.signal.aborted)return;if(drag)drag.late=true;else refresh()};
   const clockTick=setInterval(()=>{if(!drag&&!press&&!document.hidden&&grid)render()},60000);
   load().then(()=>{if(off.signal.aborted)return;if(mode==='sample')cal=data?.plan?empty():sample();render({jump:true});if(notice){toast(notice);notice=''}
+    if(unsaved){const kept=unsaved;unsaved=null;resume(kept)}
     if(data?.plan)bring(blank({...data.plan,duration:Math.max(15,data.plan.duration||60)}));
     else if(captured){const c=captured;captured=null;const typed=c.fresh,p=Capture.analyze(c.text,{typed});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:p?.date&&p?.time?'':t('errDate')})}});
-  return {measure(opts){if(small()&&view==='week'&&shown&&!opts?.from)shown=shown;render(opts)},destroy(){off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};
+  // Nothing here is built for one width, so a resize only needs a new measure.
+  return {fluid:true,measure:render,destroy(){if(draft&&$('#edit')&&JSON.stringify(draft)!==baseKey)unsaved={draft,base,start};off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};
 }
 // A plan handed over by the browser extension arrives in the address. It is read
 // once, removed from the address and only ever opened as an unsaved draft.

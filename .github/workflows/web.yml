@@ -78,6 +78,7 @@ jobs:
       - run: node --test scripts/check-contest-freeze.test.cjs
       - run: node website/verify-site.cjs
       - run: node website/verify-undo.cjs
+      - run: node website/verify-calendar.cjs
 
   container:
     name: Container build inputs

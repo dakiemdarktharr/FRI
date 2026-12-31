@@ -56,7 +56,7 @@ let toastTimer;export function toast(text,action){const e=$('#toast');clearTimeo
 // The water answers the pointer.
 let last=[0,0],lastAt=0;addEventListener('pointermove',e=>{const now=performance.now(),x=e.clientX,y=e.clientY+scrollY,d=Math.hypot(x-last[0],y-last[1]);pool.poke();if(d>34&&now-lastAt>70){last=[x,y];lastAt=now;pool.ripple(x,y,Math.min(.34,.08+d/900))}},{passive:true});
 addEventListener('pointerdown',e=>{if(e.target.closest('.water')||e.target===document.body)pool.splash(e.clientX,e.clientY+scrollY,.45)},{passive:true});
-let rt,width=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const f=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),w=innerWidth!==width;width=innerWidth;pool.size='';pool.resize();if(w)show(route,{instant:true,keepScroll:0}).then(()=>scrollTo(0,f*(document.documentElement.scrollHeight-innerHeight)));else page?.measure({jump:true})},140)});
+let rt,width=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const f=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),w=innerWidth!==width;width=innerWidth;pool.size='';pool.resize();if(w&&!page?.fluid)show(route,{instant:true,keepScroll:0}).then(()=>scrollTo(0,f*(document.documentElement.scrollHeight-innerHeight)));else page?.measure({jump:true})},140)});
 
 // Anything that changes the page's height moves the pool with it.
 // Measuring can change the height again, so it waits for the next frame instead of running inside the observer.

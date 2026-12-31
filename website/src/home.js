@@ -144,7 +144,7 @@ export function mountHome({pool,root,go,announce}){
   chat.addEventListener('input',()=>{spot()},sig);
   chip.addEventListener('click',()=>{const p={title:seen.title[0].toUpperCase()+seen.title.slice(1),date:seen.date,time:seen.time,duration:Math.max(60,seen.duration),color:'coral'};chatAdded=chat.value;pool.dive('spot',true);pool.spotPlan=p;spotLayout();layout();const it=pool.items.get('spot');if(it)pool.splash(it.to.x+it.to.w/2,it.to.y+it.to.h/2,.8);spot()},sig);
   // ---- 5. downloads, this computer first
-  const os=/Android/i.test(navigator.userAgent)?'and':/Mac/i.test(navigator.platform)?'mac':/Linux/i.test(navigator.platform)?'web':'win';
+  const os=/Android/i.test(navigator.userAgent)?'and':/iPhone|iPad|iPod/i.test(navigator.platform)||/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'web':/Mac/i.test(navigator.platform)?'mac':/Linux/i.test(navigator.platform)?'web':'win';
   $('#gets').innerHTML=['win','mac','and','web'].sort((a,b)=>(b===os)-(a===os)).map((k,i)=>`<li><strong>${t(k+'Name')}</strong><span>${t(k+'Meta')}</span><a class="btn ${i?'quiet':'loud'}" ${k==='web'?`href="${window.FRI.href('app')}" data-go="app"`:`href="${downloads[k]}"`}><span>${k==='web'?t('openCalendar'):t('download')}</span><span class="sr"> ${t(k+'Name')}</span></a></li>`).join('');
 
   function layout(opts){

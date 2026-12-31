@@ -40,6 +40,6 @@ Plans stay in the browser and nothing is uploaded. Pictures are read on the devi
 
 ## Check it
 
-`npm ci --prefix tests`, then `node website/verify-site.cjs`. Set `FRI_BROWSER=webkit` for the second engine or `FRI_WEB_URL` for a deployed address. `verify-product`, `verify-source-lifecycle` and `verify-recovery` cover the classic calendar and the shared engine.
+`npm ci --prefix tests`, then `node website/verify-site.cjs`. Set `FRI_BROWSER=webkit` for the second engine or `FRI_WEB_URL` for a deployed address. `verify-calendar` covers one person using the calendar and `verify-undo` two tabs; both accept part of a scenario name to run only that one. `verify-product`, `verify-source-lifecycle` and `verify-recovery` cover the classic calendar and the shared engine.
 
 `/build.json` shows the deployed source revision and platform versions only. See [asset licences](assets/NOTICE.md).

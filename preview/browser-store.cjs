@@ -13,7 +13,8 @@
     const timer=setTimeout(()=>{complete=true;reject(Error('Another tab is blocking the calendar upgrade. Close older FRI tabs and retry.'))},10000);
     request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('calendar'))request.result.createObjectStore('calendar')};
     request.onerror=()=>{clearTimeout(timer);reject(Error('Calendar storage could not be opened. Existing data has not been replaced.'))};
-    request.onsuccess=()=>{clearTimeout(timer);if(complete||closed){request.result.close();return}database=request.result;database.onversionchange=()=>{database.close();database=null;initialized=false};resolve(database)};
+    request.onsuccess=()=>{clearTimeout(timer);if(complete||closed){request.result.close();return}database=request.result;database.onversionchange=()=>{database.close();database=null;initialized=false};database.onclose=()=>{database=null}; // the browser may drop the connection; the next operation opens a new one
+     resolve(database)};
    });return opening.finally(()=>{opening=null});
   }
   function envelope(value){

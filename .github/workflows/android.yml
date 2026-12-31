@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci --prefix mobile
       - run: npm run prepare:meeting --prefix mobile
-      - run: node --test mobile/scripts/meeting.test.cjs mobile/scripts/dates.test.cjs mobile/scripts/spotify.test.cjs
+      - run: node --test mobile/scripts/meeting.test.cjs mobile/scripts/dates.test.cjs mobile/scripts/spotify.test.cjs mobile/scripts/buttons.test.cjs
       - run: npm run typecheck --prefix mobile
       - run: npm run lint --prefix mobile
       - run: npm audit --prefix mobile --audit-level=moderate

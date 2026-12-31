@@ -146,6 +146,8 @@ function createInlineAssistant({store,changed,showCalendar}){
    lastError='';
    if(item&&rects?.length){if(!proposal||Core.key(proposal)!==Core.key(item)||JSON.stringify(proposal.rects)!==JSON.stringify(rects.map(toDips)))await show(item,rects)}else closeHint();
   }catch{closeHint();reader?.stop();reader=null;
+   // Pausing, turning off or locking ends the reader on purpose.
+   if(!enabled||paused||locked)return;
    // Starting the reader costs a new process. Wait longer after each failure.
    retryAt=Date.now()+Math.min(30000,500*2**Math.min(failures++,6));lastError='Day chưa đọc được cửa sổ này. Đang thử lại.';notify();}
   finally{busy=false}

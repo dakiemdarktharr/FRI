@@ -200,7 +200,7 @@ function createMeetingAgent({showCalendar, review, getTheme=()=> 'system', isFor
     panel.webContents.on('will-navigate',e=>e.preventDefault());
     panel.webContents.on('render-process-gone',()=>stop('The shared window closed.'));
     panel.on('close',e=>{if(!quitting&&grants.size){e.preventDefault();panel.hide();}});
-    panel.on('closed',()=>{panel=null;if(!quitting){stop();tray?.destroy();tray=null;}});
+    panel.on('closed',()=>{panel=null;if(!quitting){stop('Recognition off',null,true);tray?.destroy();tray=null;}});
     panel.loadURL(page).then(()=>panel?.webContents.executeJavaScript('window.initializeMeetingAgent()',true)).catch(()=>stop('Could not open the window.'));
   }
   return {open,active:()=>!!grants.size,resume:()=>{if(saved.length&&!portal)open(false);},

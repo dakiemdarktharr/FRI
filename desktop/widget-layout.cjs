@@ -9,10 +9,4 @@ function relocateIcons(icons,widgets,area,cell={width:86,height:96}){
  }
  return moves;
 }
-function todayTasks(state,now=new Date()){
- const key=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
- const tasks=(state?.tasks||[]).filter(t=>t.date===key).sort((a,b)=>a.time.localeCompare(b.time)),pending=tasks.filter(t=>!t.done),minutes=now.getHours()*60+now.getMinutes();
- const current=pending.find(t=>{const [h,m]=t.time.split(':').map(Number),start=h*60+m;return start<=minutes&&start+t.duration>minutes})||pending[0];
- return {key,tasks,current,pending,completed:tasks.filter(t=>t.done).length};
-}
-module.exports={relocateIcons,intersects,todayTasks};
+module.exports={relocateIcons,intersects};

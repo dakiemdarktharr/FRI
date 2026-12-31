@@ -8,7 +8,7 @@ if($('save')){
  $('cancel').onclick=()=>call('cancel').catch(()=>{});
  $('save').onclick=async()=>{error('');$('save').disabled=true;try{const result=await call('save',{title:$('event-title').value,date:$('date').value,time:$('time').value,duration:Number($('duration').value),confirmNew:$('confirm-new').checked,confirmOverlap:$('confirm-overlap').checked});if(result?.overlap){$('overlap-confirmation').hidden=false;error(result.message);return}if(result){$('success').hidden=false;$('success').textContent=result.duplicate?'Lịch này đã có trong Fri.':'Đã thêm vào Fri.';setTimeout(()=>call('cancel').catch(()=>{}),1000)}}catch{}finally{updateSave()}};
  document.addEventListener('input',updateSave);document.addEventListener('change',updateSave);
- document.addEventListener('keydown',event=>{if(event.key==='Escape')call('cancel').catch(()=>{});if(event.key==='Enter'&&!event.shiftKey&&event.target.tagName!=='SELECT'){event.preventDefault();$('save').click()}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')call('cancel').catch(()=>{});if(event.key==='Enter'&&!event.shiftKey&&!['SELECT','BUTTON','SUMMARY'].includes(event.target.tagName)){event.preventDefault();$('save').click()}});
 }
 if($('enable')){
  $('enable').onclick=()=>call('enable',{consent:true,ocr:$('ocr').checked,login:$('login').checked}).catch(()=>{});

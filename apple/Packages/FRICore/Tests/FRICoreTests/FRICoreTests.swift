@@ -376,6 +376,17 @@ func directPublicHTTPSConnectsUsingTheVerifiedHostname() async throws {
     #expect(WidgetSnapshot(state: CalendarState(), day: day, now: now).total == 0)
 }
 
+@Test func widgetShowsTimedPlansBeforeAnAllDayPlan() throws {
+    let day = try #require(CalendarClock.date("2026-11-23"))
+    let now = try #require(CalendarClock.local.date(bySettingHour: 10, minute: 30, second: 0, of: day))
+    var state = CalendarState(), holiday = task("Holiday", time: "00:00", duration: 1440)
+    holiday.allDay = true
+    state.tasks = [holiday, task("Past", time: "08:00", duration: 30), task("Upcoming", time: "11:00", duration: 30)]
+    #expect(WidgetSnapshot(state: state, day: day, now: now).tasks.map(\.title) == ["Upcoming", "Holiday", "Past"])
+    let earlier = try #require(CalendarClock.date("2026-11-22"))
+    #expect(WidgetSnapshot(state: state, day: day, now: earlier).tasks.first?.title == "Past")
+}
+
 @Test func widgetTimelineContainsStartsEndsAndStaysBounded() throws {
     let day = try #require(CalendarClock.date("2026-11-23"))
     let now = try #require(CalendarClock.local.date(bySettingHour: 8, minute: 0, second: 0, of: day))

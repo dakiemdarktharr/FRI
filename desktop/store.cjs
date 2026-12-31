@@ -17,7 +17,7 @@ function createStore(directory,crypto){
    if(process.platform!=='win32'){let directoryHandle;try{directoryHandle=await fs.open(directory,'r');await directoryHandle.sync()}finally{await directoryHandle?.close()}}
   }finally{await handle?.close();await fs.unlink(temp).catch(()=>{})}
  }
- const assertReady=()=>{if(!initialized)throw Error('Calendar has not been opened safely. Saved data has not been overwritten.')};
+ const assertReady=()=>{if(!initialized)throw Error('Chưa mở được lịch an toàn. Dữ liệu đã lưu không bị ghi đè.')};
  function enqueue(update){
   const operation=queue.then(async()=>{assertReady();const updated=validate(update(state&&clone(state))),data=await crypto.encryptStringAsync(JSON.stringify({state:updated,revision:revision+1}));await write(data);state=updated;revision++;return {state:clone(state),revision}});
   lastOperation=operation;queue=operation.catch(()=>{});return operation;
@@ -25,7 +25,7 @@ function createStore(directory,crypto){
  return {
   async init(){
    if(initialized)return this.read();await fs.mkdir(directory,{recursive:true});
-   if(!await crypto.isAsyncEncryptionAvailable())throw Error('Secure storage is unavailable. Unlock your system keychain and reopen FRI.');
+   if(!await crypto.isAsyncEncryptionAvailable())throw Error('Kho lưu an toàn chưa dùng được. Mở khóa kho khóa của máy rồi mở lại FRI.');
    try{
     let bytes;
     try{bytes=await fs.readFile(file)}catch(error){
@@ -38,7 +38,7 @@ function createStore(directory,crypto){
      if(decrypted.shouldReEncrypt)await write(await crypto.encryptStringAsync(decrypted.result));state=loaded;revision=data.revision||0;
     }
     initialized=true;
-   }catch{throw Error('Your calendar could not be unlocked. It has not been overwritten. Keep the encrypted files for recovery.');}
+   }catch{throw Error('Không mở khóa được lịch của bạn. Dữ liệu không bị ghi đè. Giữ lại các tệp đã mã hóa để khôi phục.');}
    return this.read();
   },
   read(){return {state:state&&clone(state),revision}},

@@ -56,7 +56,10 @@ function setGlass(enabled) {
   if(isMac)win.setVibrancy(enabled?'under-window':null);
   win.setBackgroundColor(enabled&&material!=='solid'?'#00000000':'#151515');
 }
-function send(command){if(!guideCompleted || reviewWindow)return;if(command==='desktop-widget'){widgets?.select();return}win?.webContents.send('fri:command',command);}
+function send(command){if(!guideCompleted || reviewWindow)return;if(command==='desktop-widget'){widgets?.select();return}
+  // The Mac menu bar stays when the calendar window is closed or hidden.
+  if(isMac&&!win?.isVisible()){showCalendar(command);return}
+  win?.webContents.send('fri:command',command);}
 function changed(){const payload=store.read();win?.webContents.send('fri:state',payload);widgets?.broadcast();}
 function nativeMenu(){
   const item=(label,command,accelerator)=>({label,accelerator,click:()=>send(command)});
@@ -199,7 +202,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     });
     started=true;nativeMenu();if(openWanted||!(process.argv.includes('--day-background')&&guideCompleted&&inlineAssistant?.active()&&store.read().state))createWindow();updates.start();
     if (guideCompleted) { widgets.restore(); meetingAgent?.resume(); }
-    app.on('activate',()=>{if(!win)createWindow()});
+    app.on('activate',()=>showCalendar());
   });
   app.on('window-all-closed',()=>{if(!isMac&&!inlineAssistant?.active()&&!meetingAgent?.active()&&!widgets?.count())app.quit()});
   app.on('before-quit',e=>{if(quitting)return;e.preventDefault();if(leaving)return leaving.then(ok=>{if(ok&&!quitting)app.quit()});readyToLeave().then(ok=>{if(!ok||quitting)return;quitting=true;meetingAgent?.shutdown();inlineAssistant?.shutdown();const placed=widgets?.cleanup();services?.stop();updates?.stop();glassController?.destroy();nativeGlass?.shutdown();Promise.allSettled([placed]).then(()=>store?.settled()).catch(()=>{}).finally(()=>app.quit())})});

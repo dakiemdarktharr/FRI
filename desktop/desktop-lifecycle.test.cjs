@@ -167,10 +167,52 @@ test('Day skips one-time-code fields but not words that only contain those lette
 
 test('the widget shows what comes next, not a plan that is already over',async t=>{
  const {chromium}=require('../tests/node_modules/playwright'),browser=await chromium.launch();t.after(()=>browser.close());
- const html=fs.readFileSync(path.join(__dirname,'widget.html'),'utf8').replace('__SPOTIFY_LOGO__','""').replace(/<link[^>]+>/,''),tasks=[task('a','2030-01-05','08:00'),task('b','2030-01-05','10:00'),task('c','2030-01-05','15:00')];
- for(const [now,shown] of [['08:10','Lịch a'],['09:00','Lịch b'],['12:00','Lịch c'],['16:00','Lịch a']]){
+ const html=fs.readFileSync(path.join(__dirname,'widget.html'),'utf8').replace('__SPOTIFY_LOGO__','""').replace(/<link[^>]+>/,''),tasks=[task('d','2030-01-05','00:00',{allDay:true,duration:1440}),task('a','2030-01-05','08:00'),task('b','2030-01-05','10:00'),task('c','2030-01-05','15:00')];
+ for(const [now,shown] of [['08:10','Lịch a'],['09:00','Lịch b'],['12:00','Lịch c'],['16:00','Lịch d']]){
   const page=await browser.newPage();await page.clock.setFixedTime(new Date('2030-01-05T'+now+':00'));
   await page.setContent(html.replace('<script>',()=>'<script>window.friWidget={platform:"test",onState(){},read:async()=>('+JSON.stringify({state:calendar(tasks)})+'),spotify:async()=>({})};'));
   await page.waitForFunction(()=>document.querySelector('#count').textContent);assert.equal(await page.locator('#task').textContent(),shown,'at '+now);await page.close();
  }
+});
+test('pausing, turning off or locking during a read is not shown as an error',windowsOnly,async t=>{
+ for(const action of ['pause','forget','lock'])await t.test(action,async t=>{
+  let fail;const e=day(t,{},()=>new Promise((_resolve,reject)=>{fail=reject})),a=e.make();a.open();const settings=e.open('inline-settings.html')[0];await until(()=>fail,'a read in progress');
+  if(action==='lock')e.electron.powerMonitor.emit('lock-screen');else await e.invoke(settings,'fri:inline',action);
+  fail(Error('stopped'));await sleep(50);assert.equal(settings.sent.at(-1)[1].error,'');
+ });
+});
+
+test('closing the meeting assistant keeps the chat windows chosen before',async t=>{
+ const e=fake(t),file=e.at('meeting-window.json');fs.writeFileSync(file,JSON.stringify({sources:[{id:'window:1:0',label:'abc'}],paused:false}));
+ const agent=e.load('meeting-agent.cjs').createMeetingAgent({showCalendar(){},review(){},isForeground:()=>false,prompt:async()=>({response:1})});t.after(()=>agent.shutdown());
+ agent.open();e.open()[0].close();assert.equal(JSON.parse(fs.readFileSync(file,'utf8')).sources.length,1);
+});
+
+test('on a Mac the Dock icon and the menu bring a closed calendar back',async t=>{
+ // Only the platform name is replaced. Windows cannot flush a folder, so the store keeps the real one.
+ const real=Object.getOwnPropertyDescriptor(process,'platform'),platform=process.platform;Object.defineProperty(process,'platform',{configurable:true,get:()=>/store\.cjs/.test(Error().stack)?platform:'darwin'});t.after(()=>Object.defineProperty(process,'platform',real));
+ for(const kept of [true,false])await t.test(kept?'hidden behind a desktop widget':'really closed',async t=>{
+  const e=fake(t);let menu;e.electron.Menu.setApplicationMenu=value=>{menu=value};e.electron.BrowserWindow.prototype.setVibrancy=()=>{};e.electron.BrowserWindow.prototype.setWindowButtonVisibility=()=>{};
+  await e.start({state:kept?withWidget:calendar()});await until(()=>menu&&main(e)&&!main(e).webContents.loading);
+  const close=async()=>{main(e).show();main(e).close();await until(()=>!main(e)?.isVisible(),'closed');assert.equal(Boolean(main(e)),kept)};
+  await close();e.app.emit('activate');await until(()=>main(e)&&!main(e).webContents.loading,'Dock icon');if(kept)assert.equal(main(e).isVisible(),true);
+  await close();menu.find(item=>item.label==='File').submenu[0].submenu[0].click();await until(()=>main(e)&&!main(e).webContents.loading,'File menu');
+  if(kept){assert.equal(main(e).isVisible(),true);assert.deepEqual(main(e).sent.at(-1),['fri:command','schedule'])}else assert.equal(await e.invoke(main(e),'fri:take-start-action'),'schedule');
+ });
+});
+
+test('Enter presses the focused button of Day’s editor and saves only from a field',async t=>{
+ const {chromium}=require('../tests/node_modules/playwright'),{pathToFileURL}=require('node:url'),browser=await chromium.launch();t.after(()=>browser.close());
+ for(const [selector,calls,open] of [['#cancel',['cancel'],false],['summary',[],true],['#event-title',['save'],false]]){
+  const page=await browser.newPage();await page.addInitScript(()=>{window.calls=[];window.friInline={call:async action=>{calls.push(action);return action==='save'?{id:'x'}:true},onData:done=>{window.push=done}}});
+  await page.goto(pathToFileURL(path.join(__dirname,'inline-editor.html')).href);await page.evaluate(()=>push({proposal:{title:'Họp nhóm',date:'2030-02-01',time:'19:00',duration:30,text:'mai 19h họp nhóm',language:'vi'}}));
+  await page.locator(selector).focus();await page.keyboard.press('Enter');await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(()=>calls),calls,selector);assert.equal(await page.evaluate(()=>document.querySelector('details').open),open,selector);await page.close();
+ }
+});
+
+test('errors shown inside the Vietnamese page are Vietnamese',()=>{
+ const strange=[];
+ for(const name of ['services','public-source','ai-import','document-text','source-browser','ocr','store'])for(const [,text] of fs.readFileSync(path.join(__dirname,name+'.cjs'),'utf8').matchAll(/Error\('([^']+)'/g))if(/^[\x20-\x7e]+$/.test(text)&&!/^(?:Unknown|Untrusted|Invalid|Incomplete) /.test(text))strange.push(name+': '+text);
+ assert.deepEqual(strange,[]);
 });

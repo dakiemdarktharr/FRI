@@ -27,7 +27,9 @@ public struct WidgetSnapshot: Sendable {
         let appointments = state.tasks(on: CalendarClock.day(day))
         total = appointments.count
         completed = appointments.filter(\.done).count
-        let pending = appointments.filter { !$0.done }
+        let open = appointments.filter { !$0.done }
+        // An all-day plan runs all day; it must not hide what comes next.
+        let pending = open.filter { $0.allDay != true }, allDay = open.filter { $0.allDay == true }
         let parts = CalendarClock.local.dateComponents([.hour, .minute], from: now)
         let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
         let ordered: [Appointment]
@@ -35,9 +37,9 @@ public struct WidgetSnapshot: Sendable {
             let active = pending.filter { (CalendarClock.minutes($0.time) ?? 0) <= minute && ($0.endMinute ?? (CalendarClock.minutes($0.time) ?? 0)) > minute }
             let upcoming = pending.filter { (CalendarClock.minutes($0.time) ?? 0) > minute }
             let remaining = pending.filter { (CalendarClock.minutes($0.time) ?? 0) <= minute && ($0.endMinute ?? (CalendarClock.minutes($0.time) ?? 0)) <= minute }
-            ordered = active + upcoming + remaining
+            ordered = active + upcoming + allDay + remaining
         } else {
-            ordered = pending
+            ordered = pending + allDay
         }
         tasks = ordered.prefix(5).map { Task(id: $0.id, title: $0.title, time: $0.time) }
         guard showServices else { return }

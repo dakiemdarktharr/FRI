@@ -93,6 +93,11 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await page.locator('#r-go').click();await toast(page,'could not be saved');await page.evaluate(()=>roomAgain());assert.equal(await page.locator('#sample').isVisible(),true);
     await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await titles(page,['Gamma']);
   });
+  scenario('a large indented backup from an earlier version can be restored',[A],async c=>{
+    const page=await tab(c),many=Array.from({length:9000},(_,i)=>({...B,notes:'n'.repeat(680),id:'m'+i,title:'Lesson '+i,date:'2031-0'+(1+i%9)+'-'+String(1+i%28).padStart(2,'0')}));
+    const buffer=Buffer.from(JSON.stringify(await Backup.create(calendar(many)),null,2));assert.ok(buffer.length>8*1024*1024&&buffer.length<16*1024*1024,String(buffer.length));
+    await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer});await page.locator('#r-go').waitFor();
+  });
   // The other tab saved while this one could not hear it.
   const unheard=async c=>{const page=await tab(c),two=await c.newPage();await two.goto(origin+'/build.json');await db(two,calendar([A]));return page};
   scenario('a plan added to the sample week joins a calendar started in another tab',null,async c=>{

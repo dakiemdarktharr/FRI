@@ -605,7 +605,7 @@
     {
       "path": "desktop/spotify.cjs",
       "mode": "utf8-lf",
-      "sha256": "c629402a7139a90942b3fbfbd680f246a7ef23044a5dfc558cc12c74ceeb3887"
+      "sha256": "f2967ffc7d664a3f0e6c3f85a6a2e6fd1ab8f0d097435f6d8f9250cab1d00afc"
     },
     {
       "path": "desktop/widget-compositor.test.cjs",
@@ -900,12 +900,12 @@
     {
       "path": "integrations/spotify.cjs",
       "mode": "utf8-lf",
-      "sha256": "9136a1ea72502717ad8cbfee2674f91b96e3c25635040b86ba55e733263d85ab"
+      "sha256": "85f120ca692c9443a2a4fab8d4e7ef4fa5b885216ce4b583e70347f13b020c7b"
     },
     {
       "path": "integrations/spotify.test.cjs",
       "mode": "utf8-lf",
-      "sha256": "ec775f34b49e2395195a4bf4439b053c6d4352550f976dd5ace485247be4a174"
+      "sha256": "2e35c8a9746757abee127a916d07ccb707cda9c4c2c6323f49590fd0e91ae95d"
     },
     {
       "path": "mobile/metro.config.js",
@@ -1060,7 +1060,7 @@
     {
       "path": "preview/select-menu.js",
       "mode": "utf8-lf",
-      "sha256": "ed9625f9adfe1f178e7655ba1c70951ded277565ca9cedd082150f036cad1e8a"
+      "sha256": "1b3fabef5b0eae2b40c1e37d6c43b8f1076f1cfd9f5012e765941b6f3917d648"
     },
     {
       "path": "preview/shell.html",
@@ -1105,7 +1105,7 @@
     {
       "path": "preview/spotify.js",
       "mode": "utf8-lf",
-      "sha256": "15dfb2f7ce3873b21fb2ceae3469ad1c58c2b31285517c139046bc06fa6d8abd"
+      "sha256": "3a2fcc95d9fd109d33cd9e9566ae2c38c09c040e3518da2853ce0a9004cbda2f"
     },
     {
       "path": "preview/time-picker.js",

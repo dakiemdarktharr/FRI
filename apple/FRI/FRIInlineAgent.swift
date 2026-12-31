@@ -32,21 +32,21 @@ import ServiceManagement
     private var lastEditedCaret = -1
     private var dismissed = Set<String>()
     private var generation = 0
-    private var suspended = false
+    // Sleep, user switching and the lock screen overlap; each ends on its own.
+    private var suspendedBy = Set<String>()
+    private var suspended: Bool { !suspendedBy.isEmpty }
     @ObservationIgnored private var workspaceObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var lockObservers: [NSObjectProtocol] = []
     weak var calendar: FRICalendarSession?
 
     init() {
         let workspace = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
-            workspaceObservers.append(workspace.addObserver(forName:name,object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(true) } })
-        }
-        for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
-            workspaceObservers.append(workspace.addObserver(forName:name,object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(false) } })
+        for (name, reason, value) in [(NSWorkspace.willSleepNotification,"sleep",true),(NSWorkspace.didWakeNotification,"sleep",false),
+                                      (NSWorkspace.sessionDidResignActiveNotification,"session",true),(NSWorkspace.sessionDidBecomeActiveNotification,"session",false)] {
+            workspaceObservers.append(workspace.addObserver(forName:name,object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(value,by:reason) } })
         }
         for (name, value) in [("com.apple.screenIsLocked",true),("com.apple.screenIsUnlocked",false)] {
-            lockObservers.append(DistributedNotificationCenter.default().addObserver(forName:Notification.Name(name),object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(value) } })
+            lockObservers.append(DistributedNotificationCenter.default().addObserver(forName:Notification.Name(name),object:nil,queue:.main) { [weak self] _ in Task { @MainActor in self?.setSuspended(value,by:"lock") } })
         }
         if UserDefaults.standard.bool(forKey: "FRI.Day.automatic") {
             let wasPaused=UserDefaults.standard.bool(forKey:"FRI.Day.paused")
@@ -56,7 +56,7 @@ import ServiceManagement
             }
         }
     }
-    private func setSuspended(_ value: Bool) { suspended=value; generation += 1; clearEditing() }
+    private func setSuspended(_ value: Bool, by reason: String) { if value { suspendedBy.insert(reason) } else { suspendedBy.remove(reason) }; generation += 1; clearEditing() }
     func shutdown() {
         stop(persist:false)
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }; workspaceObservers.removeAll()
@@ -85,8 +85,11 @@ import ServiceManagement
     }
     func setMode(_ value: String) async {
         guard ["typing","visible"].contains(value) else { return }
-        let restart=enabled;stop(persist:false);mode=value;UserDefaults.standard.set(value,forKey:"FRI.Day.mode")
-        if restart { await start(registerLogin:false) }
+        let restart=enabled,wasPaused=paused;stop(persist:false);mode=value;UserDefaults.standard.set(value,forKey:"FRI.Day.mode")
+        if restart {
+            await start(registerLogin:false)
+            if wasPaused && enabled { pause() }
+        }
     }
     func setLogin(_ value: Bool) async {
         do {

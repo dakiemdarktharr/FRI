@@ -300,6 +300,7 @@ final class FRICalendarSession {
     var restoreCandidate: CalendarState?
     var restoreIsLegacy = false
     var sourcePreviews: [String: Data] = [:]
+    private var sourcePreviewOrder: [String] = []
     var matchResults: [DateInterval]?
 
     func open() {
@@ -318,10 +319,10 @@ final class FRICalendarSession {
                         CryptoKit.SymmetricKey(data: Data(repeating: 0x46, count: 32))
                     }
                 } else {
-                    store = try configuredStore()
+                    store = try CalendarStore.configured()
                 }
                 #else
-                store = try configuredStore()
+                store = try CalendarStore.configured()
                 #endif
             }
             guard let store else { throw CalendarError.unavailableStore }
@@ -372,11 +373,7 @@ final class FRICalendarSession {
         if loaded.state != state || !ready {
             state = loaded.state
         }
-        spotifyPlayer.largeText = state.settings["large"]?.bool == true
-        if let playing = spotifyPlayer.resourceURL,
-           state.settings["spotifyUrl"]?.string.flatMap(ServiceLinks.spotify) != playing {
-            spotifyPlayer.close()
-        }
+        updateSpotifyPlayer()
         ready = true
         #if os(macOS)
         presentFirstPlanIfReady()
@@ -392,13 +389,12 @@ final class FRICalendarSession {
         }
     }
 
-    private func configuredStore() throws -> CalendarStore {
-        #if os(macOS)
-        if Bundle.main.object(forInfoDictionaryKey: "FRIStorageMode") as? String == "standalone" {
-            return try CalendarStore.standaloneMac()
+    private func updateSpotifyPlayer() {
+        spotifyPlayer.largeText = state.settings["large"]?.bool == true
+        if let playing = spotifyPlayer.resourceURL,
+           state.settings["spotifyUrl"]?.string.flatMap(ServiceLinks.spotify) != playing {
+            spotifyPlayer.close()
         }
-        #endif
-        return try CalendarStore.shared()
     }
 
     func refreshIfChanged() {
@@ -515,7 +511,9 @@ final class FRICalendarSession {
                 previous = latest
                 try update(&latest)
             }
+            observedWrite = store.modificationDate
             state = current.state
+            spotifyPlayer.largeText = state.settings["large"]?.bool == true
             if previous.tasks != state.tasks || previous.drafts != state.drafts {
                 undoState = undoable ? .appointments(before: previous, after: state) : nil
             }
@@ -532,6 +530,7 @@ final class FRICalendarSession {
         guard let undo = undoState else { return }
         if change({ latest in latest = try undo.applying(to: latest) }) {
             undoState = nil
+            updateSpotifyPlayer()
             cursor = CalendarClock.date(state.active) ?? .now
             appointment = appointment.flatMap { selected in state.tasks.first { $0.id == selected.id } }
         }
@@ -599,8 +598,10 @@ final class FRICalendarSession {
                     guard sourceReadGeneration == generation else { return }
                     if let image = result.previewImage, image.count <= 2 * 1024 * 1024 {
                         sourcePreviews[batch.id] = image
-                        while sourcePreviews.count > 5, let oldest = sourcePreviews.keys.sorted().first(where: { $0 != batch.id }) {
-                            sourcePreviews.removeValue(forKey: oldest)
+                        sourcePreviewOrder.removeAll { sourcePreviews[$0] == nil }
+                        sourcePreviewOrder.append(batch.id)
+                        while sourcePreviewOrder.count > 5 {
+                            sourcePreviews.removeValue(forKey: sourcePreviewOrder.removeFirst())
                         }
                     }
                     message = summary
@@ -652,6 +653,7 @@ final class FRICalendarSession {
                     item.done = current.done
                     item.retainSourceMetadata(from: current)
                 }
+                item.clearAllDayIfTimed()
                 try item.validate()
                 if !item.isDeadline, item.duration == 0 { throw CalendarError.invalidAppointment }
                 if !allowOverlap, let overlap = item.conflict(in: state.tasks) { throw CalendarError.overlap(overlap.title) }
@@ -702,7 +704,9 @@ final class FRICalendarSession {
             var replacement = backup
             replacement.migrateWorkspaceAppearance()
             let result = try store.restore(replacement)
+            observedWrite = store.modificationDate
             state = result.restored.state
+            updateSpotifyPlayer()
             undoState = .restore(before: result.previous, after: state)
             cursor = CalendarClock.date(state.active) ?? .now
             WidgetCenter.shared.reloadTimelines(ofKind: "FRIDayWidget")
@@ -805,9 +809,12 @@ private final class FRIAppointmentsNotification: NSObject, UNUserNotificationCen
         for plan in plans {
             guard !Task.isCancelled else { return nil }
             guard plan.startsAt > .now else { continue }
-            let existing = pending.first { $0.identifier == plan.identifier }
-                ?? delivered.first { $0.request.identifier == plan.identifier }?.request
-            if let stamp = existing?.content.userInfo["appointmentStart"] as? Double,
+            // A waiting reminder keeps the sound it was created with, so it is
+            // added again when the sound setting changed. A delivered one is not.
+            let waiting = pending.first { $0.identifier == plan.identifier }
+            let existing = waiting ?? delivered.first { $0.request.identifier == plan.identifier }?.request
+            let soundChanged = waiting.map { ($0.content.sound != nil) != soundEnabled } ?? false
+            if !soundChanged, let stamp = existing?.content.userInfo["appointmentStart"] as? Double,
                stamp == plan.startsAt.timeIntervalSince1970 {
                 // Migrate requests accepted before local receipts were introduced.
                 let fireDate = (existing?.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()

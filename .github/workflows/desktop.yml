@@ -125,6 +125,7 @@ jobs:
           curl -fsS http://127.0.0.1:8080/app/classic/ -o /tmp/classic.html
           grep -q 'data-menu="new"' /tmp/classic.html
           grep -q 'FRI_WEB_APP' /tmp/classic.html
+          node website/verify-container.cjs http://127.0.0.1:8080/
           test "$(docker inspect --format='{{.Config.User}}' fri-test)" != 'root'
       - if: always()
         run: |

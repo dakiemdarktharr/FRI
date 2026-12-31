@@ -4,9 +4,9 @@ import {router,useLocalSearchParams,useFocusEffect} from 'expo-router';
 import {Brand,FirstPlanArt} from '../../components/identity';
 import {Page,Label,Button,EventCard,Card} from '../../components/ui';
 import {useFri} from '../../lib/store';
-import {dateKey,shiftDay} from '../../lib/fri';
+import {dateKey,feedDay,shiftDay} from '../../lib/fri';
 export default function Today(){
- const{data,refresh,colors,error}=useFri();const{date}=useLocalSearchParams<{date?:string}>();const day=date||dateKey();const[days,setDays]=useState(14);
+ const{data,refresh,colors,error}=useFri();const{date}=useLocalSearchParams<{date?:string}>();const day=feedDay(date);const[days,setDays]=useState(14);
  useFocusEffect(useCallback(()=>{void refresh(day)},[day,refresh]));
  if(!data)return <Page><Brand/>{error?<Button title="Try again" onPress={()=>void refresh(day)}/>:<ActivityIndicator color={colors.accent} accessibilityLabel="Opening your calendar"/>}</Page>;
  if(!data.events.length)return <Page><Brand/><Card><FirstPlanArt/><Label large>Make room for your first plan.</Label><Button title="Create a plan" onPress={()=>router.push('/edit')}/><Button title="Try a sample" secondary onPress={()=>router.push({pathname:'/assistant',params:{sample:'1'}})}/></Card><Card><Label>Already in a chat?</Label><Label muted>Share text or a screenshot to Fri. Review the plan before you save it.</Label><Button title="Paste an invitation" secondary onPress={()=>router.push('/assistant')}/></Card></Page>;

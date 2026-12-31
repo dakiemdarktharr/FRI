@@ -29,8 +29,8 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
   const until=async(read,good,why)=>{let got;for(let i=0;i<50;i++){got=await read();if(good(got))return got;await new Promise(r=>setTimeout(r,100))}assert.fail(why+': '+JSON.stringify(got))};
   const titles=async(page,want)=>until(async()=>((await saved(page))||[]).map(p=>p.title).sort(),got=>JSON.stringify(got)===JSON.stringify([...want].sort()),'saved plans should be '+want);
   const ready=page=>page.waitForFunction(()=>!document.querySelector('#site').inert,null,{polling:100});
-  async function tab(context,route='/app/?nogl'){const page=await context.newPage();page.on('pageerror',e=>context.errors.push(e.message));
-    await page.clock.setFixedTime(now);
+  async function tab(context,route='/app/?nogl',at=now){const page=await context.newPage();page.on('pageerror',e=>context.errors.push(e.message));
+    await page.clock.setFixedTime(at);
     await page.addInitScript(()=>{const wait=window.setTimeout;window.setTimeout=(run,ms,...rest)=>wait(run,ms===7000?120000:ms,...rest)});
     await page.goto(origin+route);await ready(page);if(route.startsWith('/app'))await page.locator('.plan.live').first().waitFor();return page}
   const open=async(page,id)=>{await page.locator(`.plan.live[data-id="${id}"]`).focus();await page.keyboard.press('Enter');await page.locator('#edit').waitFor()};
@@ -144,6 +144,23 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
   scenario('a file with more plans than fit in the list says so',null,async c=>{
     const page=await tab(c);await bring(page,'a.csv','title,date,time,duration\n'+Array.from({length:520},(_,i)=>`Plan ${i},2030-02-${String(1+i%28).padStart(2,'0')},${String(i%24).padStart(2,'0')}:00,30`).join('\n'));
     assert.equal(await page.locator('.rows li').count(),500);await page.locator('#panel .note',{hasText:'Only the first 500'}).waitFor();
+  });
+
+  // ---- plans handed over by the browser extension
+  const handed=(text,stamp)=>'/app/?nogl#fri-capture='+encodeURIComponent(text)+'&fri-authored='+encodeURIComponent(stamp);
+  const draftOf=async page=>{await page.locator('#edit').waitFor();return [await field(page,'title').inputValue(),await field(page,'date').inputValue(),await field(page,'time').inputValue()]};
+  scenario('a message typed just before midnight keeps the day it was typed',[A],async c=>{
+    const page=await tab(c,handed('Hẹn họp nhóm ngày mai lúc 14h30','2030-01-02T16:59:40Z'),'2030-01-02T17:00:10Z');
+    assert.deepEqual(await draftOf(page),['họp nhóm','2030-01-03','14:30']);assert.equal(await page.locator('#edit .err').count(),0);
+  });
+  scenario('an old message is never given a day by itself',[A],async c=>{
+    const page=await tab(c,handed('Hẹn họp nhóm ngày mai lúc 14h30','2030-01-01T01:00:00Z'));
+    assert.deepEqual(await draftOf(page),['họp nhóm',day,'14:30']);await page.locator('#edit .err',{hasText:'Choose a day'}).waitFor();
+  });
+  scenario('a message that moves a plan says that saving adds a new one',[A],async c=>{
+    const page=await tab(c,handed('Dời họp nhóm sang ngày 08/01/2030 lúc 15h',now.toISOString()));
+    assert.deepEqual(await draftOf(page),['họp nhóm','2030-01-08','15:00']);await page.locator('#edit .err',{hasText:'leaves the old one'}).waitFor();
+    await page.locator('#save').click();await titles(page,['Alpha','họp nhóm']);
   });
 
   // ---- small things people notice

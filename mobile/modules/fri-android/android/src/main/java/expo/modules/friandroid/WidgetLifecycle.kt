@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.work.*
 import kotlinx.coroutines.*
+import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -45,10 +46,16 @@ class WidgetPinSuccessReceiver:BroadcastReceiver(){
 }
 object WidgetRefreshCoordinator {
   fun request(context:Context){WorkManager.getInstance(context).enqueueUniqueWork("fri-refresh",ExistingWorkPolicy.REPLACE,OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setInitialDelay(300,TimeUnit.MILLISECONDS).build())}
-  fun schedule(context:Context,hasWidgets:Boolean){val w=WorkManager.getInstance(context);if(hasWidgets)w.enqueueUniquePeriodicWork("fri-periodic",ExistingPeriodicWorkPolicy.KEEP,PeriodicWorkRequestBuilder<WidgetRefreshWorker>(15,TimeUnit.MINUTES).build())else w.cancelUniqueWork("fri-periodic")}
+  fun schedule(context:Context,hasWidgets:Boolean){val w=WorkManager.getInstance(context);if(hasWidgets){w.enqueueUniquePeriodicWork("fri-periodic",ExistingPeriodicWorkPolicy.KEEP,PeriodicWorkRequestBuilder<WidgetRefreshWorker>(15,TimeUnit.MINUTES).build());midnight(w)}else{w.cancelUniqueWork("fri-periodic");w.cancelUniqueWork("fri-midnight")}}
+  // Android 8 and later do not send DATE_CHANGED to this app. Each refresh plans the next midnight again.
+  private fun midnight(w:WorkManager){w.enqueueUniqueWork("fri-midnight",ExistingWorkPolicy.REPLACE,OneTimeWorkRequestBuilder<WidgetMidnightWorker>().setInitialDelay(CalendarLogic.untilNextDay(System.currentTimeMillis(),ZoneId.systemDefault()),TimeUnit.MILLISECONDS).build())}
   suspend fun render(context:Context,id:Int,template:String){val gid=androidx.glance.appwidget.GlanceAppWidgetManager(context).getGlanceIdBy(id);WidgetTemplates.widget(template).update(context,gid)}
 }
 class WidgetRefreshWorker(context:Context,parameters:WorkerParameters):CoroutineWorker(context,parameters){
   override suspend fun doWork():Result=try{val r=FriRepository(applicationContext);val ids=r.reconcile();for((id,t)in ids)WidgetRefreshCoordinator.render(applicationContext,id,t);Result.success()}catch(e:Exception){if(runAttemptCount<3)Result.retry()else Result.failure()}
+}
+/** Hands over to the ordinary refresh, which replaces this work and must not cancel itself. */
+class WidgetMidnightWorker(context:Context,parameters:WorkerParameters):CoroutineWorker(context,parameters){
+  override suspend fun doWork():Result{WidgetRefreshCoordinator.request(applicationContext);return Result.success()}
 }
 class WidgetTimeReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){if(intent.action in listOf(Intent.ACTION_DATE_CHANGED,Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,Intent.ACTION_BOOT_COMPLETED,Intent.ACTION_MY_PACKAGE_REPLACED))WidgetRefreshCoordinator.request(context)}}

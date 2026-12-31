@@ -206,9 +206,11 @@ final class FRISpotifyConnect {
                 throw FRISpotifyError.revoked
             }
             guard generation == current else { throw CancellationError() }
+            // Spotify may have replaced the refresh token already. Keep the new
+            // one for this session even when the Keychain is locked.
+            self.tokens = next
             try await keychain.write(next)
             guard generation == current else { throw CancellationError() }
-            self.tokens = next
             return next
         }
         refresh = pending

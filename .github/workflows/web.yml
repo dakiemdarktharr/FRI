@@ -100,6 +100,7 @@ jobs:
           grep -q 'data-menu="new"' /tmp/fri.html
           grep -q 'FRI_WEB_APP' /tmp/fri.html
           curl -fsS http://127.0.0.1:8080/app/ | grep -q 'id="pool"'
+          node website/verify-container.cjs http://127.0.0.1:8080/
           test "$(docker inspect --format='{{.Config.User}}' fri-test)" != 'root'
       - if: always()
         run: docker rm -f fri-test || true

@@ -7,7 +7,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -36,6 +38,13 @@ internal enum class SpotifyTokenFailure(val message:String){
  }}
 }
 
+/** InputStream.readNBytes only exists from Android 13. */
+internal fun readUpTo(input:InputStream,limit:Int):ByteArray{
+ val out=ByteArrayOutputStream();val buffer=ByteArray(8192)
+ while(out.size()<limit){val n=input.read(buffer,0,minOf(buffer.size,limit-out.size()));if(n<0)break;out.write(buffer,0,n)}
+ return out.toByteArray()
+}
+
 /** Spotify credentials never enter Room, a calendar export, or the React Native bridge. */
 object SpotifyConnection {
  private const val alias="fri.spotify.session.v1"
@@ -48,8 +57,10 @@ object SpotifyConnection {
  }
  private fun read(c:Context):JSONObject {
   val f=File(c.noBackupFilesDir,"spotify.bin");if(!f.exists())return JSONObject()
-  return try{val bytes=f.readBytes();val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,bytes.copyOfRange(0,12)));JSONObject(String(cipher.doFinal(bytes.copyOfRange(12,bytes.size)),Charsets.UTF_8))}catch(e:Exception){error("Spotify session could not be unlocked. Disconnect and reconnect Spotify.")}
+  return try{val bytes=f.readBytes();val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,bytes.copyOfRange(0,12)));JSONObject(String(cipher.doFinal(bytes.copyOfRange(12,bytes.size)),Charsets.UTF_8))}catch(e:Exception){error("Spotify session could not be unlocked. Connect Spotify again.")}
  }
+ /** A session that cannot be unlocked is lost. Drop it with its key, or no new session could replace it. */
+ private fun readOrForget(c:Context):JSONObject=try{read(c)}catch(e:Exception){runCatching{KeyStore.getInstance("AndroidKeyStore").apply{load(null)}.deleteEntry(alias)};File(c.noBackupFilesDir,"spotify.bin").delete();JSONObject()}
  private fun save(c:Context,data:JSONObject){val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());val f=File(c.noBackupFilesDir,"spotify.bin");val temp=File(c.noBackupFilesDir,"spotify.tmp");temp.writeBytes(cipher.iv+cipher.doFinal(data.toString().toByteArray(Charsets.UTF_8)));check(temp.renameTo(f)){"Could not securely save Spotify."}}
  private fun enc(s:String)=URLEncoder.encode(s,"UTF-8")
  private fun random()=ByteArray(32).apply{SecureRandom().nextBytes(this)}.joinToString(""){"%02x".format(it)}
@@ -62,7 +73,7 @@ object SpotifyConnection {
    val code=conn.responseCode
    if(code==429){blockedUntil=System.currentTimeMillis()+(conn.getHeaderField("Retry-After")?.toLongOrNull()?:30).coerceIn(1,3600)*1000;error("Spotify is busy. Try again shortly.")}
    val stream=if(code in 200..299)conn.inputStream else conn.errorStream
-   val text=stream?.use{String(it.readNBytes(1024*1024),Charsets.UTF_8)}?:"";return code to text
+   val text=stream?.use{String(readUpTo(it,1024*1024),Charsets.UTF_8)}?:"";return code to text
   }finally{conn.disconnect()}
  }
  private fun token(c:Context,data:JSONObject,params:Map<String,String>){val(code,text)=request("https://accounts.spotify.com/api/token","POST",params.entries.joinToString("&"){enc(it.key)+"="+enc(it.value)})
@@ -83,8 +94,8 @@ object SpotifyConnection {
  }
  fun call(c:Context,action:String,p:JSONObject):JSONObject=synchronized(lock){when(action){
   "status"->{val d=read(c);JSONObject().put("clientId",d.optString("clientId")).put("connected",d.optString("refresh").isNotBlank()).put("redirectUri","http://127.0.0.1/spotify/callback")}
-  "configure"->{val id=p.optString("clientId").trim();require(id.matches(Regex("[A-Fa-f0-9]{32}"))){"Enter the 32-character Spotify Client ID."};server?.close();val d=read(c);if(d.optString("clientId")!=id)save(c,JSONObject().put("clientId",id));JSONObject()}
-  "disconnect"->{server?.close();val id=runCatching{read(c).optString("clientId")}.getOrDefault("");save(c,JSONObject().put("clientId",id));JSONObject()}
+  "configure"->{val id=p.optString("clientId").trim();require(id.matches(Regex("[A-Fa-f0-9]{32}"))){"Enter the 32-character Spotify Client ID."};server?.close();val d=readOrForget(c);if(d.optString("clientId")!=id)save(c,JSONObject().put("clientId",id));JSONObject()}
+  "disconnect"->{server?.close();val id=readOrForget(c).optString("clientId");save(c,JSONObject().put("clientId",id));JSONObject()}
   "connect"->connect(c.applicationContext)
   "current"->api(c,"")
   "devices"->api(c,"/devices")

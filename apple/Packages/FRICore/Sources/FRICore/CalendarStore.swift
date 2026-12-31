@@ -44,6 +44,17 @@ public struct CalendarStore: Sendable {
     }
     #endif
 
+    /// The store this build uses. The app and the actions that run inside it
+    /// must open the same one.
+    public static func configured(bundle: Bundle = .main) throws -> Self {
+        #if os(macOS)
+        if bundle.object(forInfoDictionaryKey: "FRIStorageMode") as? String == "standalone" {
+            return try standaloneMac(bundle: bundle)
+        }
+        #endif
+        return try shared(bundle: bundle)
+    }
+
     private static func keychainKey(group: String?, mayCreate: Bool) throws -> SymmetricKey {
         var identity: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

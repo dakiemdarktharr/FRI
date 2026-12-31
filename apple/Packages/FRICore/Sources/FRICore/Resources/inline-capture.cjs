@@ -4,46 +4,35 @@
  const fold=value=>Intent.fold(value);
  const months='jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
  const namedDate='(?:'+months+')\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:'+months+')(?:,?\\s+\\d{4})?';
- const weekday='(?:thu\\s*(?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|monday|tuesday|wednesday|thursday|friday|saturday|sunday)';
- const clock='\\d{1,2}(?::[0-5]\\d|[hg](?:[0-5]\\d)?|\\s+gio(?:\\s+[0-5]?\\d(?:\\s+phut)?)?)(?:\\s*(?:sang|chieu|toi|trua|am|pm))?|\\d{1,2}\\s*(?:am|pm)';
- const temporal=new RegExp('\\b(?:\\d{4}-\\d{2}-\\d{2}|ngay\\s+\\d{1,2}\\s+thang\\s+\\d{1,2}(?:\\s+nam\\s+\\d{4})?|'+namedDate+'|\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?|(?:(?:next|this)\\s+)?'+weekday+'(?:\\s+(?:tuan\\s+(?:nay|sau)|next week|this week))?|(?:(?:sang|chieu|toi|trua)\\s+)?(?:ngay mai|hom nay|ngay kia|ngay mot|tomorrow|today|mai)|(?:sang|chieu|toi|trua) nay|tonight|'+clock+')\\b','gi');
+ const weekday=Intent.WEEKDAY,clock=Intent.CLOCK;
+ const temporal=new RegExp('\\b(?:\\d{4}-\\d{2}-\\d{2}|ngay\\s+\\d{1,2}\\s+thang\\s+\\d{1,2}(?:\\s+nam\\s+\\d{4})?|'+namedDate+'|\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?|(?:(?:next|this)\\s+|(?<!\\b(?:an|doi|chuyen) )'+Intent.PART+'\\s+)?'+weekday+'(?:\\s+(?:tuan\\s+(?:nay|sau|t[o0]i)|nay|t0i|next week|this week|'+Intent.ENGLISH_PART+'))?|(?:(?<!\\b(?:an|doi|chuyen) )'+Intent.PART+'\\s+)?(?:ngay mai|hom nay|ngay kia|ngay mot|tomorrow(?:\\s+'+Intent.ENGLISH_PART+')?|today|mai)|'+Intent.RELATIVE+'|'+clock+')(?!\\p{L})','giu');
  // Resolve conversational date forms only against an explicit source time or
  // a freshly observed draft. Never attach today's date to old/OCR text.
  function conversationalTime(plain,source,reference,matches){
   const ref=reference?new Date(reference):null,validRef=ref&&Number.isFinite(+ref);
   const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   const makeDate=(year,month,day)=>{const d=new Date(year,month-1,day,12);return d.getFullYear()===year&&d.getMonth()===month-1&&d.getDate()===day?iso(d):''};
-  let date=source.date||source.dueDate||'',time=source.time||source.dueTime||'',inferredYear=false,relativeDate=false;
-  const numeric=plain.match(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?\b/),vietnamese=plain.match(/\bngay\s+(\d{1,2})\s+thang\s+(\d{1,2})(?:\s+nam\s+(\d{4}))?\b/);
+  let date=source.date||source.dueDate||'',own=false,time=source.time||source.dueTime||'',inferredYear=false,relativeDate=false;
+  const numeric=plain.match(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?\b/),vietnamese=plain.match(/\bngay\s+(\d{1,2})\s+thang\s+(\d{1,2})(?:\s+nam\s+(\d{4}))?\b/);
   const named=plain.match(new RegExp('\\b(?:'+namedDate+')\\b'));
   if(numeric||vietnamese||named){
    let day,month,year;
-   if(numeric||vietnamese){const m=vietnamese||numeric;day=+m[1];month=+m[2];year=+m[3]||0;}
+   if(numeric||vietnamese){const m=vietnamese||numeric;day=+m[1];month=+m[2];year=+m[3]||0;if(year&&year<100)year+=2000;}
    else {const token=named[0],m=token.match(new RegExp(months));month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[0].slice(0,3))+1;day=+token.match(/\d{1,2}/)[0];year=+(token.match(/\b\d{4}\b/)||[])[0]||0;}
-   if(!year&&validRef){year=ref.getFullYear();inferredYear=true;}
-   date=year?makeDate(year,month,day):'';
+   // Without a year, a day long past belongs to the coming year (5/1 written in December).
+   if(!year&&validRef){year=ref.getFullYear();inferredYear=true;if(ref-new Date(year,month-1,day,12)>180*864e5)year++;}
+   date=year?makeDate(year,month,day):'';own=true;
   }else if(validRef){
-   const relative=plain.match(/\b(?:ngay mai|hom nay|ngay kia|ngay mot|tomorrow|today|mai|tonight|(?:sang|chieu|toi|trua) nay)\b/);
-   const wd=plain.match(new RegExp('\\b'+weekday+'\\b'));
-   if(relative){const d=new Date(ref);d.setDate(d.getDate()+(/mai|tomorrow/.test(relative[0])?1:/kia|mot/.test(relative[0])?2:0));date=iso(d);relativeDate=true;}
-   else if(wd&&!/\b(?:hang tuan|moi thu|every|weekly)\b/.test(plain)){
-    const map={hai:1,ba:2,tu:3,nam:4,sau:5,bay:6,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'chu nhat':0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,sunday:0};
-    const target=map[wd[0].replace(/^thu(?=\s|[2-7])\s*/,'')],d=new Date(ref);let delta=(target-ref.getDay()+7)%7;
-    // Explicit next week is the following Monday–Sunday calendar week.
-    if(/\b(?:tuan sau|next week)\b/.test(plain))delta=7-((ref.getDay()+6)%7)+(target+6)%7;
-    else if(/\b(?:tuan nay|this week)\b/.test(plain)||new RegExp('\\bthis\\s+'+weekday).test(plain))delta=(target+6)%7-(ref.getDay()+6)%7;
-    else if(new RegExp('\\bnext\\s+'+weekday).test(plain)&&delta===0)delta=7;
-    d.setDate(d.getDate()+delta);date=iso(d);relativeDate=true;
-   }
+   const relative=plain.match(new RegExp('\\b'+Intent.RELATIVE+'\\b'));
+   const wd=/\b(?:hang tuan|moi thu|every|weekly)\b/.test(plain)?null:Intent.weekdayDelta(plain,ref);
+   if(relative){const d=new Date(ref);d.setDate(d.getDate()+(/mai|tomorrow/.test(relative[0])?1:/kia|mot/.test(relative[0])?2:0));date=iso(d);relativeDate=own=true;}
+   else if(wd!==null){const d=new Date(ref);d.setDate(d.getDate()+wd);date=iso(d);relativeDate=own=true;}
   }
-  const clocks=matches.filter(m=>new RegExp('^(?:'+clock+')$','i').test(m[0])&&!/(?:trong|keo dai|duration|for)\s*$/.test(plain.slice(Math.max(0,m.index-16),m.index)));
+  const clocks=Intent.clocks(plain);
   if(clocks.length){
-   const m=(source.operation==='update'?clocks.at(-1):clocks[0])[0].match(/^(\d{1,2})(?::([0-5]\d)|[hg]([0-5]\d)?|\s+gio(?:\s+([0-5]?\d)(?:\s+phut)?)?)?\s*(sang|chieu|toi|trua|am|pm)?$/);
-   if(m){let hour=+m[1];const minute=+(m[2]||m[3]||m[4]||0),context=plain.match(/\b(sang|chieu|toi|trua)\s+(?:ngay mai|mai|hom nay|nay)\b/),period=m[5]||context?.[1]||(/\btonight\b/.test(plain)?'pm':'');
-    if(period&&/chieu|toi|pm/.test(period)&&hour<12)hour+=12;if(period&&/sang|am/.test(period)&&hour===12)hour=0;
-    time=hour<24&&minute<60&&!(/^(?:am|pm)$/.test(period)&&(+m[1]<1||+m[1]>12))?String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'):'';
-    if(!period&&/gio/.test(m[0])&&hour<=12)time='';
-   }
+   const c=source.operation==='update'?clocks.at(-1):clocks[0];time=c.time;
+   if(c.next&&date&&own){ // a date taken from the source is already moved
+    const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+1);date=iso(d)}
   }
   return {date,time,inferredYear,relativeDate,clocks};
  }
@@ -51,7 +40,7 @@
   if(typeof value!=='string'||value.length>1200)return null;
   const text=value.normalize('NFC').replace(/[\t\u00a0]/g,' ').trim();
   if(text.length<5)return null;
-  const plain=fold(text),matches=[...plain.matchAll(new RegExp(temporal))];
+  const plain=Intent.read(text),matches=[...plain.matchAll(new RegExp(temporal))];
   if(!matches.length)return null;
   const intent=Intent.classify(text);
   if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:(?:khong|chua|dung|cho)(?: (?:co|can|con|the|muon))? (?:lich|hen|hop|gap|goi)|(?:don't|do not|won't|will not|can't|cannot|not) (?:meet(?:ing)?|call(?:ing)?|schedule)|(?:huy|cancel) (?:hen|hop|lich|meeting|appointment)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;
@@ -67,22 +56,24 @@
   const source=Intent.extract(text,{sourceTimestamp:sourceTimestamp||draftObservedAt})||{...intent,duration:0};
   const resolved=conversationalTime(plain,source,sourceTimestamp||draftObservedAt,matches);
   if(resolved.clocks.length>1&&intent.operation!=='update'){
-   const a=resolved.clocks[0],b=resolved.clocks[1],between=plain.slice(a.index+a[0].length,b.index).trim();
-   if(!/^(?:-|–|—|to|until|den|toi)$/.test(between))return null;
+   const a=resolved.clocks[0],b=resolved.clocks[1],between=plain.slice(a.index+a.text.length,b.index).trim();
+   if(!/^(?:-|–|—|to|until|den|toi|t0i)$/.test(between))return null;
   }
   let title=text;
   for(const match of matches.slice().reverse()){
-   const before=title.slice(0,match.index).replace(/(?:\b(?:at|on|from|to)|(?:ngày|lúc|vào|từ|đến))\s*$/i,'');
+   const before=title.slice(0,match.index).replace(/(?:\b(?:at|on|from|to)|(?:ngày|lúc|vào|từ|đến|tới))\s*$/i,'');
    title=before+' '+title.slice(match.index+match[0].length);
   }
   title=title.replace(/\b(?:at|on|from|to)\s*(?=$|[,.])/gi,' ').replace(/(?:lúc|vào|sang|ngày)\s*(?=$|[,.;])/gi,' ')
    .replace(/^(?:(?:hay|hãy|mình|chúng ta|we|let['’]s|please)\s+)*(?:(?:đổi|dời|chuyển)(?:\s+sang)?|reschedule|move)\s*/i,'')
    .replace(/^(?:(?:hãy|nhớ|vui lòng|please)\s+)*(?:(?:thêm|tạo|đặt|lên)\s+)?(?:lịch|hẹn|thời gian)\s*[:：]?\s*/i,'')
    .replace(/^(?:please\s+)?schedule\s+(?:an?\s+)?/i,'')
-   .replace(/\s+(?:trong|kéo dài|for)\s+\d+(?:[.,]\d+)?\s*(?:giờ|hours?|phút|minutes?|min)\b/gi,'')
+   .replace(/\s+(?:trong|kéo dài|for)\s+\d+(?:[.,]\d+)?\s*(?:giờ|hours?|phút|minutes?|min)(?![\p{L}])(?:\s*rưỡi|\s+(?:and\s+)?\d{1,2}\s*(?:phút|minutes?|min)(?![\p{L}]))?/giu,'')
    .replace(/^(?:sang|vào|lúc|ngày|at|on|for|to)\s+/i,'').replace(/\b(?:nhé|nha)\s*[.!?]?$/i,'')
    .replace(/\s+/g,' ').replace(/^[\s,;:.?!-]+|[\s,;:.?!-]+$/g,'').trim().replace(/\s+(?:(?:lúc|vào|ngày|at|on)\s*)+$/i,'').trim();
-  if(!title||title.length<3||!/\p{L}/u.test(title))return null;
+  // “hẹn 8h tối nay” typed as a plan is still a plan; its only word is the title.
+  if(!title&&options.typed===true)title=text.match(/(?<!\p{L})(?:lịch hẹn|hẹn|lịch)(?!\p{L})/iu)?.[0]||'';
+  if(!title||title.length<(options.typed===true?2:3)||!/\p{L}/u.test(title))return null;
   const interpretationNotes=[];
   // Correct only this narrow meeting typo in the draft title. Do not rewrite
   // the source or change legitimate words such as “hợp đồng” and “hợp lý”.
@@ -95,7 +86,7 @@
   const ambiguous=intent.operation==='unknown'||source.operation==='unknown'||/\b(?:maybe|perhaps|co the|du kien|chua chot)\b/.test(plain);
   const {date,time}=resolved;
   const dateBasis=draftObservedAt&&date&&(resolved.inferredYear||resolved.relativeDate)?'draft-observed':'';
-  if(resolved.inferredYear)interpretationNotes.push('Ngày chưa ghi năm; Day dùng năm của bản nháp.');
+  if(resolved.inferredYear)interpretationNotes.push('Ngày chưa ghi năm; '+(date.slice(0,4)===String(new Date(sourceTimestamp||draftObservedAt).getFullYear())?'Day dùng năm của bản nháp.':'Day dùng năm '+date.slice(0,4)+'.'));
   if(dateBasis&&resolved.relativeDate)interpretationNotes.push('Ngày tương đối được tính từ lúc soạn bản nháp này. Kiểm tra ngày trước khi thêm.');
   return {version:1,text,title:title.slice(0,160),date,time,duration:source.duration>0&&source.duration<=1440?source.duration:30,
    kind:'schedule',operation:intent.operation,requiresNewConfirmation:intent.operation==='update',ambiguous,

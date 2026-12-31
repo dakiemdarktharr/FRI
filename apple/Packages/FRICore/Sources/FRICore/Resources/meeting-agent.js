@@ -54,7 +54,8 @@
       let period=clock[3]||clock[4];
       if(!period) period=text.match(/\b(sang|chieu|toi|trua)\s+(?:mai\s+|nay\s+)?(?:luc\s+)?\d/)?.[1];
       if(hour<24 && minute<60 && (!period || (hour>=1 && hour<=12))){
-        if(['chieu','toi','trua','pm'].includes(period) && hour<12) hour+=12;
+        // “11h trưa” is before noon; “1h trưa” is after it.
+        if((['chieu','toi','pm'].includes(period) || period==='trua' && hour<4) && hour<12) hour+=12;
         if((period==='am'||period==='sang')&&hour===12)hour=0;
         if(preserveAmbiguousTime && !period && hour>=1 && hour<=12 && !clock[0].includes(':')){
           timeHint=hour+'h'+(minute===0?'':pad(minute));

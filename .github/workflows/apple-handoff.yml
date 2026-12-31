@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '24'
       - run: node apple/Tools/rebuild-handoff.cjs check
+      - run: node apple/Tools/verify-backup-interop.cjs
       - run: bash -n apple/Tools/rebuild-on-mac.sh && bash -n apple/Tools/archive-on-mac.sh && bash -n apple/Tools/package-native-mac.sh
       - run: |
           python3 - <<'PY'

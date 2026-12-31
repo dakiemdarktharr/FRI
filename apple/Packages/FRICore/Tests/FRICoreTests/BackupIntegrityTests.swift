@@ -34,6 +34,46 @@ private let webBackupV2 = #"{"format":"fri-backup","schema":2,"createdAt":"2030-
     #expect(try CalendarBackup.read(legacy) == state)
 }
 
+// Produced by preview/backup.cjs from a calendar with a prepared source, its
+// library entry and a plan added by Day. verify-backup-interop.cjs compares the
+// stored fields with the Swift declarations and runs in CI.
+private let webBackupWithSources = #"{"format":"fri-backup","schema":2,"createdAt":"2030-01-01T00:00:00.000Z","state":{"version":1,"active":"2030-01-01","settings":{},"tasks":[{"id":"day-1","title":"Họp nhóm","date":"2030-01-02","time":"15:00","duration":30,"kind":"schedule","category":"Personal","location":"","notes":"","done":false,"sourceType":"inline","sourceLabel":"Day"}],"importQueue":[{"id":"b1","label":"Pasted","rows":[{"title":"Physics","date":"","sourceKey":"k"}],"settings":{"workStart":540},"warnings":[],"status":"attention","links":[],"scope":"","sourceTimestamp":"","localSources":1,"modelCalls":0}],"sourceLibrary":[{"id":"b1","label":"Pasted","links":[],"scope":"file:a.ics","readAt":1}]},"integrity":{"algorithm":"SHA-256","value":"113d32fea013d5ad3cc30bfc75dc5e1c6868ca960d578a5eb7c6fe6983179988"}}"#
+
+@Test func nativeAcceptsWebBackupsWithPreparedSourcesAndDayPlans() throws {
+    let state = try CalendarBackup.read(Data(webBackupWithSources.utf8))
+    #expect(state.importQueue.first?.scope == "")
+    #expect(state.importQueue.first?.sourceTimestamp == .string(""))
+    #expect(state.importQueue.first?.localSources == 1)
+    #expect(state.importQueue.first?.modelCalls == 0)
+    #expect(state.sourceLibrary.first?.scope == "file:a.ics")
+    #expect(try CalendarBackup.read(CalendarBackup.export(state)) == state)
+    let current = try #require(state.tasks.first)
+    var edited = Appointment()
+    edited.retainSourceMetadata(from: current)
+    #expect(edited.sourceType == "inline" && edited.sourceLabel == "Day")
+}
+
+@Test func aTimedPlanIsNoLongerMarkedAllDay() throws {
+    var plan = Appointment()
+    plan.title = "Holiday"; plan.date = "2030-01-02"; plan.time = "00:00"; plan.duration = 1440; plan.allDay = true
+    plan.clearAllDayIfTimed()
+    #expect(plan.allDay == true)
+    plan.time = "09:00"; plan.duration = 60
+    var state = CalendarState()
+    state.tasks = [plan]
+    #expect(try CalendarBackup.read(CalendarBackup.export(state)).tasks.first?.allDay == false)
+    plan.clearAllDayIfTimed()
+    #expect(plan.allDay == false)
+
+    let row: SourceRow = ["allDay": .bool(true), "time": .string("00:00"), "duration": .number(0)]
+    #expect(SourcePlanner.clearAllDayIfTimed(row) == row)
+    var answered = row
+    answered["duration"] = .number(60)
+    #expect(SourcePlanner.clearAllDayIfTimed(answered)["allDay"] == .bool(false))
+    answered["duration"] = .number(1440)
+    #expect(SourcePlanner.clearAllDayIfTimed(answered)["allDay"] == .bool(true))
+}
+
 @Test func nativeRefusesBackupFieldsItCannotRetainInsteadOfSilentlyDroppingThem() throws {
     let future = #"{"format":"fri-backup","schema":1,"state":{"version":1,"tasks":[],"settings":{},"futureSourceRevision":{"critical":true}}}"#
     #expect(throws: CalendarError.self) { try CalendarBackup.read(Data(future.utf8)) }

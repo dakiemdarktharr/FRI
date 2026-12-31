@@ -5,7 +5,7 @@ import {router,useLocalSearchParams,usePreventRemove} from 'expo-router';
 import {TimeWheel} from '../components/TimeWheel';
 import {Page,Label,Button,Card} from '../components/ui';
 import {useFri} from '../lib/store';
-import {call,dateKey,FriEvent,localTime,shiftDay} from '../lib/fri';
+import {addMinutes,call,dateKey,FriEvent,localTime,minutesBetween,shiftDay} from '../lib/fri';
 import {getMeeting,clearMeeting} from '../lib/meeting';
 export default function Edit(){
  const{id,date,meeting}=useLocalSearchParams<{id?:string;date?:string;meeting?:string}>();const{data,colors,refresh}=useFri();const original=data?.events.find(e=>e.id===id);const initialized=useRef(false);const suggestion=getMeeting(meeting);
@@ -15,9 +15,9 @@ export default function Edit(){
  const[extras,setExtras]=useState(!!id);const[title,setTitle]=useState('');const[calendar,setCalendar]=useState('personal');const[allDay,setAllDay]=useState(false);const[start,setStart]=useState(`${date||dateKey()}T09:00`);const[end,setEnd]=useState(`${date||dateKey()}T10:00`);const[zone,setZone]=useState(Intl.DateTimeFormat().resolvedOptions().timeZone);const[location,setLocation]=useState('');const[notes,setNotes]=useState('');const[busy,setBusy]=useState(false);const[error,setError]=useState('');
  useEffect(()=>{if(original&&!initialized.current){initialized.current=true;setTitle(original.title);setCalendar(original.calendarId);setAllDay(original.allDay);setZone(original.zone);setLocation(original.location);setNotes(original.notes);setStart(original.allDay?`${original.startDate}T09:00`:localTime(original.startUtc,original.zone));setEnd(original.allDay?`${shiftDay(original.endDate,-1)}T10:00`:localTime(original.endUtc,original.zone))}},[original]);
  useEffect(()=>{if(suggestion&&!initialized.current){initialized.current=true;setTitle(suggestion.title);setLocation(suggestion.location||'');setNotes(suggestion.timeHint?`Confirm the time from the invitation: ${suggestion.timeHint}.`:'');const initial=`${suggestion.date||dateKey()}T${suggestion.time||'09:00'}`;setStart(initial);setEnd(initial)}},[suggestion]);
- function changeStart(value:string){setStart(value);if(!meeting){const span=Math.max(0,new Date(end).getTime()-new Date(start).getTime());if(span>0){const next=new Date(new Date(value).getTime()+span);setEnd(`${dateKey(next)}T${String(next.getHours()).padStart(2,'0')}:${String(next.getMinutes()).padStart(2,'0')}`)}}}
+ function changeStart(value:string){setStart(value);if(!meeting){const span=minutesBetween(start,end);if(span>0)setEnd(addMinutes(value,span))}}
  function pick(which:'start'|'end',mode:'date'|'time'){if(mode==='time'){setWheel(which);return}const raw=which==='start'?start:end;DateTimePickerAndroid.open({value:new Date(raw),mode,is24Hour:data?.preferences.hourFormat==='24h',onValueChange:(_,value)=>{if(!value)return;setTouched(true);const result=mode==='date'?`${dateKey(value)}T${raw.slice(11)}`:`${raw.slice(0,10)}T${String(value.getHours()).padStart(2,'0')}:${String(value.getMinutes()).padStart(2,'0')}`;(which==='start'?changeStart:setEnd)(result);if(meeting){setMissing(m=>({...m,...(which==='start'?{[mode==='date'?'date':'time']:false,duration:true}:{duration:false})}));if(which==='start')setEnd(result)}}})}
- function duration(minutes:number){setTouched(true);const d=new Date(start);d.setMinutes(d.getMinutes()+minutes);setEnd(`${dateKey(d)}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`);setMissing(m=>({...m,duration:false}))}
+ function duration(minutes:number){setTouched(true);setEnd(addMinutes(start,minutes));setMissing(m=>({...m,duration:false}))}
  async function save(){if(busy)return;setBusy(true);setError('');try{
    if(meeting){if(!suggestion)throw Error('This draft expired. Share the invitation again.');if(missing.date||!allDay&&(missing.time||missing.duration))throw Error('Choose the date, time and duration before saving.');}
    const payload:Record<string,unknown>={...(original||{}),title,calendarId:calendar,allDay,zone,location,notes};

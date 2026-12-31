@@ -580,6 +580,30 @@ private extension Dictionary where Key == String, Value == JSONValue {
     }
 }
 
+private func sourceFieldLabel(_ field: String) -> String {
+    switch field {
+    case "title": "Name"
+    case "date": "Date"
+    case "time": "Start time"
+    case "duration": "Duration in minutes"
+    case "allDay": "All day"
+    case "location": "Location"
+    case "notes": "Notes"
+    case "kind": "Plan type"
+    case "operation": "Source action"
+    case "targetId": "Related plan"
+    case "dueDate": "Due date"
+    case "dueTime": "Due time"
+    case "effortMinutes": "Work in minutes"
+    case "leadDays": "Days to start before the deadline"
+    case "repeatFrom": "First day"
+    case "repeatUntil": "Last day"
+    case "weekdays": "Weekdays"
+    case "periodMinutes": "Minutes per class period"
+    default: "Plan"
+    }
+}
+
 private struct SourceChangeReview: View {
     let proposal: SourceRow
     let apply: (Bool, Bool, Bool) -> Bool
@@ -603,7 +627,7 @@ private struct SourceChangeReview: View {
                 Toggle("Keep both overlapping plans", isOn: $allowConflicts)
             }
             if revisionRequired {
-                Toggle("Tôi đã đối chiếu và xác nhận bản nguồn này còn hiệu lực", isOn: $allowSourceRevision)
+                Toggle("I checked this source version and it is still current", isOn: $allowSourceRevision)
             }
             Button("Apply reviewed change") { _ = apply(allowManual, allowConflicts, allowSourceRevision) }
                 .disabled(manualRequired && !allowManual || !conflicts.isEmpty && !allowConflicts || revisionRequired && !allowSourceRevision)
@@ -645,7 +669,7 @@ private struct SourceChangeDetails: View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array((value["changes"]?.array ?? []).enumerated()), id: \.offset) { entry in
                 if let change = entry.element.object {
-                    Text("\(change["field"]?.string ?? "Plan"): \(display(change["before"])) → \(display(change["after"]))")
+                    Text("\(sourceFieldLabel(change["field"]?.string ?? "")): \(display(change["before"])) → \(display(change["after"]))")
                         .textSelection(.enabled)
                 }
             }
@@ -682,7 +706,7 @@ private struct SourceQuestion: View {
         VStack(alignment: .leading, spacing: 8) {
             if let question { Text(question[1]).friFont(.headline) }
             else {
-                Picker("Edit detail", selection: $field) { ForEach(fields, id: \.self) { Text($0).tag($0) } }
+                Picker("Edit detail", selection: $field) { ForEach(fields, id: \.self) { Text(sourceFieldLabel($0)).tag($0) } }
             }
             if field == "operation" {
                 Text(row["evidence"]?.string ?? "").textSelection(.enabled)
@@ -712,7 +736,7 @@ private struct SourceQuestion: View {
                     Text("Deadline only").tag("deadline")
                 }
             } else {
-                TextField(field, text: $answer).accessibilityIdentifier("fri.source.answer")
+                TextField(sourceFieldLabel(field), text: $answer).accessibilityIdentifier("fri.source.answer")
             }
             Button(question == nil ? "Save detail" : "Continue") { submit() }
                 .disabled(isSubmitting)
@@ -747,7 +771,7 @@ private struct SourceQuestion: View {
                 next[field] = .number(Double(number))
                 if field == "periodMinutes", case .number(let periods) = row["periods"] { next["duration"] = .number(periods * Double(number)) }
             } else { next[field] = .string(answer) }
-            next = try planner.normalized(next, userDecision: true)
+            next = SourcePlanner.clearAllDayIfTimed(try planner.normalized(next, userDecision: true))
             if field == "weekdays" || next["ocrReview"]?.object?[field] != nil, let value = next[field] {
                 next = try planner.confirmedField(field, value: value, for: next)
             }

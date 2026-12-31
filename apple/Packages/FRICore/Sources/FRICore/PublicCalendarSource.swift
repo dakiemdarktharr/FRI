@@ -40,6 +40,8 @@ public enum PublicCalendarSource {
                 break
             } catch let error as NWError {
                 if case .tls = error { throw error }
+            } catch Failure.network {
+                // This address did not answer in time; the next one may.
             }
         }
         guard let payload else { throw Failure.network }

@@ -1,5 +1,5 @@
 'use strict';
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),vm=require('node:vm');
 const {chromium}=require('playwright');
 test('installed extension detects only edited inputs, handles IME and exact ranges, then explicit handoff',{timeout:180000},async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fri-extension-test-')),ext=path.join(dir,'extension');fs.cpSync(path.resolve(__dirname,'../extension/dist'),ext,{recursive:true});
@@ -91,4 +91,23 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  await page.locator('#sentence').evaluate(el=>{el.textContent='Hẹn phỏng vấn ngày mai 10h';el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:el.textContent}))});
  await page.locator('#sentence').focus();await new Promise(r=>setTimeout(r,850));assert.equal(await find('label'),null);
  fs.writeFileSync(path.join(out,'extension-receipt.json'),JSON.stringify({date:new Date().toISOString(),scope:'Installed MV3 extension; localhost contenteditable/input/textarea fixtures; real Chrome IME events; site permission dialog not automated',checks:['typed-only-no-history','trusted-input','exact-range-start-and-end','Vi-En','explicit-click-handoff','negative-intent','password-focus','input','textarea','rich-text-nodes-and-wrapping','layout-shift-without-input','clipped-source-withdrawal','IME-wait-and-finalize','no-programmatic-input']},null,2));
+});
+test('every website has its own switch, also next to a script registered by an earlier version',async()=>{
+ const source=fs.readFileSync(path.resolve(__dirname,'../extension/background.js'),'utf8');
+ async function worker(old=[]){
+  let click;const scripts=new Map(old.map(s=>[s.id,s])),allowed=new Set(old.flatMap(s=>s.matches)),badges=[],event={addListener(){}};
+  const chrome={runtime:{onInstalled:event,onMessage:event},contextMenus:{onClicked:event},windows:{},action:{onClicked:{addListener:f=>{click=f}},setBadgeText:b=>badges.push(b.text)},tabs:{query:async()=>[]},
+   permissions:{request:async({origins})=>{origins.forEach(o=>allowed.add(o));return true},remove:async({origins})=>{origins.forEach(o=>allowed.delete(o));return true},onRemoved:event},
+   scripting:{getRegisteredContentScripts:async f=>[...scripts.values()].filter(s=>!f||f.ids.includes(s.id)),unregisterContentScripts:async({ids})=>ids.forEach(id=>scripts.delete(id)),registerContentScripts:async list=>list.forEach(s=>{if(scripts.has(s.id))throw Error('Duplicate script ID');scripts.set(s.id,s)}),executeScript:async()=>{}}};
+  vm.runInNewContext(source,{chrome,URL,Date,encodeURIComponent});
+  return {press:url=>click({id:1,url}),on:()=>[...scripts.values()].flatMap(s=>[...s.matches]).sort(),allowed:()=>[...allowed].sort(),badges};
+ }
+ for(const [a,b] of [['https://a-b.example','https://a.b.example'],['http://localhost:3000','http://localhost:4000'],['http://site.example','https://site.example']]){
+  const both=[a+'/*',b+'/*'].sort(),w=await worker();await w.press(a+'/page');await w.press(b+'/');
+  assert.deepEqual(w.on(),both,'the second site does not switch off the first');assert.deepEqual(w.allowed(),both);
+  await w.press(a+'/');assert.deepEqual(w.on(),[b+'/*']);assert.deepEqual(w.allowed(),[b+'/*']);
+ }
+ const w=await worker([{id:'day-a-b-example',matches:['https://a-b.example/*']}]);
+ await w.press('https://a.b.example/');assert.deepEqual(w.on(),['https://a-b.example/*','https://a.b.example/*']);
+ await w.press('https://a-b.example/');assert.deepEqual(w.on(),['https://a.b.example/*'],'an older registration can still be switched off');assert.deepEqual(w.badges,[]);
 });

@@ -108,6 +108,8 @@ public struct Appointment: Codable, Identifiable, Equatable, Sendable {
     public var dueDate: String?
     public var dueTime: String?
     public var sourceKey: String?
+    public var sourceType: String?
+    public var sourceLabel: String?
     // Preserve the shared source identity and revision through storage, backup,
     // widgets and manual edits. Dropping these fields turns a re-read into a copy.
     public var sourceScope: String?
@@ -144,6 +146,7 @@ public struct Appointment: Codable, Identifiable, Equatable, Sendable {
     /// update must be able to detect and review that manual edit.
     public mutating func retainSourceMetadata(from current: Self) {
         sourceKey = current.sourceKey; sourceId = current.sourceId
+        sourceType = current.sourceType; sourceLabel = current.sourceLabel
         seriesKey = current.seriesKey; assignmentKey = current.assignmentKey
         sourceScope = current.sourceScope; sourceUid = current.sourceUid
         recurrenceId = current.recurrenceId; eventIdentity = current.eventIdentity
@@ -159,6 +162,12 @@ public struct Appointment: Codable, Identifiable, Equatable, Sendable {
         clarification = current.clarification; fieldEvidence = current.fieldEvidence
         operationDecision = current.operationDecision
         ocrReview = current.ocrReview; fieldDecisions = current.fieldDecisions
+    }
+
+    /// An all-day plan covers 00:00 to 24:00. The web and desktop calendars
+    /// refuse a backup in which a plan with other times is still marked all-day.
+    public mutating func clearAllDayIfTimed() {
+        if allDay == true, time != "00:00" || duration != 1440 { allDay = false }
     }
 
     public var isDeadline: Bool { kind == "deadline" }
@@ -307,6 +316,7 @@ public struct CalendarBackup: Codable, Sendable {
     public static func export(_ state: CalendarState) throws -> Data {
         try state.validate()
         var portable = state
+        for index in portable.tasks.indices { portable.tasks[index].clearAllDayIfTimed() }
         if let legacy = state.settings["appleSidebarImage"]?.string,
            let bytes = Data(base64Encoded: legacy), !bytes.isEmpty,
            bytes == state.sidebarImageData {

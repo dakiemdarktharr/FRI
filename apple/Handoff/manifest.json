@@ -30,7 +30,7 @@
     {
       "path": "apple/FRI/FRIApp.swift",
       "mode": "utf8-lf",
-      "sha256": "7f296064da004977df1d151a1671cc21a8cd7dc4590985bcb8d02bb7acb1345d"
+      "sha256": "9473a500cd822525c8237fe9e4830048efe5110eca0c839145d64ad2f5b9f02c"
     },
     {
       "path": "apple/FRI/FRIEditAccessibility.swift",
@@ -40,17 +40,17 @@
     {
       "path": "apple/FRI/FRIImportView.swift",
       "mode": "utf8-lf",
-      "sha256": "9a6c71b2a747077202cc488c7b458bbf38006101cbd3a83a292cc8e93e032efa"
+      "sha256": "750c885aa1b3d2e1a7bfbb13bcb0af5fc0e4da60fe37d2176811141cc6c5e66d"
     },
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
       "mode": "utf8-lf",
-      "sha256": "7547fa5bccdd4f35f1fe16cc359a2261013aebd7326136c53e9f00537b7895ed"
+      "sha256": "f0d711cc86839ee711d6dbf6d9e07394dc954a9deb484d6abea90dc22dcb347b"
     },
     {
       "path": "apple/FRI/FRIWorkspaceView.swift",
       "mode": "utf8-lf",
-      "sha256": "64cfc501774fa39e674802d3c6125bb3e45b4ea6f2017a80d8a5dfe7decbf7b3"
+      "sha256": "38879c566a51b9eb424d7fcf1c37ced13b23a184f338fbbb7e84d0360fddb32b"
     },
     {
       "path": "apple/Handoff/.gitattributes",
@@ -300,7 +300,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/CalendarState.swift",
       "mode": "utf8-lf",
-      "sha256": "f740dc92cbcd66de2bf7dd374ba8492f33941d531554b13da13f9725618ad67f"
+      "sha256": "c619d143ed9e92bbed12e759a78b786c9810ec3ffc1a2b73d4ef07a271aec49e"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/InlineCapture.swift",
@@ -355,7 +355,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
       "mode": "utf8-lf",
-      "sha256": "e0d8c12df8b2507eeb580b9977ddcfcfe82c4e36b864805a55e5ceb3a2236da7"
+      "sha256": "fe62cfdba08741a2671a739dd85bf2f48669ed4d1ee6b5dd52644580891e105e"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRIDesign/FRIWindowBackdrop.swift",
@@ -365,7 +365,7 @@
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/BackupIntegrityTests.swift",
       "mode": "utf8-lf",
-      "sha256": "e0d234773c6984823be17f26bcc64bd1efab1c6baa12ae199fe697cbb7a82fd8"
+      "sha256": "a3420c43b0a74decf33ba95985d64b6803c084ac305bb64f56f265329cbef592"
     },
     {
       "path": "apple/Packages/FRICore/Tests/FRICoreTests/InlineCaptureTests.swift",
@@ -920,22 +920,22 @@
     {
       "path": "mobile/modules/fri-android/android/src/main/java/expo/modules/friandroid/SpotifyConnection.kt",
       "mode": "utf8-lf",
-      "sha256": "777bfc3969cd87e844289dd1bfd70919b615b369734d39daff94904cb87789b7"
+      "sha256": "d8b36ddb851faa1890c38b8df8a48cd76ceccc3088bd0de4e3d0a3e18ea4586a"
     },
     {
       "path": "mobile/src/app/(tabs)/calendar.tsx",
       "mode": "utf8-lf",
-      "sha256": "0652d2b4ae72d3bb3437a1259be8ba3972809d929a23e917b2ac98cc440ca486"
+      "sha256": "707078aebfa819b5791b1bcc9f44ebcfa77e44e8300d4e26a70a572a4e84ddfa"
     },
     {
       "path": "mobile/src/app/(tabs)/index.tsx",
       "mode": "utf8-lf",
-      "sha256": "462b30be9b56741290002e6a5f2709289907d7c61623140ef03b9cb163831fbe"
+      "sha256": "9f94c5e17fe9d84488f8a43b80b53e25c9f8aa4f1f5fe67675de30da348aa387"
     },
     {
       "path": "mobile/src/app/edit.tsx",
       "mode": "utf8-lf",
-      "sha256": "20c325a63df8dfeb83a1e0a33670713c0b5551071c9ee2344a75aa9e005c8539"
+      "sha256": "ada6ab635e856178421330ae34ad41cbdf4b8eca453e8c2d52bbcd7b798aed84"
     },
     {
       "path": "mobile/src/app/palette.tsx",
@@ -945,7 +945,7 @@
     {
       "path": "mobile/src/app/spotify.tsx",
       "mode": "utf8-lf",
-      "sha256": "f088f548783fcc50ce174fa1717b7d8ae7ee35aa389199706a65afa21df111b5"
+      "sha256": "84efe117805723b41663ab5763ba7bcf3ff2275cdb334d15ed3f70f4ca3451f4"
     },
     {
       "path": "mobile/src/components/TimeWheel.tsx",

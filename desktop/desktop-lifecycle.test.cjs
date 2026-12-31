@@ -31,7 +31,9 @@ test('closing or quitting first writes the edits still waiting in the page',asyn
   w.script=code=>/flush/.test(code)?new Promise(resolve=>{release=()=>{flushed=true;resolve()}}):undefined;
   if(leave==='close')w.close();else e.app.quit();await until(()=>release,'flush requested');await sleep(20);
   assert.equal(w.isDestroyed(),false,'the page stays until it has written');assert.equal(e.app.exited,false);
-  release();await until(()=>e.app.exited,'exit');assert.equal(flushed,true);
+  release();await until(()=>w.isDestroyed()||e.app.exited,'closed after writing');assert.equal(flushed,true);
+  // On a Mac an app stays open without windows.
+  if(leave==='quit'||process.platform!=='darwin')await until(()=>e.app.exited,'exit');
  });
 });
 

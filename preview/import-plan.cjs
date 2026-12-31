@@ -12,6 +12,11 @@
  const stamp=(d,t)=>new Date(d+'T'+t+':00').getTime();
  const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
  const text=(s,n=160)=>typeof s==='string'?s.trim().slice(0,n):'';
+ // Only the end of a long key says which day or part it is, so cutting it off made
+ // different events equal. Its first 220 characters stay the key saved in older calendars.
+ const shortened=/^([\s\S]{220})~[0-9a-z]{14}(?=:|$)/;
+ const sourceKey=value=>{const s=text(value,Infinity);return s.length<=220||s.length===235&&shortened.test(s)?s:s.slice(0,220)+'~'+hash(s).padStart(7,'0')+hash(s.length+s).padStart(7,'0')};
+ const olderKey=s=>s.replace(shortened,'$1');
  const reviewFields=['title','date','time','duration','dueDate','dueTime','effortMinutes','repeatFrom','repeatUntil','weekdays'];
  function reviewMetadata(raw,trusted){
   const ocrReview={},fieldDecisions={};
@@ -24,11 +29,13 @@
  function normalize(raw,options={}){
   raw=raw&&typeof raw==='object'?raw:{};
   const intent=Intent.classify(raw.evidence||raw.intentEvidence||raw.title,raw.operation);
+  // A calendar states its operation in STATUS, METHOD and dates. An event named “Hủy hợp đồng” is no request to cancel.
+  if((/^ics:/.test(raw.eventIdentity)||/^eventkit:/.test(raw.sourceScope))&&Intent.operations.includes(raw.operation)&&intent.operation!==raw.operation)Object.assign(intent,{operation:raw.operation,intentReason:'Thao tác được nguồn khai báo; cần đối chiếu lịch trước khi áp dụng.'});
   if(raw.operationDecision&&raw.operationDecision.evidenceHash!==hash(raw.evidence))Object.assign(intent,{operation:'unknown',intentReason:'Nguồn đã đổi sau lần xác nhận. Hãy xác nhận lại thao tác.'});
   if(options.userDecision===true&&raw.operationDecision?.evidenceHash===hash(raw.evidence)&&Intent.operations.includes(raw.operationDecision?.operation))Object.assign(intent,{operation:raw.operationDecision.operation,intentReason:'Người dùng đã xác nhận thao tác cho nguồn này.'});
   const n=(v,max)=>Number.isInteger(v)&&v>0&&v<=max?v:0;
   const meta=provenance(raw);delete meta.ocrReview;delete meta.fieldDecisions;
-  return {...meta,...reviewMetadata(raw,options.userDecision===true),...intent,title:text(raw.title),kind:['schedule','deadline','task'].includes(raw.kind)?raw.kind:'',date:validDate(raw.date)?raw.date:'',time:validTime(raw.time)?raw.time:'',duration:n(raw.duration,1440),dueDate:validDate(raw.dueDate)?raw.dueDate:'',dueTime:validTime(raw.dueTime)?raw.dueTime:'',effortMinutes:n(raw.effortMinutes,525600),leadDays:n(raw.leadDays,366),periods:n(raw.periods,30),periodMinutes:n(raw.periodMinutes,180),weekdays:[...new Set((Array.isArray(raw.weekdays)?raw.weekdays:[]).filter(v=>Number.isInteger(v)&&v>=0&&v<7))],repeatFrom:validDate(raw.repeatFrom)?raw.repeatFrom:'',repeatUntil:validDate(raw.repeatUntil)?raw.repeatUntil:'',location:text(raw.location,200),evidence:text(raw.evidence,1200),sourceKey:text(raw.sourceKey,220),notes:text(raw.notes,1000),allDay:raw.allDay===true};
+  return {...meta,...reviewMetadata(raw,options.userDecision===true),...intent,title:text(raw.title),kind:['schedule','deadline','task'].includes(raw.kind)?raw.kind:'',date:validDate(raw.date)?raw.date:'',time:validTime(raw.time)?raw.time:'',duration:n(raw.duration,1440),dueDate:validDate(raw.dueDate)?raw.dueDate:'',dueTime:validTime(raw.dueTime)?raw.dueTime:'',effortMinutes:n(raw.effortMinutes,525600),leadDays:n(raw.leadDays,366),periods:n(raw.periods,30),periodMinutes:n(raw.periodMinutes,180),weekdays:[...new Set((Array.isArray(raw.weekdays)?raw.weekdays:[]).filter(v=>Number.isInteger(v)&&v>=0&&v<7))],repeatFrom:validDate(raw.repeatFrom)?raw.repeatFrom:'',repeatUntil:validDate(raw.repeatUntil)?raw.repeatUntil:'',location:text(raw.location,200),evidence:text(raw.evidence,1200),sourceKey:sourceKey(raw.sourceKey),notes:text(raw.notes,1000),allDay:raw.allDay===true};
  }
  function reviewMissing(r){
   if(r.operation==='ignore')return null;
@@ -71,7 +78,8 @@
   return validDate(r.date)&&(r.time&&r.duration?stamp(r.date,r.time)+r.duration*60000<=now:r.date<day(new Date(now)));
  }
  function task(r,date,at,duration,kind='schedule',suffix='',piece=0){
-  const t={...provenance(r),id:'import-'+hash([r.eventIdentity||r.sourceKey||r.title,r.eventIdentity?(r.sourcePart||0)+(piece?'+'+piece:''):date,r.eventIdentity?'':at,kind,suffix].join('|')),sourceKey:(r.sourceKey||'source-'+hash(r.title+'|'+r.evidence))+':'+date+':'+at+':'+kind+suffix,title:r.title,date,time:at,duration,kind,allDay:r.allDay,category:r.kind==='task'?'Work':'Personal',location:r.location,notes:text((r.notes?r.notes+'\n':'')+(r.evidence?'Source: '+r.evidence:''),2000),done:false};
+  const t={...provenance(r),id:'import-'+hash([r.eventIdentity||r.sourceKey||r.title,r.eventIdentity?(r.sourcePart||0)+(piece?'+'+piece:''):date,r.eventIdentity?'':at,kind,suffix].join('|')),sourceKey:(r.sourceKey||'source-'+hash(r.title+'|'+r.evidence))+':'+date+':'+at+':'+kind+suffix,title:r.title,date,time:at,duration,kind,allDay:r.allDay&&at==='00:00'&&duration===1440,category:r.kind==='task'?'Work':'Personal',location:r.location,notes:text((r.notes?r.notes+'\n':'')+(r.evidence?'Source: '+r.evidence:''),2000),done:false};
+  if(piece&&r.eventIdentity)t.sourcePart=(r.sourcePart||0)+piece;
   if(root.FriSourceLifecycle)t.sourceBaseline=root.FriSourceLifecycle.contentFingerprint(t);return t;
  }
  function overlap(a,b){return a.date===b.date&&a.duration>0&&b.duration>0&&minutes(a.time)<minutes(b.time)+b.duration&&minutes(b.time)<minutes(a.time)+a.duration}
@@ -79,7 +87,8 @@
   const now=options.now??Date.now(),today=day(new Date(now)),workStart=options.workStart??540,workEnd=options.workEnd??1080,chunk=options.sessionMinutes??60,breakMinutes=options.breakMinutes??10;
   if(!(Number.isInteger(workStart)&&Number.isInteger(workEnd)&&workStart>=0&&workEnd<=1440&&workStart<workEnd&&Number.isInteger(chunk)&&chunk>=15&&chunk<=240&&Number.isInteger(breakMinutes)&&breakMinutes>=0&&breakMinutes<=120))throw Error('Choose a valid work window and session length.');
   const rows=input.map(r=>normalize(r,{userDecision:options.userDecisions===true})),tasks=[],skipped=[],issues=[],conflicts=[],keys=new Set(existing.map(key)),sources=new Set(existing.filter(t=>t.sourceKey).map(t=>t.sourceKey));
-  const add=t=>{if((!t.eventIdentity&&keys.has(key(t)))||sources.has(t.sourceKey)){skipped.push({title:t.title,reason:'Already on your calendar'});return false}keys.add(key(t));sources.add(t.sourceKey);tasks.push(t);return true};
+  const savedBefore=t=>{const old=olderKey(t.sourceKey);return old!==t.sourceKey&&existing.some(v=>v.sourceKey===old&&(!v.eventIdentity||!t.eventIdentity||v.eventIdentity===t.eventIdentity))};
+  const add=t=>{if((!t.eventIdentity&&keys.has(key(t)))||sources.has(t.sourceKey)||savedBefore(t)){skipped.push({title:t.title,reason:'Already on your calendar'});return false}keys.add(key(t));sources.add(t.sourceKey);tasks.push(t);return true};
   const pending=[],reservedBreaks=[];
   for(const r of rows){
    if(r.operation==='ignore'){skipped.push({title:r.title,reason:r.intentReason});continue}
@@ -101,7 +110,7 @@
   }
   pending.sort((a,b)=>stamp(a.dueDate,a.dueTime)-stamp(b.dueDate,b.dueTime)||b.effortMinutes-a.effortMinutes||a.title.localeCompare(b.title));
   for(const r of pending){
-   const deadline=task(r,r.dueDate,r.dueTime,0,'deadline');if(keys.has(key(deadline))||sources.has(deadline.sourceKey)){skipped.push({title:r.title,reason:'Already on your calendar'});continue}
+   const deadline=task(r,r.dueDate,r.dueTime,0,'deadline');if(keys.has(key(deadline))||sources.has(deadline.sourceKey)||savedBefore(deadline)){skipped.push({title:r.title,reason:'Already on your calendar'});continue}
    const due=stamp(r.dueDate,r.dueTime),first=shift(r.dueDate,-r.leadDays),blocks=[],occupied=[...existing,...tasks,...reservedBreaks];let left=r.effortMinutes;
    for(let date=first<today?today:first;date<=r.dueDate&&left>0;date=shift(date,1)){
     let at=Math.max(workStart,date===today?Math.ceil((new Date(now).getHours()*60+new Date(now).getMinutes()+1)/5)*5:0),end=Math.min(workEnd,date===r.dueDate?minutes(r.dueTime):1440);
@@ -120,5 +129,14 @@
   return {tasks,skipped,issues,conflicts};
  }
  function plain(source,options={}){return Intent.withOcrEvidence(Intent.extractAll(String(source),options),options.ocr).map(row=>normalize(row))}
- const api={normalize,missing,reviewMissing,confirmField,past,plan,plain,day,shift,validDate,validTime,stamp,key,hash};if(typeof module==='object')module.exports=api;else root.FriImport=api;
+ // A calendar cut at the limit must not read as “the days left out were cancelled”.
+ // Leave out the appointment the cut falls in and end each cut series at its last whole day.
+ function limitRows(rows,max=500){
+  if(rows.length<=max)return rows;
+  const left=rows.slice(max),split=new Set(left.map(r=>r.eventIdentity).filter(Boolean)),series=new Set(left.filter(r=>r.sourceSeriesComplete===true&&r.operation!=='cancel').map(r=>r.seriesIdentity)),until=new Map();
+  const kept=rows.slice(0,max).filter(r=>!split.has(r.eventIdentity)),cut=r=>r.sourceSeriesComplete===true&&series.has(r.seriesIdentity);
+  for(const r of kept)if(cut(r)&&r.sourceOccurrenceStart>(until.get(r.seriesIdentity)||''))until.set(r.seriesIdentity,r.sourceOccurrenceStart);
+  return kept.map(r=>cut(r)?{...r,sourceRangeUntil:until.get(r.seriesIdentity)}:r);
+ }
+ const api={normalize,missing,reviewMissing,confirmField,past,plan,plain,day,shift,validDate,validTime,stamp,key,hash,olderKey,limitRows};if(typeof module==='object')module.exports=api;else root.FriImport=api;
 })(typeof window==='undefined'?globalThis:window);

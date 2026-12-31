@@ -59,13 +59,37 @@
   const isSource = scoped(row), kind = ['schedule', 'deadline'].includes(row.kind) ? row.kind : old?.kind || 'schedule';
   const date = kind === 'deadline' ? row.dueDate || row.date || old?.date : row.date || old?.date;
   const time = kind === 'deadline' ? row.dueTime || row.time || old?.time : row.time || old?.time;
-  const duration = kind === 'deadline' ? 0 : row.duration > 0 ? row.duration : old?.duration || 0;
-  const task = { ...(old || {}), id: old?.id || 'source-' + F.hash((row.eventIdentity || operationKey(row)) + ':' + (row.sourcePart ?? index)), title: clean(row.newTitle || row.title) || old?.title || '', kind, date: date || '', time: time || '', duration, allDay: isSource ? row.allDay === true : row.allDay === true || old?.allDay === true, location: isSource ? clean(row.location) : clean(row.location) || old?.location || '', notes: isSource ? [clean(row.notes), clean(row.evidence) ? 'Source: ' + clean(row.evidence) : ''].filter(Boolean).join('\n').slice(0, 2000) : clean(row.notes) || old?.notes || '', category: old?.category || 'Personal', done: old?.done === true };
+  // A whole day says nothing about how long the event takes once the source gives it a time.
+  const duration = kind === 'deadline' ? 0 : row.duration > 0 ? row.duration : isSource && old?.allDay && row.allDay !== true ? 0 : old?.duration || 0;
+  const allDay = (row.allDay === true || !isSource && old?.allDay === true) && time === '00:00' && duration === 1440;
+  const task = { ...(old || {}), id: old?.id || 'source-' + F.hash((row.eventIdentity || operationKey(row)) + ':' + (row.sourcePart ?? index)), title: clean(row.newTitle || row.title) || old?.title || '', kind, date: date || '', time: time || '', duration, allDay, location: isSource ? clean(row.location) : clean(row.location) || old?.location || '', notes: isSource ? [clean(row.notes), clean(row.evidence) ? 'Source: ' + clean(row.evidence) : ''].filter(Boolean).join('\n').slice(0, 2000) : clean(row.notes) || old?.notes || '', category: old?.category || 'Personal', done: old?.done === true };
   if (isSource) for (const key of metadataFields) if (row[key] !== undefined) task[key] = row[key];
   // A message changing an imported appointment is a local edit relative to that
   // calendar feed. Retain its feed baseline so the next ICS update must flag it.
   task.sourceBaseline = isSource ? contentFingerprint(task) : old?.sourceBaseline || contentFingerprint(task);
   return task;
+ }
+ // One source event can be saved as one part per day. Older calendars gave every
+ // part of an event whose end the user filled in the same number.
+ function savedParts(tasks) {
+  const parts = new Map();
+  for (const task of [...tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))) {
+   let part = Number.isInteger(task.sourcePart) ? task.sourcePart : 0;
+   while (parts.has(partKey({ ...task, sourcePart: part }))) part++;
+   parts.set(partKey({ ...task, sourcePart: part }), task);
+  }
+  return parts;
+ }
+ function splitAtMidnight(row, task, saved) {
+  if (task.kind !== 'schedule' || !task.duration || !F.validDate(task.date) || !F.validTime(task.time)) return [task];
+  const parts = [...saved.values()].filter(old => old.eventIdentity === row.eventIdentity), first = Number.isInteger(row.sourcePart) ? row.sourcePart : 0, result = [];
+  let left = row.duration > 0 || parts.length < 2 ? task.duration : parts.reduce((sum, old) => sum + old.duration, 0), start = Number(task.time.slice(0, 2)) * 60 + Number(task.time.slice(3));
+  for (let part = first, date = task.date; left > 0; part++, date = F.shift(date, 1), start = 0) {
+   const duration = Math.min(left, 1440 - start), old = saved.get(partKey({ ...row, sourcePart: part }));
+   const piece = part === first ? { ...task, duration } : { ...task, id: old?.id || 'source-' + F.hash(row.eventIdentity + ':' + part), date, time: '00:00', duration, sourcePart: part, sourceKey: clean(task.sourceKey).replace(/:part:\d+$/, ':part:' + part), category: old?.category || task.category, done: old ? old.done === true : task.done };
+   piece.sourceBaseline = contentFingerprint(piece); result.push(piece); left -= duration;
+  }
+  return result;
  }
  function changes(before, after) {
   const result = [];
@@ -80,7 +104,7 @@
  function preview(input, tasks, options = {}) {
   if (!Array.isArray(input) || !Array.isArray(tasks) || input.length > 10000 || tasks.length > 10000) throw Error('Nguồn hoặc lịch vượt giới hạn đối chiếu.');
   const history = Array.isArray(options.history) ? options.history : Array.isArray(options.receipts) ? options.receipts : [];
-  const previousRows = historyRows(history), createRows = [], proposals = [], observations = [], held = [], skipped = [], groups = new Map();
+  const previousRows = historyRows(history), createRows = [], proposals = [], observations = [], revisions = [], held = [], skipped = [], groups = new Map();
   const incompleteSeries = new Set(input.filter(row => seriesSnapshot(row) && !['create', 'update', 'cancel'].includes(row.operation)).map(row => row.seriesIdentity));
   const baseFingerprint = stateFingerprint(tasks), historyFingerprint = canonical(history);
   const hold = (rows, reason, candidates = []) => rows.forEach(row => held.push({ row: clone(row), reason, reasons: [reason], candidates: candidates.map(task => ({ id: task.id, title: task.title, date: task.date, time: task.time })) }));
@@ -123,11 +147,13 @@
    }
    const row = rows[0], isSource = scoped(row), isSeries = seriesSnapshot(row), cancelOnly = rows.every(item => item.operation === 'cancel');
    let targets = candidateTasks(row, tasks);
+   // A lesson already under way starts before the range that was read, but it is still in the source.
+   if (isSeries) { const inSeries = new Set(targets), read = new Set(rows.map(current => current.eventIdentity)); targets = tasks.filter(task => inSeries.has(task) || task.sourceScope === row.sourceScope && read.has(task.eventIdentity)); }
    if (!isSource && targets.length !== 1) { hold(rows, targets.length ? 'Có nhiều lịch phù hợp. Chọn chính xác lịch cần thay đổi.' : 'Chưa tìm thấy lịch cần thay đổi. Chọn lịch liên quan; không tạo lịch mới từ yêu cầu này.', targets); continue; }
    if (isSource && !targets.length && !row.targetId) {
     const legacy = tasks.filter(task => {
      if (!task.eventIdentity && clean(task.sourceKey).startsWith('ics:' + row.sourceUid + ':')) return true;
-     const key = clean(row.sourceKey), old = clean(task.sourceKey);
+     const old = clean(task.sourceKey), key = old.startsWith(clean(row.sourceKey)) ? clean(row.sourceKey) : F.olderKey(clean(row.sourceKey));
      if (!key) return false;
      if (row.sourceScope.startsWith('jsonld:') && !task.eventIdentity) return old === key || old.startsWith(key + ':');
      if (row.sourceScope.startsWith('eventkit:')) return old === key || old.startsWith(key.endsWith(':') ? key : key + ':');
@@ -135,7 +161,7 @@
     });
     if (legacy.length) { hold(rows, 'Lịch nhập từ phiên bản cũ chưa có phạm vi nguồn. Chọn lịch để liên kết, tránh tạo bản sao.', legacy); continue; }
    }
-   const relevantHistory = previousRows.filter(old => isSource ? rows.some(current => relevantRevision(current, old)) : operationKey(old) === operationKey(row));
+   const relevantHistory = previousRows.filter(old => isSource ? rows.some(current => relevantRevision(current, old)) : old.handled ? old.handled === handledKey(row) : operationKey(old) === operationKey(row));
    if (!isSource && relevantHistory.length) { skipped.push({ row: clone(row), reason: 'Thao tác này đã được xử lý; không áp dụng lại.' }); continue; }
    const revisionTargets = [...targets, ...relevantHistory];
    let oldSource = false, equalConflict = false;
@@ -152,6 +178,14 @@
    if (allSeen) { skipped.push({ row: clone(row), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' }); continue; }
    const sourceRevisionConflict = equalConflict && targets.length > 0 && /^(jsonld|eventkit):/.test(row.sourceScope || '');
    if (equalConflict && !sourceRevisionConflict) { hold(rows, 'Cùng UID và phiên bản nhưng nội dung khác nhau. Cần xác nhận bản nguồn đúng.', targets); continue; }
+   // Rows still waiting from a calendar that was added in part are the rest of it, not a replacement for what was added.
+   if (isSource && !cancelOnly && targets.length && targets.every(task => task.sourceSnapshotHash && task.sourceSnapshotHash === row.sourceSnapshotHash) && !rows.some(current => targets.some(task => partKey(task) === partKey(current)))) {
+    for (const current of rows.filter(item => item.operation === 'create')) {
+     if (relevantHistory.some(old => old.operationId === current.operationId && partKey(old) === partKey(current))) skipped.push({ row: clone(current), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' });
+     else createRows.push(clone(current));
+    }
+    continue;
+   }
    if (!targets.length) {
     if (isSource && cancelOnly) {
      observations.push({ version: 1, id: 'observed-' + F.hash(canonical(rows)), operation: 'observed-cancel', at: options.now ?? Date.now(), sourceScope: row.sourceScope, eventIdentity: row.eventIdentity, seriesIdentity: row.seriesIdentity, title: row.title || '', reason: 'Không có lịch đang hoạt động tương ứng. Ghi nhận phiên bản hủy để nguồn cũ không tạo lại lịch.', evidence: rows.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), rows: clone(rows), before: [], after: [], changes: [] });
@@ -165,8 +199,11 @@
    if (isSource && !isSeries && row.sourceTargetScope !== 'series' && targets.some(task => task.eventIdentity !== row.eventIdentity) && !row.targetId) { hold(rows, 'Danh tính lịch không khớp nguồn.', targets); continue; }
    let after = [];
    if (!cancelOnly) {
-    const activeRows = rows.filter(item => item.operation !== 'cancel');
-    after = activeRows.map((current, index) => toTask(current, targets.find(old => partKey(old) === partKey(current)) || (!isSource || row.targetId ? targets[index] : undefined), index));
+    const activeRows = rows.filter(item => item.operation !== 'cancel'), saved = isSource ? savedParts(targets) : new Map();
+    after = activeRows.flatMap((current, index) => {
+     const task = toTask(current, saved.get(partKey(current)) || (!isSource || row.targetId ? targets[index] : undefined), index);
+     return isSource && activeRows.filter(item => item.eventIdentity === current.eventIdentity).length === 1 ? splitAtMidnight(current, task, saved) : [task];
+    });
     if (after.some(task => !validateTask(task))) { hold(rows, 'Thiếu hoặc sai ngày, giờ, thời lượng cho bản cập nhật. Bổ sung trước khi áp dụng.', targets); continue; }
     if (after.some(task => task.kind === 'schedule' && F.stamp(task.date, task.time) + task.duration * 60000 <= (options.now ?? Date.now()))) { hold(rows, 'Bản cập nhật đã ở quá khứ. Xác nhận thời điểm nguồn và ngày cần dùng.', targets); continue; }
    }
@@ -176,6 +213,11 @@
     else hold(rows, 'Bạn muốn đổi sang ngày, giờ hoặc tên nào? Nguồn chưa nêu giá trị mới.', targets);
     continue;
    }
+   // Calendars stamp every export anew. With the same content there is nothing to
+   // review; only the revision is kept, and edits made here stay as they are.
+   if (isSource && !cancelOnly && after.length === targets.length && after.every(task => targets.some(old => old.id === task.id && (!changes([old], [task]).length || old.sourceBaseline === task.sourceBaseline)))) {
+    revisions.push(...rows.map(clone)); skipped.push({ row: clone(row), reason: 'Nguồn được xuất lại nhưng nội dung không đổi.' }); continue;
+   }
    const targetIds = new Set(targets.map(task => task.id));
    if (new Set(after.map(task => task.id)).size !== after.length || after.some(task => tasks.some(old => old.id === task.id && !targetIds.has(old.id)))) { hold(rows, 'Danh tính bản ghi bị trùng; cần chọn lại lịch liên quan.', targets); continue; }
    const collisions = after.flatMap((task, index) => [...tasks.filter(old => !targetIds.has(old.id)), ...after.slice(0, index)].filter(other => overlap(task, other)).map(other => ({ task: task.id, other: other.id, title: other.title })));
@@ -183,7 +225,7 @@
    const id = 'change-' + F.hash(canonical({ rows, before: targets }));
    proposals.push({ id, operation: cancelOnly ? 'cancel' : 'update', title: row.title || targets[0]?.title || '', sourceScope: row.sourceScope || '', eventIdentity: row.eventIdentity || '', seriesIdentity: row.seriesIdentity || '', rows: clone(rows), before: clone(targets), after, changes: changes(targets, after), evidence: rows.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), manualConflict, sourceRevisionConflict, collisions, baseFingerprint, historyFingerprint, reason: sourceRevisionConflict ? 'Nguồn thiếu ngày sửa hoặc có cùng phiên bản nhưng nội dung khác. Đối chiếu chứng cứ và xác nhận bản nguồn này còn hiệu lực.' : manualConflict ? 'Bạn đã sửa lịch sau lần nhập trước. Xem kỹ các trường bị thay thế.' : cancelOnly ? 'Nguồn yêu cầu hủy lịch này.' : isSeries ? 'Nguồn cập nhật quy tắc hoặc các lần lặp trong phạm vi đã đọc.' : 'Nguồn cập nhật lịch đã có.' });
   }
-  return { createRows, proposals, observations, held, skipped };
+  return { createRows, proposals, observations, revisions, held, skipped };
  }
  function apply(tasks, proposal, options = {}) {
   if (!proposal || !['update', 'cancel'].includes(proposal.operation) || !Array.isArray(proposal.before) || !Array.isArray(proposal.after) || !proposal.before.length) throw Error('Thao tác chưa được đối chiếu hợp lệ.');
@@ -200,7 +242,57 @@
   const receipt = { version: 1, id: fresh.id, operation: fresh.operation, at: options.now ?? Date.now(), sourceScope: fresh.sourceScope, eventIdentity: fresh.eventIdentity, seriesIdentity: fresh.seriesIdentity, title: fresh.title, reason: fresh.reason, evidence: fresh.evidence, rows: clone(fresh.rows), before: clone(fresh.before), after: clone(fresh.after), changes: clone(fresh.changes), ...(fresh.sourceRevisionConflict ? { sourceRevisionConfirmed: true } : {}) };
   return { tasks: next, receipt };
  }
+ // Fields that recognise a source which was already handled. The rest of a receipt only serves Undo.
+ const revisionFields = ['operation', 'sourceScope', 'eventIdentity', 'seriesIdentity', 'recurrenceId', 'sourcePart', 'sourceSequence', 'sourceDtstamp', 'sourceSnapshotHash', 'sourceTargetScope', 'operationId', 'sourceSeriesComplete', 'sourceOccurrenceStart'];
+ const handledKey = row => { const key = operationKey(row); return F.hash(key) + '-' + F.hash(key.length + key); };
+ function revisionRow(row) {
+  if (row.handled) return row;
+  if (!clean(row.eventIdentity)) return ['update', 'cancel'].includes(row.operation) ? { operation: row.operation, handled: handledKey(row) } : null;
+  const keys = [...revisionFields, ...(row.recurrenceId === '@range' ? ['sourceRangeFrom', 'sourceRangeUntil'] : []), ...(row.sourceOccurrenceStart ? [] : ['date', 'time'])];
+  return Object.fromEntries(keys.filter(key => row[key] !== undefined && row[key] !== '').map(key => [key, row[key]]));
+ }
+ // True when every source that `old` would stop is stopped by `next` as well.
+ function supersedes(next, old) {
+  if (next.handled || old.handled) return next.handled === old.handled;
+  if (partKey(next) !== partKey(old) || next.sourceScope !== old.sourceScope || wholeSeries(old) && !wholeSeries(next)) return false;
+  if (old.recurrenceId === '@range' && !(Date.parse(next.sourceRangeFrom) <= Date.parse(old.sourceRangeFrom) && Date.parse(next.sourceRangeUntil) >= Date.parse(old.sourceRangeUntil))) return false;
+  const order = compareRevision(next, old);
+  return order > 0 || order === 0 && next.operation === old.operation && !!next.operationId && next.operationId === old.operationId;
+ }
+ function revisionIndex() {
+  const index = new Map(), key = row => row.handled || row.eventIdentity;
+  return { has: row => (index.get(key(row)) || []).some(next => supersedes(next, row)), add: row => { if (!index.has(key(row))) index.set(key(row), []); index.get(key(row)).push(row); } };
+ }
+ const keepRevisions = (rows, index) => rows.map(revisionRow).filter(row => { if (!row || index.has(row)) return false; index.add(row); return true; });
+ // One entry, before all changes, holds the newest revision of sources whose content did not change.
+ function remember(history, rows, now) {
+  if (!rows.length) return history;
+  const id = 'known-revisions', known = history.find(receipt => receipt?.id === id), index = revisionIndex();
+  return [{ version: 1, id, operation: 'observed-revision', at: now, title: 'Nguồn xuất lại', reason: 'Nội dung không đổi. Chỉ ghi nhận phiên bản để nhận ra nguồn cũ.', evidence: '', compacted: true, rows: [...keepRevisions(rows, index), ...keepRevisions(known?.rows || [], index)] }, ...history.filter(receipt => receipt !== known)];
+ }
+ const byteLength = value => { const json = JSON.stringify(value); return json.length + 2 * (json.match(/[^\x00-\x7f]/g) || []).length; };
+ // Saved calendars are limited to 8 MB. The newest changes keep everything Undo
+ // needs; older ones keep what happened and which revisions were handled.
+ function compactHistory(history, limit = 2 * 1024 * 1024) {
+  const undone = new Set(history.map(receipt => receipt?.undoOf).filter(Boolean)), full = new Set(); let size = 0, open = true, undoable = false;
+  for (const receipt of [...history].reverse()) {
+   if (!receipt || receipt.compacted) continue;
+   size += byteLength(receipt);
+   if (open && size > limit && undoable) open = false;
+   if (!open) continue;
+   full.add(receipt); undoable ||= ['create', 'update', 'cancel'].includes(receipt.operation) && !undone.has(receipt.id);
+  }
+  if (open) return history;
+  const index = revisionIndex();
+  return [...history].reverse().map(receipt => {
+   if (!receipt) return receipt;
+   if (full.has(receipt)) { if (receipt.operation !== 'undo') for (const row of receipt.rows || []) index.add(row); return receipt; }
+   const { before, after, changes, rows, ...rest } = receipt;
+   return { ...rest, evidence: String(rest.evidence || '').slice(0, 300), ...(Array.isArray(rows) ? { rows: receipt.operation === 'undo' ? [] : keepRevisions(rows, index) } : {}), compacted: true };
+  }).reverse();
+ }
  function undo(tasks, receipt, options = {}) {
+  if (receipt?.compacted) throw Error('Thay đổi này đã cũ nên FRI chỉ còn giữ tóm tắt, không thể hoàn tác. Lịch hiện tại được giữ nguyên.');
   if (!receipt || !['create', 'update', 'cancel'].includes(receipt.operation) || !Array.isArray(receipt.before) || !Array.isArray(receipt.after) || (receipt.operation==='create'?receipt.before.length!==0||!receipt.after.length:!receipt.before.length)) throw Error('Không có thao tác hợp lệ để hoàn tác.');
   if(new Set(receipt.after.map(task=>task.id)).size!==receipt.after.length||new Set(receipt.before.map(task=>task.id)).size!==receipt.before.length||receipt.operation==='create'&&receipt.after.some(task=>!validateTask(task)))throw Error('Bản lưu để hoàn tác không hợp lệ; dữ liệu hiện tại được giữ nguyên.');
   const afterIds = new Set(receipt.after.map(task => task.id)), beforeIds = new Set(receipt.before.map(task => task.id));
@@ -212,6 +304,6 @@
   if (receipt.before.some(task => unaffected.some(other => overlap(task, other))) && options.allowConflicts !== true) throw Error('Hoàn tác sẽ trùng giờ với lịch hiện tại. Xem lại trước khi khôi phục.');
   return { tasks: [...unaffected, ...clone(receipt.before)], receipt: { version: 1, id: 'undo-' + receipt.id, operation: 'undo', undoOf: receipt.id, at: options.now ?? Date.now(), sourceScope: receipt.sourceScope, eventIdentity: receipt.eventIdentity, seriesIdentity: receipt.seriesIdentity, title: receipt.title, before: clone(receipt.after), after: clone(receipt.before), evidence: receipt.evidence, reason: 'Người dùng hoàn tác thay đổi từ nguồn.' } };
  }
- const api = { preview, apply, undo, candidateTasks, contentFingerprint, stateFingerprint, compareRevision, validateTask };
+ const api = { preview, apply, undo, remember, compactHistory, candidateTasks, contentFingerprint, stateFingerprint, compareRevision, validateTask };
  if (typeof module === 'object') module.exports = api; else root.FriSourceLifecycle = api;
 })(typeof window === 'undefined' ? globalThis : window);

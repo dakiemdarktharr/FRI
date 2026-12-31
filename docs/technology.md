@@ -3,7 +3,7 @@
 | Lớp | Triển khai |
 | --- | --- |
 | UI dùng chung | JavaScript, HTML/CSS, React 19.3.1, esbuild; source `preview/` và domain trong `index.html` |
-| Windows | Electron 45.4.1, electron-builder 26.18.0, electron-updater 6.8.11, Koffi, UI Automation; source `desktop/` |
+| Windows | Electron 45.4.1, electron-builder 26.18.1, electron-updater 6.8.11, Koffi, UI Automation; source `desktop/` |
 | Apple native | Swift 6, SwiftUI/AppKit, JavaScriptCore cho core dùng chung, EventKit, Vision, WidgetKit và Share extension |
 | Nhận diện | Tesseract.js OCR local với dữ liệu eng/vie; parser/rules Việt/Anh, kiểm tra ngày giờ/ý định/trạng thái; OpenAI tùy chọn |
 | Nguồn và trạng thái | ICS/CSV/JSON/text, OCR có review, PDF/DOCX trên desktop; đối chiếu revision, Undo, backup và lưu trữ native/browser theo client |

@@ -1,6 +1,6 @@
 # Desktop build dependencies
 
-Build with Node.js 24 and the complete desktop lockfile. The 02/12/2026 audit reported two affected development packages: minimatch 11.0.1 and tar 7.5.23. The candidate pins minimatch 11.0.10 and tar 8.0.5. These packages belong to electron-builder and node-gyp; they are not app runtime dependencies. An audit result describes that registry snapshot, not a full security review.
+Build with Node.js 24 and the complete desktop lockfile. The 02/12/2026 audit reported two affected development packages: minimatch 11.0.1 and tar 7.5.23. The 01/01/2027 audit reported 18 affected development packages, all through electron-builder 26.18.0, minimatch 11.0.10, cross-spawn 7.1.0 and tar 8.0.5. The lockfile now has electron-builder 26.18.1, minimatch 11.0.31, cross-spawn 7.1.2 and tar 8.2.3, and the audit reports none. These packages belong to electron-builder and node-gyp; they are not app runtime dependencies. An audit result describes that registry snapshot, not a full security review.
 
 The tar override also needs an API adaptation. node-gyp 12.4.0 passes `tar.extract()` to a Node stream pipeline; tar 8 expects the input as an option. `desktop/scripts/prepare-build-dependencies.cjs` adapts that one call to consume the pipeline's async input. It keeps the existing header filter, content checksum and rollback. The script checks the exact upstream SHA-256 and pinned versions before writing, is idempotent, and refuses dependencies linked into another checkout. Updating node-gyp or tar requires reviewing this patch again.
 

@@ -115,7 +115,7 @@ Phiên bản chính xác, dependency gián tiếp nằm trong lockfile từng th
 | Thư viện | Giấy phép / vai trò |
 | --- | --- |
 | React / React DOM 19.3.1; esbuild; Three.js; React Three Fiber; ShaderGradient; camera-controls | MIT; giao diện, đồ họa và build |
-| Electron 45.4.1; electron-builder 26.18.0; electron-updater 6.8.11 | MIT; runtime và đóng gói/cập nhật |
+| Electron 45.4.1; electron-builder 26.18.1; electron-updater 6.8.11 | MIT; runtime và đóng gói/cập nhật |
 | Tesseract.js / WASM core 7.0.0 | Apache-2.0; OCR; model eng/vie theo notice của package |
 | ical.js 2.2.1 | MPL-2.0; đọc ICS |
 | PDF.js 6.5.438; Mammoth 1.13.0 | Apache-2.0 / BSD-2-Clause; PDF/DOCX |

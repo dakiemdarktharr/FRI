@@ -30,6 +30,7 @@ const dateHelpers = ['dateKey', 'dateOf', 'shiftDate', 'minutes'].map(name =>
 const desktopSeed = requiredMatch(/^const demo=\[[\s\S]*?^const seed=.*;$/m);
 const desktopExport = requiredMatch(/^ if\(command==='export'\).*$/m);
 const desktopRestore = requiredMatch(/^\$\('#backup-file'\)\.addEventListener\('change',async e=>\{[\s\S]*?^\}\);/m);
+const desktopComplete = requiredMatch(/^const complete=raw=>.*$/m);
 
 async function exportInDesktop(state) {
   let exported, message = '';
@@ -50,7 +51,8 @@ async function restoreInDesktop(backup, expected) {
   const restoreButton = {};
   const original = { version: 1, tasks: [], settings: { retainedDesktopSetting: true }, finished: [] };
   const sandbox = {
-    state: clone(original), today: '2026-11-23', window: { FriBackup: Backup }, escape: String,
+    state: clone(original), today: '2026-11-23', escape: String,
+    window: { FriBackup: Backup, FriPalettes: require('../../brand/palettes.cjs') }, applySettings: () => {},
     flush: async () => {}, restoreUndo: async () => {},
     $: selector => {
       if (selector === '#backup-file') return { addEventListener: (_, callback) => { handler = callback; } };
@@ -62,7 +64,7 @@ async function restoreInDesktop(backup, expected) {
     toast: message => { toast = message; }
   };
   vm.createContext(sandbox);
-  vm.runInContext(`${dateHelpers}\n${desktopRestore}`, sandbox);
+  vm.runInContext(`${dateHelpers}\n${desktopSeed}\n${desktopComplete}\n${desktopRestore}`, sandbox);
   const json = JSON.stringify(backup);
   await handler({ target: { files: [{ size: Buffer.byteLength(json), text: async () => json }], value: 'fixture.json' } });
   if (expected === null) {
@@ -73,7 +75,9 @@ async function restoreInDesktop(backup, expected) {
     assert.equal(confirmed, true, toast);
     await restoreButton.onclick();
     assert.equal(saved, true, toast);
-    assert.deepEqual(clone(sandbox.state), expected);
+    // Everything in the file is kept as it is; only fields it lacks get their default.
+    const defaults = clone(vm.runInContext('seed()', sandbox));
+    assert.deepEqual(clone(sandbox.state), { ...defaults, ...expected, settings: { ...defaults.settings, ...expected.settings } });
   }
 }
 

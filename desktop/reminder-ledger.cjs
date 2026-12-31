@@ -24,9 +24,10 @@ function createReminderLedger({directory,crypto}){
   claim(task,now){const operation=queue.then(async()=>{await init();const key=receiptKey(task);if(receipts[key])return false;const next=Object.fromEntries(Object.entries(receipts).filter(([,value])=>value.claimedAt>now-31*86400000));if(Object.keys(next).length>=30000)throw Error('Reminder receipt limit reached. Export calendar reminders for recovery.');next[key]={claimedAt:now,scheduledAt:new Date(task.date+'T'+task.time+':00').getTime()};await write(next);receipts=next;return true});queue=operation.catch(()=>{});return operation}
  };
 }
-function createReminderService({store,ledger,supported,notify,now=()=>Date.now(),intervalMs=15000}){
+function createReminderService({store,ledger,supported,notify,blocked=()=>{},now=()=>Date.now(),intervalMs=15000}){
  let stopped=false,running=false,lastError=null,attempted=0;let timer;
- const due=(task,clock)=>{const at=new Date(task.date+'T'+task.time+':00').getTime();return !task.done&&!task.cancelled&&task.status!=='cancelled'&&Number.isFinite(at)&&at-clock<=300000&&at-clock>=-60000};
+ // An all-day plan is stored as starting at 00:00. Nobody wants its notice at 23:55.
+ const due=(task,clock)=>{const at=new Date(task.date+'T'+task.time+':00').getTime();return !task.done&&!task.allDay&&!task.cancelled&&task.status!=='cancelled'&&Number.isFinite(at)&&at-clock<=300000&&at-clock>=-60000};
  async function tick(){
   if(stopped||running)return;running=true;
   try{
@@ -43,7 +44,7 @@ function createReminderService({store,ledger,supported,notify,now=()=>Date.now()
     if(stopped||!final?.settings?.reminders||!finalTask||receiptKey(finalTask)!==receiptKey(task)||!due(finalTask,now()))continue;
     notify(finalTask,final.settings);attempted++;lastError=null;
    }
-  }catch{lastError='REMINDER_NOT_SENT'}finally{running=false}
+  }catch{if(!lastError)try{blocked()}catch{}lastError='REMINDER_NOT_SENT'}finally{running=false}
  }
  return {tick,start(){if(timer||stopped)return;timer=setInterval(()=>void tick(),intervalMs);timer.unref?.();void tick()},stop(){stopped=true;clearInterval(timer)},status(){return {mode:'while-app-running',attempted,error:lastError,deliveryVerified:false}}};
 }

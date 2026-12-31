@@ -16,8 +16,18 @@ function chatWindow(source) {
 
 function login(value) {
   if (process.platform !== 'linux') {
-    if (typeof value === 'boolean') app.setLoginItemSettings({openAtLogin:value});
-    return app.getLoginItemSettings().openAtLogin;
+    // Day starts under the plain app name with its own arguments. Sharing that name made
+    // each switch overwrite or remove the other. Earlier versions did share it.
+    const test = process.env.FRI_TEST_MODE === '1' ? '-test-' + path.basename(app.getPath('userData')) : '';
+    const own = {name:'com.fri.calendar.meeting' + test}, shared = {name:'com.fri.calendar' + test};
+    const items = app.getLoginItemSettings(own).launchItems || [];
+    const earlier = items.find(item=>item.name===shared.name && item.scope==='user' && !item.args?.includes('--day-background'));
+    if (typeof value === 'boolean') {
+      app.setLoginItemSettings({...own,openAtLogin:value});
+      if (earlier) app.setLoginItemSettings({...shared,openAtLogin:false});
+      return value;
+    }
+    return items.some(item=>item.name===own.name && item.scope==='user' && item.enabled) || !!earlier?.enabled;
   }
   const entry = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'autostart', 'fri-meeting-agent.desktop');
   if (value === false) fs.rmSync(entry, {force:true});

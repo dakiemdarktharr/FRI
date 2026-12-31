@@ -13,6 +13,8 @@ function createReader(){
   lines.on('line',line=>{if(instance!==child||!pending)return;try{const value=JSON.parse(line);pending.resolve(value);pending=null}catch{}});
   const failed=error=>{if(instance!==child)return;pending?.reject(error);pending=null;child=null};
   instance.stderr.on('data',()=>{});instance.on('error',failed);
+  // Writing to a reader that just died is reported by the write callback below.
+  instance.stdin.on('error',()=>{});
   instance.on('exit',()=>failed(Error('Reader unavailable')));
  }
  return {stop,query(hwnd=0,needle='',options={}){

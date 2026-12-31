@@ -11,7 +11,7 @@ struct FRICompleteTaskIntent: AppIntent {
     init(taskID: String) { self.taskID = taskID }
 
     func perform() async throws -> some IntentResult {
-        try CalendarStore.shared().complete(taskID)
+        try CalendarStore.configured().complete(taskID)
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["fri.appointment.\(taskID)"])
         center.removeDeliveredNotifications(withIdentifiers: ["fri.appointment.\(taskID)"])

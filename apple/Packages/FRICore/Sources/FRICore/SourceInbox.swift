@@ -11,6 +11,12 @@ public struct PreparedSource: Codable, Equatable, Identifiable, Sendable {
     public var status: String?
     public var settings: SourceRow?
     public var warnings: [String]?
+    // Written by the web and desktop calendars. A backup is refused when a
+    // field cannot be kept, so these have to survive the round trip.
+    public var scope: String?
+    public var sourceTimestamp: JSONValue?
+    public var localSources: Int?
+    public var modelCalls: Int?
 
     public init(label: String, rows: [SourceRow], links: [String] = [], warnings: [String] = []) {
         let batchID = UUID().uuidString
@@ -32,6 +38,7 @@ public struct SavedSource: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var label: String
     public var links: [String]?
+    public var scope: String?
     public var readAt: Double?
 }
 
@@ -166,6 +173,16 @@ public final class SourcePlanner {
 
     public func normalized(_ row: SourceRow, userDecision: Bool = false) throws -> SourceRow {
         try call("FriImport", "normalize", [argument(row), ["userDecision": userDecision]], as: SourceRow.self)
+    }
+
+    /// A time or length the user gave ends an all-day plan.
+    public static func clearAllDayIfTimed(_ row: SourceRow) -> SourceRow {
+        let time = row["time"]?.string ?? "", duration = row["duration"]?.number ?? 0
+        guard row["allDay"]?.bool == true,
+              (!time.isEmpty && time != "00:00") || (duration > 0 && duration != 1440) else { return row }
+        var result = row
+        result["allDay"] = .bool(false)
+        return result
     }
 
     public func question(_ row: SourceRow) throws -> [String]? {

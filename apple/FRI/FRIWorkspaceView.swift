@@ -300,7 +300,7 @@ struct FRIWorkspaceView: View {
         .environment(\.dynamicTypeSize, effectiveType)
         .preferredColorScheme(calendar.state.settings["theme"]?.string == "dark" ? .dark : .light)
         .onChange(of: calendar.state.active) { feedDays = 14 }
-        .onChange(of: calendar.state.settings["sounds"]?.bool) { oldValue, newValue in
+        .onChange(of: calendar.state.settings["sounds"]?.bool, initial: true) { oldValue, newValue in
             sound.setEnabled(newValue ?? true)
             if oldValue == false && newValue == true { sound.play(.click) }
         }

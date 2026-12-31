@@ -1,6 +1,8 @@
 'use strict';
 // Run from any directory: node apple/Tools/verify-backup-interop.cjs
 // Uses the shipping desktop validator/restore handler and actual Swift sources.
+// Without Xcode it still runs the desktop half and compares the stored fields
+// with the Swift declarations, so CI notices a field the Apple app would refuse.
 // This is a format/persistence contract test, not an Electron file-dialog test.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,14 +12,17 @@ const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const { validate } = require(path.join(root, 'desktop/store.cjs'));
-const source = fs.readFileSync(path.join(root, 'preview/app.js'), 'utf8');
+const Backup = require(path.join(root, 'preview/backup.cjs'));
+const Capture = require(path.join(root, 'preview/inline-capture.cjs'));
+const read = file => fs.readFileSync(path.join(root, file), 'utf8').replaceAll('\r\n', '\n');
+const source = read('preview/app.js'), intake = read('preview/smart-intake.js');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'fri-backup-interop-'));
 const clone = value => JSON.parse(JSON.stringify(value));
 
-function requiredMatch(pattern) {
-  const match = source.match(pattern);
+function requiredMatch(pattern, from = source, group = 0) {
+  const match = from.match(pattern);
   assert.ok(match, 'Desktop source changed; update the harness extraction before trusting this check');
-  return match[0];
+  return match[group];
 }
 
 const dateHelpers = ['dateKey', 'dateOf', 'shiftDate', 'minutes'].map(name =>
@@ -27,26 +32,26 @@ const desktopExport = requiredMatch(/^ if\(command==='export'\).*$/m);
 const desktopRestore = requiredMatch(/^\$\('#backup-file'\)\.addEventListener\('change',async e=>\{[\s\S]*?^\}\);/m);
 
 async function exportInDesktop(state) {
-  let exported;
+  let exported, message = '';
   const sandbox = {
-    command: 'export', state, today: '2026-11-23', Blob,
-    URL: { createObjectURL: blob => { exported = blob; return 'blob:fixture'; }, revokeObjectURL: () => {} },
-    document: { createElement: () => ({ click() {} }) }, setTimeout: () => {}, toast: () => {}
+    command: 'export', state, today: '2026-11-23', pendingSaves: 0, flush: async () => {}, window: { FriBackup: Backup },
+    downloadFile: (_, text) => { exported = text; }, toast: text => { message = text; }
   };
-  vm.runInNewContext(`(() => {${desktopExport}\n})()`, sandbox);
-  assert.ok(exported, 'Desktop export must produce a file');
-  return JSON.parse(await exported.text());
+  await vm.runInNewContext(`(async () => {${desktopExport}\n})()`, sandbox);
+  assert.ok(exported, 'Desktop export must produce a file: ' + message);
+  return JSON.parse(exported);
 }
 
-async function restoreInDesktop(backup, expectedTasks) {
+async function restoreInDesktop(backup, expected) {
   // Execute the real handler. Stub only browser presentation and disk-save hooks.
-  // The initial state has different settings so the existing tasks-only restore
-  // behavior is explicit and cannot be mistaken for full-state interoperability.
+  // The initial state has different settings, so a restore that keeps any of
+  // them is not mistaken for a complete one.
   let handler, confirmed = false, saved = false, toast = '';
   const restoreButton = {};
   const original = { version: 1, tasks: [], settings: { retainedDesktopSetting: true }, finished: [] };
   const sandbox = {
-    state: clone(original), today: '2026-11-23',
+    state: clone(original), today: '2026-11-23', window: { FriBackup: Backup }, escape: String,
+    flush: async () => {}, restoreUndo: async () => {},
     $: selector => {
       if (selector === '#backup-file') return { addEventListener: (_, callback) => { handler = callback; } };
       if (selector === '#restore-backup') return restoreButton;
@@ -60,22 +65,65 @@ async function restoreInDesktop(backup, expectedTasks) {
   vm.runInContext(`${dateHelpers}\n${desktopRestore}`, sandbox);
   const json = JSON.stringify(backup);
   await handler({ target: { files: [{ size: Buffer.byteLength(json), text: async () => json }], value: 'fixture.json' } });
-  if (expectedTasks === null) {
+  if (expected === null) {
     assert.equal(confirmed, false);
-    assert.match(toast, /not a valid/);
+    assert.notEqual(toast, '');
     assert.deepEqual(clone(sandbox.state), original);
   } else {
     assert.equal(confirmed, true, toast);
-    restoreButton.onclick();
-    assert.equal(saved, true);
-    assert.deepEqual(clone(sandbox.state.tasks), expectedTasks.map(task => ({
-      ...task, done: !!task.done, kind: task.kind === 'deadline' ? 'deadline' : 'schedule'
-    })));
-    assert.deepEqual(clone(sandbox.state.settings), original.settings);
+    await restoreButton.onclick();
+    assert.equal(saved, true, toast);
+    assert.deepEqual(clone(sandbox.state), expected);
   }
 }
 
-async function main() {
+// One source as the shipping import form stores it, and one plan added by Day.
+function storedSource() {
+  const context = {
+    uid: () => 'qa-source', label: String, files: [], links: [], scope: '', data: new Map([['sourceTimestamp', '2026-11-20T09:00']]),
+    defaults: { workStart: 540, workEnd: 1080, sessionMinutes: 60, breakMinutes: 10 }
+  };
+  const batch = vm.runInNewContext('(' + requiredMatch(/const batch=(\{.*?\}),token=/, intake, 1) + ')', context);
+  const count = { localSources: 1, modelCalls: 0 };
+  vm.runInNewContext(requiredMatch(/batch\.localSources=localSources;batch\.modelCalls=modelCalls;/, intake), { batch, ...count });
+  batch.status = 'attention';
+  batch.rows = [{ title: 'Vật lý', date: '', kind: 'schedule', sourceKey: 'qa-row' }];
+  const library = vm.runInNewContext('(' + requiredMatch(/sourceLibrary=\[(\{id:batch\.id,.*?readAt:Date\.now\(\)\})/, intake, 1) + ')', { ...context, batch });
+  return clone({ batch, library });
+}
+
+function capturedState(state) {
+  const text = 'Meet the design team on 25/11/2026 at 3 pm', proposal = Capture.analyze(text, { now: Date.parse('2026-11-23T08:00:00Z') });
+  const input = { title: proposal.title, date: proposal.date, time: proposal.time, duration: 30, confirmOverlap: true };
+  return Capture.addToState(state, input, proposal, 'day-inline').state;
+}
+
+// CalendarBackup.readPreview refuses a file with a field Swift cannot keep.
+function assertSwiftKeeps(state) {
+  const core = 'apple/Packages/FRICore/Sources/FRICore/';
+  const fields = (file, name) => {
+    const body = requiredMatch(new RegExp(`^public struct ${name}\\b[^{]*\\{([\\s\\S]*?)^\\}`, 'm'), read(core + file), 1);
+    return [...body.matchAll(/^    public var (\w+)(?=[:, ])[^{\n]*$/gm)].map(match => match[1]);
+  };
+  const check = (items, known, what) => {
+    assert.ok(known.length > 2, 'No Swift fields found for ' + what);
+    for (const item of items) for (const key of Object.keys(item)) {
+      if (item[key] !== null) assert.ok(known.includes(key), `The Apple app refuses a backup with ${what}.${key}`);
+    }
+  };
+  check([state], fields('CalendarState.swift', 'CalendarState'), 'state');
+  check([...state.tasks, ...state.drafts], fields('CalendarState.swift', 'Appointment'), 'appointment');
+  check(state.importQueue, fields('SourceInbox.swift', 'PreparedSource'), 'importQueue');
+  check(state.sourceLibrary, fields('SourceInbox.swift', 'SavedSource'), 'sourceLibrary');
+}
+
+// The checksum is recalculated, so a reader has to refuse the calendar itself.
+async function sealed(backup) {
+  const { integrity, ...data } = backup;
+  return { ...data, integrity: { algorithm: integrity.algorithm, value: await Backup.digest(data) } };
+}
+
+function buildProbe() {
   const core = path.join(root, 'apple/Packages/FRICore');
   const sources = path.join(temporary, 'Sources/BackupProbe');
   fs.mkdirSync(sources, { recursive: true });
@@ -91,27 +139,65 @@ let package = Package(name: "BackupProbe", platforms: [.macOS(.v14)],
   assert.equal(build.status, 0, build.stdout + build.stderr);
   const bin = spawnSync('xcrun', [...args, '--show-bin-path'], { encoding: 'utf8' });
   assert.equal(bin.status, 0, bin.stderr);
-  const executable = path.join(bin.stdout.trim(), 'BackupProbe');
+  return path.join(bin.stdout.trim(), 'BackupProbe');
+}
+
+async function main() {
+  const executable = process.platform === 'darwin' ? buildProbe() : null;
   const state = vm.runInNewContext(`${dateHelpers}\nlet today='2026-11-23';\n${desktopSeed}\nseed()`);
-  const fixture = { format: 'fri-backup', schema: 1, state: clone(state) };
+  const { batch, library } = storedSource();
+  const fixture = { state: capturedState(clone(state)) };
   fixture.state.tasks.push({ id: 'desktop-deadline', title: 'Hạn nộp — 🗓️', date: '2026-11-24',
     time: '23:59', duration: 0, kind: 'deadline', category: 'Work', location: '', notes: 'First\nSecond, third', done: false });
   fixture.state.drafts = [{ ...fixture.state.tasks[0], id: 'unfinished-import', title: 'Chưa chọn giờ',
     date: '', time: '', duration: 0, kind: 'schedule', done: false, sourceKey: 'fixture:unfinished' }];
-  fixture.state.importQueue = [{ id: 'qa-source', label: 'Timetable', rows: [{ title: 'Vật lý', date: '', kind: 'schedule', sourceKey: 'qa-row' }],
-    links: [], warnings: [], status: 'attention', settings: { workStart: 540, workEnd: 1080 } }];
-  fixture.state.sourceLibrary = [{ id: 'qa-source', label: 'Timetable', links: [], readAt: 1 }];
+  fixture.state.importQueue = [batch];
+  fixture.state.sourceLibrary = [library];
   fixture.state.settings.futureOption = { nested: [true, 3.5, 'giữ nguyên', null] };
-  assert.deepEqual(await exportInDesktop(fixture.state), fixture);
   validate(fixture.state);
-  await restoreInDesktop(fixture, fixture.state.tasks);
+  const exported = await exportInDesktop(fixture.state);
+  assert.equal(exported.schema, 2);
+  assert.deepEqual(exported.state, fixture.state);
+  Object.assign(fixture, exported);
+  await restoreInDesktop(fixture, fixture.state);
+  await restoreInDesktop({ format: 'fri-backup', schema: 1, state: fixture.state }, fixture.state);
+  console.log('PASS desktop export → desktop restore, schema 2 and 1');
+  assertSwiftKeeps(fixture.state);
+  console.log('PASS every field the web and desktop calendars store has a Swift property');
+
+  const mutations = [
+    ['wrong schema', data => { data.schema = 3; }],
+    ['duplicate IDs', data => { data.state.tasks.push(clone(data.state.tasks[0])); }],
+    ['invalid date', data => { data.state.tasks[0].date = '2026-02-30'; }],
+    ['crosses midnight', data => { data.state.tasks[0].time = '23:59'; }],
+    ['nonzero deadline', data => { data.state.tasks.at(-1).duration = 1; }],
+    ['title beyond UTF-16 limit', data => { data.state.tasks[0].title = '🗓'.repeat(81); }]
+  ];
+  const refused = [];
+  for (const [name, mutate] of mutations) {
+    const invalid = clone(fixture);
+    mutate(invalid);
+    refused.push([name, await sealed(invalid)]);
+  }
+  const changed = clone(fixture);
+  changed.state.tasks[0].title += '!';
+  refused.push(['a file changed after the export', changed]);
+  for (const [name, invalid] of refused) {
+    await restoreInDesktop(invalid, null);
+    console.log(`PASS desktop rejects ${name}`);
+  }
+  if (!executable) {
+    console.log('LIMIT: no Xcode here, so the Swift reader itself was not run.');
+    return;
+  }
+
   const input = path.join(temporary, 'desktop.json');
   const output = path.join(temporary, 'native.json');
   fs.writeFileSync(input, JSON.stringify(fixture));
   const converted = spawnSync(executable, [input, output], { encoding: 'utf8' });
   assert.equal(converted.status, 0, converted.stderr);
   const native = JSON.parse(fs.readFileSync(output, 'utf8'));
-  validate(native.state);
+  await Backup.parse(native);
   assert.deepEqual(native.state.importQueue, fixture.state.importQueue);
   assert.deepEqual(native.state.sourceLibrary, fixture.state.sourceLibrary);
   assert.deepEqual(native.state.tasks.slice(0, -1), fixture.state.tasks);
@@ -119,30 +205,21 @@ let package = Package(name: "BackupProbe", platforms: [.macOS(.v14)],
     assert.deepEqual(native.state[key], fixture.state[key], `Swift lost ${key}`);
   }
   assert.equal(native.state.tasks.at(-1).title, 'Lịch từ Swift — ☕️');
-  await restoreInDesktop(native, native.state.tasks);
+  await restoreInDesktop(native, native.state);
   console.log('PASS desktop seed + deadline + unfinished draft → encrypted Swift store → reopen → native export → desktop restore');
 
-  const mutations = [
-    ['wrong schema', data => { data.schema = 2; }],
-    ['duplicate IDs', data => { data.state.tasks.push(clone(data.state.tasks[0])); }],
-    ['invalid date', data => { data.state.tasks[0].date = '2026-02-30'; }],
-    ['crosses midnight', data => { data.state.tasks[0].time = '23:59'; }],
-    ['zero-minute schedule', data => { data.state.tasks[0].duration = 0; }],
-    ['nonzero deadline', data => { data.state.tasks.at(-1).duration = 1; }],
-    ['title beyond UTF-16 limit', data => { data.state.tasks[0].title = '🗓'.repeat(81); }]
-  ];
-  for (const [name, mutate] of mutations) {
-    const invalid = clone(fixture);
-    mutate(invalid);
-    await restoreInDesktop(invalid, null);
+  // The desktop calendar accepts this one as a plan without a length.
+  const zero = clone(fixture);
+  zero.state.tasks[0].duration = 0;
+  for (const [name, invalid] of [...refused, ['zero-minute schedule', await sealed(zero)]]) {
     fs.writeFileSync(input, JSON.stringify(invalid));
     const before = fs.readFileSync(output);
     const rejected = spawnSync(executable, [input, output], { encoding: 'utf8' });
     assert.equal(rejected.status, 1, `${name}: ${rejected.stderr}`);
     assert.deepEqual(fs.readFileSync(output), before, `${name}: output was overwritten`);
-    console.log(`PASS both readers reject ${name}`);
+    console.log(`PASS Swift rejects ${name}`);
   }
-  console.log('LIMIT: desktop restore imports appointments only; native retains full compatible state. No GUI, signing or release claim.');
+  console.log('LIMIT: no GUI, signing or release claim.');
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; })

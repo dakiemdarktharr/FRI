@@ -157,6 +157,24 @@ private func withStore(_ action: (CalendarStore, URL) async throws -> Void) asyn
     }
 }
 
+#if os(macOS)
+@Test func configuredStoreFollowsTheStorageModeOfTheApp() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    func bundle(_ mode: String) throws -> Bundle {
+        let root = directory.appending(path: mode + ".bundle"), contents = root.appending(path: "Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info = ["CFBundleIdentifier": "fri.tests." + mode, "FRIStorageMode": mode]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appending(path: "Info.plist"))
+        return try #require(Bundle(url: root))
+    }
+    _ = try CalendarStore.configured(bundle: bundle("standalone"))
+    // Without an App Group the shared store has to fail, not fall back.
+    #expect(throws: CalendarError.self) { try CalendarStore.configured(bundle: bundle("shared")) }
+}
+#endif
+
 @Test func invalidRestorePreservesCalendarAndRecoverySnapshot() async throws {
     try await withStore { store, directory in
         let original = task("Keep the original", time: "09:00", duration: 30)

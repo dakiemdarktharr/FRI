@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 @preconcurrency import Security
 import XCTest
 @testable import FRIMac
@@ -212,6 +213,56 @@ final class FRISpotifyConnectTests: XCTestCase {
         let deleted = try await keychain.read()
         XCTAssertNil(deleted)
         XCTAssertEqual(defaults.string(forKey: "FRI.Spotify.ClientID"), clientID)
+    }
+
+    func testARotatedTokenSurvivesALockedKeychain() async throws {
+        let domain = "fri.spotify.tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        let directory = FileManager.default.temporaryDirectory.appending(path: domain)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            defaults.removePersistentDomain(forName: domain)
+        }
+        var interactionAllowed = DarwinBoolean(true)
+        XCTAssertEqual(SecKeychainGetUserInteractionAllowed(&interactionAllowed), errSecSuccess)
+        XCTAssertEqual(SecKeychainSetUserInteractionAllowed(false), errSecSuccess)
+        defer { _ = SecKeychainSetUserInteractionAllowed(interactionAllowed.boolValue) }
+        let password = UUID().uuidString
+        var created: SecKeychain?
+        XCTAssertEqual(SecKeychainCreate(directory.appending(path: "test.keychain").path, UInt32(password.utf8.count),
+                                         password, false, nil, &created), errSecSuccess)
+        let file = try XCTUnwrap(created)
+        defer { _ = SecKeychainDelete(file) }
+        let keychain = FRISpotifyKeychain(service: domain, isolatedKeychain: file)
+        try await keychain.write(.init(access: "stale", refresh: "first-refresh", expiry: .now.addingTimeInterval(-60)))
+        defaults.set(clientID, forKey: "FRI.Spotify.ClientID")
+        let used = OSAllocatedUnfairLock(initialState: false)
+        let api = FRISpotifyAPI { request in
+            if request.url?.host == "accounts.spotify.com" {
+                // Spotify accepts a rotated refresh token only once.
+                let repeated = used.withLock { value in
+                    let before = value
+                    value = true
+                    return before
+                }
+                if repeated { return (400, Data("{\"error\":\"invalid_grant\"}".utf8), nil) }
+                return (200, Data("""
+                    {"access_token":"updated","refresh_token":"rotated","expires_in":3600}
+                    """.utf8), nil)
+            }
+            if request.url?.path.hasSuffix("/devices") == true { return (200, Data("{\"devices\":[]}".utf8), nil) }
+            return (204, Data(), nil)
+        }
+        let connection = FRISpotifyConnect(api: api, keychain: keychain, defaults: defaults)
+        await connection.load()
+        XCTAssertEqual(SecKeychainLock(file), errSecSuccess)
+        await connection.poll()
+        XCTAssertNotNil(connection.message, "The token could not be stored")
+        XCTAssertEqual(SecKeychainUnlock(file, UInt32(password.utf8.count), password, true), errSecSuccess)
+        await connection.poll()
+        XCTAssertTrue(connection.connected)
+        XCTAssertNil(connection.message)
     }
 
     func testOnlyARevokedRefreshTokenEndsTheSession() async throws {

@@ -30,7 +30,7 @@ export function homeHTML(){
   <section class="deck" id="download" aria-labelledby="h-get"><div class="wrap split top"><h2 id="h-get">${t('getFri')}</h2><ul class="gets" id="gets"></ul></div></section>
   ${footerHTML()}`;
 }
-export const footerHTML=()=>`<footer><div class="water foot" id="foot"><div class="mark-space" id="mark-space" role="img" aria-label="fri."></div></div><div class="deck shore"><div class="wrap foot-row"><p>${t('brandLine')}</p><nav aria-label="Footer"><a href="${window.FRI.href('app')}" data-go="app">${t('openCalendar')}</a><a href="${window.FRI.href('pricing')}" data-go="pricing">${t('pricing')}</a><a href="https://github.com/dakiemdarktharr/FRI" target="_blank" rel="noopener">${t('source')}</a></nav></div></div></footer>`;
+export const footerHTML=()=>`<footer><div class="water foot" id="foot"><div class="mark-space" id="mark-space" role="img" aria-label="fri."></div></div><div class="deck shore"><div class="wrap foot-row"><p>${t('brandLine')}</p><nav aria-label="${t('footerNav')}"><a href="${window.FRI.href('app')}" data-go="app">${t('openCalendar')}</a><a href="${window.FRI.href('pricing')}" data-go="pricing">${t('pricing')}</a><a href="https://github.com/dakiemdarktharr/FRI" target="_blank" rel="noopener">${t('source')}</a></nav></div></div></footer>`;
 
 const label=(title,time)=>`<b>${esc(title)}</b><i>${esc(time)}</i>`;
 
@@ -76,7 +76,7 @@ export function mountHome({pool,root,go,announce}){
   input.addEventListener('focus',()=>{if(input.value===t('example'))input.select()},sig);
   form.addEventListener('submit',e=>{e.preventDefault();const text=input.value.trim();let p=parse(text);
     if(!p&&text.length>2){const guess=parse(text+' '+(state.lang==='vi'?'hôm nay 09:00':'today at 9:00'));if(guess)p={...guess,date:'',time:''}}
-    if(!p){answer.innerHTML=`<p class="err">${t('needPlan')}</p>`;input.focus();return}ask({title:p.title[0].toUpperCase()+p.title.slice(1),date:p.date,time:p.time,duration:Math.max(p.duration,30),color:'coral',text})},sig);
+    if(!p){answer.innerHTML=`<p class="err">${t('needPlan')}</p>`;input.focus();return}ask({title:p.title[0].toUpperCase()+p.title.slice(1),date:p.date,time:p.time,duration:Math.max(p.duration,30),color:'coral',text,moves:p.requiresNewConfirmation})},sig);
   function ask(p){
     if(!p.date){const days=daysFor(today,7).map((_,i)=>shift(today,i));choices(t('pickDay'),days.map(d=>[d,dayShort(date(d))+' '+date(d).getDate()]),d=>ask({...p,date:d}));return}
     if(!p.time){choices(t('pickTime'),['09:00','12:00','15:00','18:00'].map(v=>[v,clock(v)]),v=>ask({...p,time:v}));return}
@@ -88,7 +88,7 @@ export function mountHome({pool,root,go,announce}){
     const cx=to.x+to.w/2,cz=to.y+to.h/2;
     pool.card(cardTexture('note',{text:p.text}),{x:cx,z:cz,w:Math.max(150,to.w*1.1),h:84,rot:(Math.random()-.5)*.5,delay:80,onLand(c){pool.sink(c,260);setTimeout(()=>{if(off.signal.aborted)return;mine=p;hero();pool.splash(cx,cz,.7);
       answer.innerHTML=`<p>${esc(t('landed',{title:p.title,when:when(p.date,p.time)}))}</p><button type="button" class="btn dark" id="keep"><span>${t('keep')}</span></button><button type="button" class="btn quiet" id="another"><span>${t('another')}</span></button>`;
-      $('#keep').onclick=()=>go('app',{plan:{title:p.title,date:p.date,time:p.time,duration:p.duration}});$('#another').onclick=()=>{answer.innerHTML='';form.classList.remove('sent');input.value='';input.focus()};btn.disabled=false;form.classList.remove('sent')},pool.reduced||!pool.gl?0:620)}});
+      $('#keep').onclick=()=>go('app',{plan:{title:p.title,date:p.date,time:p.time,duration:p.duration,moves:p.moves}});$('#another').onclick=()=>{answer.innerHTML='';form.classList.remove('sent');input.value='';input.focus()};btn.disabled=false;form.classList.remove('sent')},pool.reduced||!pool.gl?0:620)}});
     if(innerHeight<760||small())$('#hero-water').scrollIntoView({block:'end',behavior:pool.reduced?'auto':'smooth'});
   }
   // ---- 2. the storm of messages, then a tidy week

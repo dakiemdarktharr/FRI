@@ -19,15 +19,23 @@ function sample(){
     mk(7,t('statistics'),3,'09:00',90,'Class'),mk(8,t('team'),3,'14:00',120,'Work'),mk(9,t('report'),4,'17:00',0,'Work'),mk(10,t('seminar'),4,'10:00',120,'Class'),mk(11,t('brunch'),5,'11:00',90,'Personal'),mk(12,t('gym'),6,'17:00',60,'Personal')]};
 }
 // The calendar outlives the page: going home and back does not reload it.
-let store=null,cal=null,saved=null,mode='',loading=null,notice='',onChange=()=>{};
+let store=null,cal=null,saved=null,mode='',loading=null,trouble=null,onChange=()=>{};
 // A plan still being typed when the page is drawn again or left. The next page opens it as it was.
 let unsaved=null;
 function load(){
   return loading||=(async()=>{
     try{store=Store.create();const r=await store.loadState();saved=r.state;cal=r.state||sample();mode=r.state?'saved':'sample';
-      store.onState(r=>{if(r?.state&&!State.same(r.state,saved)){saved=r.state;cal=r.state;mode='saved';onChange()}})}
-    catch(e){cal=sample();mode='memory';notice=t('memory')+(reason(e)?' '+reason(e):'')}
+      listen()}
+    catch(e){cal=empty();mode='memory';trouble=e}
   })();
+}
+const listen=()=>store.onState(r=>{if(r?.state&&!State.same(r.state,saved)){saved=r.state;cal=r.state;mode='saved';onChange()}});
+// This browser had a calendar and its database is gone. Only a backup the person picks may start a new one.
+const missing=()=>mode==='memory'&&trouble?.code==='FRI_DATABASE_MISSING';
+async function recover(next){
+  const use=r=>{saved=cal=r.state;mode='saved';trouble=null;listen()};
+  try{use(await store.startFrom(next));return ''}
+  catch(e){if(e?.code==='FRI_STALE_STATE')try{const r=await store.loadState();if(r.state){use(r);return t('conflictStale')}}catch{}return t('saveFail',{why:reason(e)}).trim()}
 }
 // The sample week ends only when a real calendar is saved or found, never by a save that failed.
 async function persist(next,base=saved,first=false){ // answers with an error text, or nothing
@@ -55,6 +63,7 @@ export const appHTML=()=>`<section class="deck app-deck" id="app-deck"><h1 class
   <button class="btn quiet" id="bring"><span>${t('importT')}</span></button><button class="btn quiet" id="more" popovertarget="more-menu"><span>${t('more')}</span></button>
   <div class="menu" id="more-menu" popover><button class="phone" data-for="today">${t('today')}</button><button class="phone" data-for="bring">${t('importT')}</button><button id="m-backup">${t('backup')}</button><button id="m-restore">${t('restore')}</button><button id="m-ics">${t('exportIcs')}</button>${window.FRI.file?'':`<a href="/app/classic/">${t('classic')}</a>`}<input type="file" id="restore-file" accept=".json,application/json" hidden></div></div>
   <div class="sample" id="sample" hidden><b>${t('sampleBar')}</b><button class="btn quiet" id="fresh"><span>${t('startMine')}</span></button></div>
+  <div class="sample" id="unsaved" role="alert" hidden><b></b><button class="btn quiet" id="find-backup" hidden><span>${t('restore')}</span></button></div>
   <div class="days app-days" id="app-days"></div><div class="wrap agenda" id="agenda" hidden></div></section>
   <div class="water" id="app-water"></div>
   <form class="composer dock" id="dock" autocomplete="off"><label class="sr" for="dock-text">${t('typePlan')}</label><input id="dock-text" maxlength="300" placeholder="${esc(t('addPlaceholder'))}"><button class="btn loud" type="submit"><span>${t('add')}</span></button></form>
@@ -73,6 +82,9 @@ export function mountApp({pool,root,go,data,toast}){
   async function commit(next,say,{undo=true,clear=false}={}){
     const before=cal,first=mode==='sample'&&clear;
     if(first)next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-'))};
+    // A day marked as finished is open again once it has something new to do.
+    const was=new Map(before.tasks.map(p=>[p.id,p])),again=new Set(next.tasks.filter(p=>{const q=was.get(p.id);return !p.done&&(!q||q.done||q.date!==p.date)}).map(p=>p.date));
+    if(next.finished?.some(d=>again.has(d)))next={...next,finished:next.finished.filter(d=>!again.has(d))};
     const back=undo&&say&&!first?inverse(next,before):null,bad=await persist(next,first?null:saved,first);
     // Another tab started the calendar first. What was added here is new, so it goes on top.
     if(bad&&first&&mode==='saved')return commit({...cal,tasks:[...cal.tasks,...next.tasks]},say,{undo});
@@ -97,20 +109,20 @@ export function mountApp({pool,root,go,data,toast}){
     for(const p of [...list].sort((a,b)=>mins(a.time)-mins(b.time)||b.duration-a.duration)){const s=mins(p.time);if(s>=until){close();until=-1}const used=group.filter(g=>g.e>s).map(g=>g.c);let c=0;while(used.includes(c))c++;group.push({p,c,e:s+span(p)});until=Math.max(until,s+span(p))}
     close();return out;
   }
-  function label(p,slim,w){return slim?`<b>${esc(p.title||t('newPlan'))}</b>${w<112?'':`<i>${clock(p.time)}</i>`}`:`<b>${esc(p.title||t('newPlan'))}</b><i>${clock(p.time)}${!isDue(p)&&p.duration&&w>136?` – ${clock(hhmm(Math.min(1439,end(p))))}`:''}</i>${p.location?`<i>${esc(p.location)}</i>`:''}`}
+  function label(p,slim,w){return slim?`<b>${esc(p.title||t('newPlan'))}</b>${w<112?'':`<i>${p.allDay?t('allDay'):clock(p.time)}</i>`}`:`<b>${esc(p.title||t('newPlan'))}</b><i>${clock(p.time)}${!isDue(p)&&p.duration&&w>136?` – ${clock(hhmm(Math.min(1439,end(p))))}`:''}</i>${p.location?`<i>${esc(p.location)}</i>`:''}`}
   function mat(p,to,{slim=false,delay=0,live=true}={}){
     const id='p-'+p.id;let el=pool.items.get(id)?.el;
     if(!el){el=document.createElement('button');el.type='button';el.dataset.id=p.id;floats.append(el)}
     const cls='plan live c-'+colourOf(p)+(isDue(p)?' due':'')+(slim?' slim':'')+(p.done?' did':'')+(draft?.id===p.id?' editing':'');if(el.className!==cls)el.className=cls;
     const html=label(p,slim,to.w)+(live&&!isDue(p)?'<span class="grip"></span>':'');if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}
-    el.setAttribute('aria-label',`${p.title||t('newPlan')}, ${when(p.date,p.time)}${isDue(p)?', '+t('deadline'):''}${p.done?', '+t('done'):''}`);
+    el.setAttribute('aria-label',`${p.title||t('newPlan')}, ${p.allDay?dayLong(date(p.date))+', '+t('allDay'):when(p.date,p.time)}${isDue(p)?', '+t('deadline'):''}${p.done?', '+t('done'):''}`);
     pool.item(id,to,{el,color:colourOf(p),kind:p.kind,done:p.done,delay,bob:.7});
   }
   function render(opts){
     if(!cal){measureOnly(opts);return}
     const list=tasks(),look=query?'list':view,signature=look+(look==='week'?days()[0]:look==='month'?cursor.slice(0,7):'')+ui.lang,fresh=signature!==shown;shown=signature;
     document.body.dataset.view=look;$$('input[name=view]').forEach(e=>e.checked=e.value===view);$('.v-week').textContent=small()?t('day'):t('week');$('.v-month').textContent=t('month');$('.v-list').textContent=t('list');
-    $('#sample').hidden=mode!=='sample';agenda.hidden=look!=='list';$('#app-days').hidden=look==='list';
+    $('#sample').hidden=mode!=='sample';warn();agenda.hidden=look!=='list';$('#app-days').hidden=look==='list';
     period.textContent=look==='list'?(query?`“${query}”`:t('list')):look==='month'||small()?monthName(date(cursor)):range(date(days()[0]),date(days()[6]));
     $('#prev').disabled=$('#next').disabled=look==='list';
     water.replaceChildren();const keep=new Set();
@@ -121,6 +133,9 @@ export function mountApp({pool,root,go,data,toast}){
     for(const el of order){while(at&&!order.includes(at))at=at.nextElementSibling;if(at!==el){if(el!==document.activeElement)floats.insertBefore(el,at)}else at=at.nextElementSibling}
     measureOnly(opts);
   }
+  // Stays for as long as nothing is being saved.
+  function warn(){const bar=$('#unsaved'),b=$('b',bar),code=trouble?.code,text=mode!=='memory'?'':missing()?t('memoryLost'):!trouble||code==='FRI_STORAGE_BLOCKED'?t('memory'):[t('memoryClosed'),reason(trouble)].filter(Boolean).join(' ');
+    bar.hidden=!text;$('#find-backup').hidden=!missing();if(b.textContent!==text)b.textContent=text}
   const deckBottom=()=>{const r=$('#app-deck').getBoundingClientRect();return r.bottom+scrollY};
   function lanesBox(){const s=small();return {left:s?58:84,right:vw()-(s?14:32)-(panelOpen()&&!s?432:0)}}
   function drawWeek(list,fresh,keep){
@@ -149,11 +164,12 @@ export function mountApp({pool,root,go,data,toast}){
       show.forEach((p,j)=>{keep.add('p-'+p.id);mat(p,{x:x+9,y:top+y+36+j*27,w:w-20,h:24},{slim:true,live:false,delay:fresh?r*50+c*18:0})})}
   }
   let monthLanes=null;
+  let listed='';
   function drawList(list){
     const q=query.normalize('NFC').toLocaleLowerCase(),from=today(),hits=list.filter(p=>q?[p.title,p.location,p.notes].join(' ').normalize('NFC').toLocaleLowerCase().includes(q):p.date>=from).sort((a,b)=>key(a).localeCompare(key(b))).slice(0,400);
     let day='',html='';for(const p of hits){if(p.date!==day){html+=(day?'</ul>':'')+`<h3 class="${date(p.date).getDay()===5?'fri':''}">${esc(dayLong(date(p.date)))}</h3><ul>`;day=p.date}
       html+=`<li class="${p.done?'did':''}"><button type="button" class="line" data-open="${esc(p.id)}"><i class="pip c-${colourOf(p)}${isDue(p)?' due':''}"></i><time>${p.allDay?t('allDay'):clock(p.time)}</time><b>${esc(p.title)}</b><span>${esc(p.location)}</span></button><button type="button" class="btn quiet" data-done="${esc(p.id)}"><span>${p.done?t('notDone'):t('done')}</span></button></li>`}
-    agenda.innerHTML=html?html+'</ul>':`<p class="none">${q?esc(t('noResults',{q:query})):t('emptyList')}</p>`;
+    html=html?html+'</ul>':`<p class="none">${q?esc(t('noResults',{q:query})):t('emptyList')}</p>`;if(html!==listed)agenda.innerHTML=listed=html; // the same list again would only take the focus away
     grid=null;ghost=null;water.style.height=Math.max(150,innerHeight-deckBottom())+'px';
   }
   function measureOnly(opts){
@@ -253,7 +269,7 @@ export function mountApp({pool,root,go,data,toast}){
   }
   function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&mins(f.time.value)+ +f.duration.value>1440?['duration','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
   async function save({anyway=false,over=null}={}){
-    if(!check())return;const r=settle(over);if(told(r))return;const p=r.plan,hit=clash(p),known=!!base;
+    if(!check())return;const r=settle(over);if(told(r))return;const p=r.plan,known=!!base,hit=mode==='sample'&&!known?null:clash(p); // a first own plan replaces the sample week
     if(hit&&!anyway){footer(t('overlap',{title:hit.title}),()=>save({anyway:true,over}));return}
     if(!(known?await commit(withTask(p),t('saved')):await commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}))){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
     if(off.signal.aborted){if(unsaved?.draft.id===p.id)unsaved=null;return}
@@ -263,7 +279,7 @@ export function mountApp({pool,root,go,data,toast}){
     if(!check())return;const r=settle();if(told(r))return;if(!isDue(r.plan)){bothChanged([GROUPS[1]],live());return}const p=r.plan,known=!!base,hours=clamp(+$('#w-h').value||1,1,60),lead=clamp(+$('#w-d').value||1,1,60),others=(mode==='sample'&&!known?[]:cal.tasks).filter(q=>q.id!==p.id);
     const res=Import.plan([{title:'Work',kind:'task',operation:'create',dueDate:p.date,dueTime:p.time,effortMinutes:hours*60,leadDays:lead,sourceKey:'web-work-'+p.id+'-'+Date.now()}],others,{workStart:480,workEnd:1260,sessionMinutes:120});
     const blocks=res.tasks.filter(b=>b.kind!=='deadline');if(res.issues.length||!blocks.length){footer(t('notEnough'));return}
-    const made=blocks.map((b,i)=>({id:uid(),title:`${p.title.slice(0,150)} · ${i+1}`,date:b.date,time:b.time,duration:b.duration,kind:'schedule',category:p.category,location:'',notes:'',done:false,assignmentKey:'web-'+p.id,dueDate:p.date,dueTime:p.time}));
+    const made=blocks.map((b,i)=>({id:(mode==='sample'&&known?'example-':'')+uid(),title:`${p.title.slice(0,150)} · ${i+1}`,date:b.date,time:b.time,duration:b.duration,kind:'schedule',category:p.category,location:'',notes:'',done:false,assignmentKey:'web-'+p.id,dueDate:p.date,dueTime:p.time}));
     const next=withTask(p);if(!await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known}))return;
     draft=null;cursor=made[0].date;closePanel();made.forEach((b,i)=>setTimeout(()=>splashAt(b.id),i*110));
   }
@@ -271,11 +287,18 @@ export function mountApp({pool,root,go,data,toast}){
   // ---- typing a plan
   dock.addEventListener('submit',e=>{e.preventDefault();const input=$('#dock-text'),text=input.value.trim();if(!text){input.focus();return}
     let p=Capture.analyze(text,{typed:true}),d='',tm='';if(p){d=p.date;tm=p.time}else{const g=Capture.analyze(text+(ui.lang==='vi'?' hôm nay 09:00':' today at 9:00'),{typed:true});p=g?{...g}:{title:text,duration:60}}
-    const title=(p.title||text).trim(),plan=blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)});input.value='';input.blur();
-    if(!d||!tm||end(plan)>1440){open({...plan,date:d||cursor,time:tm||'09:00'},{hint:t('errDate')});return}
-    bring(plan)},sig);
-  async function bring(plan){const hit=mode==='sample'?null:clash(plan);cursor=plan.date;query='';$('#find').value='';if(view==='list')view='week';if(hit){render();open(plan,{hint:t('overlap',{title:hit.title})});return}
-    render();if(await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true})){splashAt(plan.id);showAt(plan.id)}}
+    const title=(p.title||text).trim();input.value='';input.blur();
+    bring(blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),p.requiresNewConfirmation)},sig);
+  // Every typed sentence ends up here, from this page and from the home page. What cannot be
+  // saved as it is opens in the editor with the reason, so nothing typed gets lost.
+  async function bring(plan,moves=false){
+    const timed=!!(plan.date&&plan.time),late=timed&&end(plan)>1440,hit=timed&&!late&&mode!=='sample'?clash(plan):null;
+    const hint=[moves&&t('movesPlan'),!timed?t('errDate'):late?t('errEnd'):hit&&t('overlap',{title:hit.title})].filter(Boolean).join(' ');
+    plan={...plan,date:plan.date||cursor,time:plan.time||'09:00'};cursor=plan.date;query='';$('#find').value='';if(view==='list')view='week';render();
+    if(hint){open(plan,{hint});return}
+    if(await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true})){splashAt(plan.id);showAt(plan.id)}
+    else if(!off.signal.aborted)open(plan,{hint:t('saveFail',{why:''}).trim()});
+  }
   function showAt(id){const it=pool.items.get('p-'+id);if(!it)return;const y=it.to.y-scrollY;if(y<deckBottom()-scrollY||y+it.to.h>innerHeight-100)scrollTo({top:Math.max(0,it.to.y-innerHeight/2),behavior:pool.reduced?'auto':'smooth'})}
 
   // ---- the pointer on the water
@@ -306,7 +329,7 @@ export function mountApp({pool,root,go,data,toast}){
   floats.addEventListener('pointerup',()=>endDrag(true),sig);floats.addEventListener('pointercancel',()=>endDrag(false),sig);
   const openId=id=>{const p=cal.tasks.find(q=>q.id===id);if(p&&draft?.id!==id)open(p)};
   floats.addEventListener('click',e=>{const el=e.target.closest('.plan.live');if(el&&!skip)openId(el.dataset.id)},sig);
-  root.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('.strip [data-day]'),f=e.target.closest('[data-done]');if(o)openId(o.dataset.open);if(d){cursor=d.dataset.day;render();$(`.strip [data-day="${cursor}"]`)?.focus({preventScroll:true})}if(f){const p=cal.tasks.find(q=>q.id===f.dataset.done);if(p)update({...p,done:!p.done},p.done?t('notDone'):t('done'))}},sig);
+  root.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('.strip [data-day]'),f=e.target.closest('[data-done]');if(o)openId(o.dataset.open);if(d){cursor=d.dataset.day;render();$(`.strip [data-day="${cursor}"]`)?.focus({preventScroll:true})}if(f){const p=cal.tasks.find(q=>q.id===f.dataset.done);if(p)update({...p,done:!p.done},p.done?t('notDone'):t('done')).then(()=>{if(document.activeElement===document.body)$(`[data-done="${CSS.escape(p.id)}"]`,agenda)?.focus({preventScroll:true})})}},sig);
   addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(drag){endDrag(false);return}if(panelOpen()&&!$('#more-menu').matches(':popover-open'))draft?askLeave(closePanel):closePanel()},sig);
 
   // ---- the bar
@@ -318,21 +341,24 @@ export function mountApp({pool,root,go,data,toast}){
   $('#more-menu').addEventListener('toggle',e=>{if(e.newState!=='open')return;const r=$('#more').getBoundingClientRect(),m=$('#more-menu');m.style.top=r.bottom+8+'px';m.style.left=clamp(r.right-m.offsetWidth,8,innerWidth-m.offsetWidth-8)+'px'},sig);
   const shutMenu=()=>$('#more-menu').hidePopover?.();
   $$('#more-menu .phone').forEach(b=>b.onclick=()=>{shutMenu();$('#'+b.dataset.for).click()});
-  $('#m-backup').onclick=async()=>{shutMenu();try{download(JSON.stringify(await Backup.create(cal)),'fri-backup-'+today()+'.json','application/json')}catch(e){toast(t('saveFail',{why:reason(e)}))}};
-  $('#m-ics').onclick=async()=>{shutMenu();try{const r=await Exporter.exportCalendar(cal);download(r.text,'fri-'+today()+'.ics','text/calendar');toast(t('exported',{n:r.count}))}catch(e){toast(t('saveFail',{why:reason(e)}))}};
-  $('#m-restore').onclick=()=>$('#restore-file').click();
-  $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>2*State.MAX_BYTES)throw Error(t('backupBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r.state))}catch(x){toast(t('readFail',{why:reason(x)}))}};
-  function confirmRestore(next){draft=null;panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p><div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
-    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const old=mode==='sample'?null:cal,back=old&&inverse(next,old),bad=await persist(next,saved,!old);closePanel();toast(bad||t('restored'),!bad&&back?undoAction(back):null)}}
+  $('#m-backup').onclick=async()=>{shutMenu();try{download(JSON.stringify(await Backup.create(cal)),'fri-backup-'+today()+'.json','application/json')}catch(e){toast(t('fileFail',{why:reason(e)}).trim())}};
+  $('#m-ics').onclick=async()=>{shutMenu();try{const r=await Exporter.exportCalendar(cal);download(r.text,'fri-'+today()+'.ics','text/calendar');toast(t('exported',{n:r.count}))}catch(e){toast(e?.code==='FRI_AMBIGUOUS_TIME'&&e.planDate&&e.planTime?t('clockChange',{title:e.planTitle||'',when:when(e.planDate,e.planTime)}):t('fileFail',{why:reason(e)}).trim())}};
+  $('#m-restore').onclick=$('#find-backup').onclick=()=>$('#restore-file').click();
+  $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>2*State.MAX_BYTES)throw Error(t('backupBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r))}catch(x){toast(t('readFail',{why:reason(x)}))}};
+  function confirmRestore({state:next,legacy,warnings=[]}){draft=null;
+    // The reader explains itself in Vietnamese only. An older backup always carries one warning, about its missing check.
+    const care=[legacy&&t('backupOld'),warnings.length>(legacy?1:0)&&t('backupPart')].filter(Boolean).join(' ');
+    panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p>${care?`<p class="err">${care}</p>`:''}<div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
+    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
   $('#bring').onclick=()=>askLeave(()=>{draft=null;ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
     importer=mountImport({panel,existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(!off.signal.aborted){closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
 
   // ---- arriving
   onChange=()=>{if(off.signal.aborted)return;if(drag)drag.late=true;else refresh()};
   const clockTick=setInterval(()=>{if(!drag&&!press&&!document.hidden&&grid)render()},60000);
-  load().then(()=>{if(off.signal.aborted)return;if(mode==='sample')cal=data?.plan?empty():sample();render({jump:true});if(notice){toast(notice);notice=''}
+  load().then(()=>{if(off.signal.aborted)return;if(mode==='sample')cal=data?.plan?empty():sample();render({jump:true});
     if(unsaved){const kept=unsaved;unsaved=null;resume(kept)}
-    if(data?.plan)bring(blank({...data.plan,duration:Math.max(15,data.plan.duration||60)}));
+    if(data?.plan){const {moves,...plan}=data.plan;bring(blank({...plan,duration:Math.max(15,plan.duration||60)}),moves)}
     else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' ')})}});
   // Nothing here is built for one width, so a resize only needs a new measure.
   return {fluid:true,measure:render,destroy(){if(draft&&$('#edit')&&JSON.stringify(draft)!==baseKey)unsaved={draft,base,start};off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};

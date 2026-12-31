@@ -18,7 +18,7 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  fs.writeFileSync(script,shipped.replace('https://getfri.vercel.app/app/',home));
  const context=await chromium.launchPersistentContext(path.join(dir,'profile'),{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:800}});t.after(()=>context.close());
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
- await worker.evaluate(()=>chrome.scripting.registerContentScripts([{id:'day-local-test',matches:['http://127.0.0.1/*'],js:['source-intent.cjs','inline-capture.cjs','content.js'],runAt:'document_idle',persistAcrossSessions:true}]));
+ await worker.evaluate(()=>chrome.scripting.registerContentScripts([{id:'day-local-test',matches:['http://127.0.0.1/*'],js:['source-intent.js','inline-capture.js','content.js'],runAt:'document_idle',persistAcrossSessions:true}]));
  const page=await context.newPage();await page.goto('http://127.0.0.1:'+server.address().port);await page.bringToFront();
  const cdp=await context.newCDPSession(page);
  const find=async className=>{
@@ -91,6 +91,20 @@ test('installed extension detects only edited inputs, handles IME and exact rang
  await page.locator('#sentence').evaluate(el=>{el.textContent='Hẹn phỏng vấn ngày mai 10h';el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:el.textContent}))});
  await page.locator('#sentence').focus();await new Promise(r=>setTimeout(r,850));assert.equal(await find('label'),null);
  fs.writeFileSync(path.join(out,'extension-receipt.json'),JSON.stringify({date:new Date().toISOString(),scope:'Installed MV3 extension; localhost contenteditable/input/textarea fixtures; real Chrome IME events; site permission dialog not automated',checks:['typed-only-no-history','trusted-input','exact-range-start-and-end','Vi-En','explicit-click-handoff','negative-intent','password-focus','input','textarea','rich-text-nodes-and-wrapping','layout-shift-without-input','clipped-source-withdrawal','IME-wait-and-finalize','no-programmatic-input']},null,2));
+});
+test('one press of the toolbar button starts Day in the page that is already open',{timeout:60000},async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fri-extension-press-')),ext=path.join(dir,'extension');fs.cpSync(path.resolve(__dirname,'../extension/dist'),ext,{recursive:true});
+ const manifest=JSON.parse(fs.readFileSync(path.join(ext,'manifest.json')));manifest.host_permissions=['http://127.0.0.1/*'];fs.writeFileSync(path.join(ext,'manifest.json'),JSON.stringify(manifest));
+ const server=http.createServer((_q,r)=>r.end('<!doctype html><title>Open page</title><textarea></textarea>'));await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
+ const context=await chromium.launchPersistentContext(path.join(dir,'profile'),{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext]});t.after(()=>context.close());
+ const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker'),url='http://127.0.0.1:'+server.address().port+'/',page=await context.newPage();await page.goto(url);await page.bringToFront();
+ // Only the permission question is answered here. Registering and starting the scripts is Chrome's own work.
+ await worker.evaluate(()=>{chrome.permissions.request=async()=>true;chrome.permissions.remove=async()=>true});
+ const press=()=>worker.evaluate(async url=>{const [tab]=await chrome.tabs.query({url:url+'*'});chrome.action.onClicked.dispatch(tab)},url);
+ const state=()=>worker.evaluate(async url=>{const [tab]=await chrome.tabs.query({url:url+'*'});return {badge:await chrome.action.getBadgeText({tabId:tab.id}),sites:(await chrome.scripting.getRegisteredContentScripts()).length}},url);
+ const settled=async want=>{let got;for(let i=0;i<50;i++){got={...await state(),labels:await page.locator('fri-day-label').count()};if(JSON.stringify(got)===JSON.stringify(want))return;await new Promise(r=>setTimeout(r,100))}assert.deepEqual(got,want)};
+ await press();await settled({badge:'ON',sites:1,labels:1});
+ await press();await settled({badge:'',sites:0,labels:0});
 });
 test('every website has its own switch, also next to a script registered by an earlier version',async()=>{
  const source=fs.readFileSync(path.resolve(__dirname,'../extension/background.js'),'utf8');

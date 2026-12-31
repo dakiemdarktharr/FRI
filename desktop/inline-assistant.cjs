@@ -6,22 +6,24 @@ const fileURL=name=>pathToFileURL(path.join(__dirname,name)).href;
 const filenames={settings:'inline-settings.html',chip:'inline-chip.html',editor:'inline-editor.html'};
 const blocked=name=>/^(?:FRI(?:$|\s*·)|Day\s*·|Codex\b|ChatGPT\b)|overlay|password|mật khẩu|sign[ -]?in|đăng nhập|payment|thanh toán|1password|bitwarden|keepass|lastpass|incognito|inprivate|private browsing/i.test(name);
 function createInlineAssistant({store,changed,showCalendar}){
- const windows=new Map(),suppressed=new Set();let selected=null,enabled=false,paused=false,locked=false,quitting=false,busy=false,timer,reader,engine,overlay,tray,proposal,previous='',stable=0,ocrAllowed=true,pollGeneration=0,lastVisibleRead=0;
+ const windows=new Map(),suppressed=new Set();let selected=null,enabled=false,paused=false,locked=false,quitting=false,busy=false,timer,reader,engine,overlay,tray,proposal,previous='',stable=0,ocrAllowed=true,pollGeneration=0,lastVisibleRead=0,failures=0,retryAt=0,loginState=null,lastNotice='',saveError='';
  let ocrResult=null,reviewDraft=null,activeEdit=null,lastDraft=null,excluded=[],lastError='',capability='waiting',mode='typing',loginWanted=true;const edits=Core.createEditTracker({delay:300});
  // Test-only, text-free timing receipts. Production never records typed text.
  let measuredText='',measuredId='',measuredRevision='';
  const metric=(phase,data={})=>{if(process.env.FRI_TEST_MODE==='1')app.emit('fri:day-metric',{phase,at:Date.now(),...data})};
  const loginOptions={name:process.env.FRI_TEST_MODE==='1'?'FRI-test-'+path.basename(app.getPath('userData')):'com.fri.calendar',args:app.isPackaged?['--day-background']:[app.getAppPath(),'--day-background']};
- const setLogin=value=>app.setLoginItemSettings({...loginOptions,openAtLogin:value});
+ const setLogin=value=>{loginState=null;app.setLoginItemSettings({...loginOptions,openAtLogin:value})};
+ // The registry is read once, then again when it may have changed, not on every poll.
+ const loginEnabled=()=>loginState??=app.getLoginItemSettings(loginOptions).launchItems.some(item=>item.name===loginOptions.name&&item.scope==='user'&&item.enabled);
  const settingsFile=path.join(app.getPath('userData'),'inline-preferences.json');
  try{const settings=JSON.parse(fs.readFileSync(settingsFile,'utf8'));loginWanted=settings.login!==false;mode=settings.mode==='visible'?'visible':'typing';ocrAllowed=settings.ocr!==false;enabled=settings.automatic===true;paused=settings.paused===true;excluded=Array.isArray(settings.excluded)?settings.excluded.filter(s=>typeof s==='string'&&s.length<100).slice(0,64):[]}catch{}
- function persist(){fs.writeFileSync(settingsFile,JSON.stringify({automatic:enabled,paused,ocr:ocrAllowed,excluded,mode,login:loginWanted}),{mode:0o600})}
+ function persist(){const pending=settingsFile+'.pending';try{fs.writeFileSync(pending,JSON.stringify({automatic:enabled,paused,ocr:ocrAllowed,excluded,mode,login:loginWanted}),{mode:0o600});fs.renameSync(pending,settingsFile);saveError=''}catch{saveError='Chưa lưu được thiết lập Day. Lựa chọn này chỉ dùng cho lần mở này.';try{fs.unlinkSync(pending)}catch{}}}
  let foreground;
  function isCurrent(){try{foreground ||= require('koffi').load('user32.dll').func('uintptr_t __stdcall GetForegroundWindow()');return selected&&BigInt(foreground())===BigInt(selected.hwnd)}catch{return false}}
- function notify(){const data={enabled,paused,locked,ocr:ocrAllowed,mode,capability,label:selected?.name||'',excluded,error:lastError,login:enabled?app.getLoginItemSettings(loginOptions).launchItems.some(item=>item.name===loginOptions.name&&item.scope==='user'&&item.enabled):loginWanted};windows.get('settings')?.webContents.send('fri:inline-data',data);return data}
+ function notify(){const data={enabled,paused,locked,ocr:ocrAllowed,mode,capability,label:selected?.name||'',excluded,error:saveError||lastError,login:enabled?loginEnabled():loginWanted},text=JSON.stringify(data);if(text!==lastNotice){lastNotice=text;windows.get('settings')?.webContents.send('fri:inline-data',data)}return data}
  function support(value){if(capability!==value){capability=value;notify()}}
  const alive=win=>win&&!win.isDestroyed();
- function closeHint(){const chip=windows.get('chip');if(alive(chip))chip.close();if(alive(overlay))overlay.close();overlay=null;proposal=null;}
+ function closeHint(){const chip=windows.get('chip');if(alive(chip))chip.destroy();if(alive(overlay))overlay.close();overlay=null;if(proposal){proposal=null;menu()}}
  function destroyReader(){reader?.stop();reader=null;const old=engine;engine=null;if(old)void old.then(worker=>worker.stop()).catch(()=>{})}
  function reset(keepEditing=false){pollGeneration++;previous='';stable=0;ocrResult=null;activeEdit=null;capability='waiting';if(!keepEditing){lastDraft=null;suppressed.clear();edits.reset()}closeHint()}
  function active(){return enabled}
@@ -45,7 +47,7 @@ function createInlineAssistant({store,changed,showCalendar}){
  }
  function open(){
   if(process.platform!=='win32')throw Error('Dùng ứng dụng Fri native trên macOS.');
-  start();
+  loginState=null;start();
   const win=make('settings',{width:520,height:620,minWidth:380,minHeight:460});if(win.webContents.getURL()){win.show();win.focus();notify()}
  }
  function start(){app.setAccessibilitySupportEnabled(true);if(!tray){tray=new Tray(path.join(__dirname,'resources/icon.png'));tray.on('click',()=>open());menu()}if(!timer)timer=setInterval(()=>void tick(),200)}
@@ -76,7 +78,8 @@ function createInlineAssistant({store,changed,showCalendar}){
   const hash=createHash('sha256').update(bytes).digest('hex');
   if(!ocrResult||ocrResult.hash!==hash){
    engine ||= require('./inline-ocr.cjs').createInlineOCR(app.getPath('userData'));
-   const rows=await(await engine).detect(bytes);
+   const starting=engine;let worker;try{worker=await starting}catch(error){if(engine===starting)engine=null;throw error}
+   const rows=await worker.detect(bytes);
    if(generation!==pollGeneration||!isCurrent())return null;
    ocrResult={hash,rows};
   }
@@ -86,7 +89,7 @@ function createInlineAssistant({store,changed,showCalendar}){
   return {item:row.item,rects:(row.rects||[row.bounds]).map(b=>[x+b.x0*w/source.width,y+b.y0*h/source.height,(b.x1-b.x0)*w/source.width,(b.y1-b.y0)*h/source.height])};
  }
  async function tick(){
-  if(quitting||busy)return;
+  if(quitting||busy||Date.now()<retryAt)return;
   if(mode==='visible'&&Date.now()-lastVisibleRead<900)return;
   if(mode==='visible')lastVisibleRead=Date.now();
   if(!enabled||paused||locked){if(!alive(windows.get('editor')))closeHint();return}
@@ -100,7 +103,7 @@ function createInlineAssistant({store,changed,showCalendar}){
    let generation=pollGeneration;
    const readingAt=Date.now(),observation=await query();metric('read',{ms:Date.now()-readingAt});
    if(generation!==pollGeneration)return;
-   if(lastError){lastError='';notify()}
+   failures=0;if(lastError){lastError='';notify()}
    if(!observation.active||observation.sensitive||blocked(observation.title||'')){selected=null;reset(!observation.sensitive||observation.kind==='unavailable');support(observation.blocked||observation.sensitive?'excluded':'waiting');notify();return}
    // Focus can leave the app between messages. Keep the last control baseline
    // in memory so the next edit can be distinguished from its unchanged draft.
@@ -142,7 +145,9 @@ function createInlineAssistant({store,changed,showCalendar}){
    if(generation!==pollGeneration||!isCurrent())return;
    lastError='';
    if(item&&rects?.length){if(!proposal||Core.key(proposal)!==Core.key(item)||JSON.stringify(proposal.rects)!==JSON.stringify(rects.map(toDips)))await show(item,rects)}else closeHint();
-  }catch{closeHint();reader?.stop();reader=null;lastError='Day chưa đọc được cửa sổ này. Đang thử lại.';notify();}
+  }catch{closeHint();reader?.stop();reader=null;
+   // Starting the reader costs a new process. Wait longer after each failure.
+   retryAt=Date.now()+Math.min(30000,500*2**Math.min(failures++,6));lastError='Day chưa đọc được cửa sổ này. Đang thử lại.';notify();}
   finally{busy=false}
  }
  ipcMain.handle('fri:inline',async(event,action,value)=>{

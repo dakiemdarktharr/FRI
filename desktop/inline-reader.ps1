@@ -78,7 +78,7 @@ public static class FriInlineReader {
    var element=AutomationElement.FocusedElement;
    if(element!=null) {
     var current=element.Current;
-    sensitive=current.IsPassword || Regex.IsMatch(current.Name??"",@"password|mật khẩu|verification code|one.time.password|otp",RegexOptions.IgnoreCase);
+    sensitive=current.IsPassword || Regex.IsMatch(current.Name??"",@"password|mật khẩu|verification code|one.time.password|\botp\b",RegexOptions.IgnoreCase);
     if(!sensitive && current.ProcessId==(int)pid) {
      controlId=pid+":"+String.Join(".",element.GetRuntimeId());
      object pattern, valuePattern;

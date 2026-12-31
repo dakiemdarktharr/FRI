@@ -58,7 +58,7 @@ test('native window, isolated IPC, real commands and persistent calendar',async(
     assert.deepEqual(errors,[]);
     await app.close();app=await electron.launch(options);p=await app.firstWindow();await p.waitForFunction(()=>window.FRI_PREVIEW);
     assert.equal(await p.evaluate(()=>FRI_PREVIEW.getState().tasks.some(t=>t.title==='Native deadline persistence')),true);
-    await p.locator('[data-window=close]').click();await app.process().exitCode;
+    const ended=app.waitForEvent('close');await p.locator('[data-window=close]').click();await ended;
   }finally{await app.close().catch(()=>{});}
 });
 

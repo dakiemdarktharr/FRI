@@ -545,7 +545,7 @@
     {
       "path": "desktop/inline-assistant.cjs",
       "mode": "utf8-lf",
-      "sha256": "da867caceb25e38d481835d867b2825d8a031681c080f94a06a6619bff72101b"
+      "sha256": "55ddf5447cad5d6f0b423738749a886e5111b987fa3daba87fbb1cb521567c9d"
     },
     {
       "path": "desktop/inline.css",
@@ -555,7 +555,7 @@
     {
       "path": "desktop/main.cjs",
       "mode": "utf8-lf",
-      "sha256": "bf92b7894f8026d60272f6dc7082a2599ec0dcc168d11fe32a9a39a154f9b5d5"
+      "sha256": "5d15e410e78e70fdadba656dcd2b14321a7a08fe036290e332df58bf2243767f"
     },
     {
       "path": "desktop/schedule-layout.cjs",
@@ -575,12 +575,12 @@
     {
       "path": "desktop/sound.test.cjs",
       "mode": "utf8-lf",
-      "sha256": "686032d55fc9daf4f8b802b44cae94d066219992e86e410f9082705c5b02d9c7"
+      "sha256": "9e11aaccf314df81ff877aff3a7db4676eea3c9eb6783b4f2cc956e55966df83"
     },
     {
       "path": "desktop/source-browser.cjs",
       "mode": "utf8-lf",
-      "sha256": "1413d92cc5b07fcd3ad7b2f517ed36e7b1bbcadee7fcdb740a04a6cb5fd12a01"
+      "sha256": "7696ce3fa231f6af83f7497ca4bf674a73624ac86eb3e00c35b010b4ac622c03"
     },
     {
       "path": "desktop/source-image.test.cjs",
@@ -630,12 +630,12 @@
     {
       "path": "desktop/widget.html",
       "mode": "utf8-lf",
-      "sha256": "0a215c120ce88d66cc5e3c7a73a8c5f402bd2e59188ad37ad5cf41802fd2f3b3"
+      "sha256": "edc17418b2102bb1755fad386f44ca0de1f9c42aba298f106a5026c7644b4d01"
     },
     {
       "path": "desktop/widgets.cjs",
       "mode": "utf8-lf",
-      "sha256": "d07a49c5e2cc51ab51c077eed570824f99f38995d61935a9bc97cbce65e10d58"
+      "sha256": "db80d6cc38d0e82e52dd97d2acce7d60697026b41dcbcf8669c8e1502840b50b"
     },
     {
       "path": "desktop/windows-desktop.cjs",
@@ -1120,7 +1120,7 @@
     {
       "path": "test-portal/api/portal.js",
       "mode": "utf8-lf",
-      "sha256": "90acfe77275b83771afe2b13407483468bbdc53735cbc9bca711f3330acfb8bb"
+      "sha256": "84c576a843dc6394d60d79799a68f585feae2f8e63769d4d28347c8887d37e76"
     },
     {
       "path": "tests/fixtures/day-message-corpus.json",

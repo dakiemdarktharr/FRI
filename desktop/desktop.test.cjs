@@ -58,7 +58,7 @@ test('native window, isolated IPC, real commands and persistent calendar',async(
     assert.deepEqual(errors,[]);
     await app.close();app=await electron.launch(options);p=await app.firstWindow();await p.waitForFunction(()=>window.FRI_PREVIEW);
     assert.equal(await p.evaluate(()=>FRI_PREVIEW.getState().tasks.some(t=>t.title==='Native deadline persistence')),true);
-    const ended=app.waitForEvent('close');await p.locator('[data-window=close]').click();await ended;
+    const ended=(process.platform==='darwin'?p:app).waitForEvent('close');await p.locator('[data-window=close]').click();await ended;
   }finally{await app.close().catch(()=>{});}
 });
 
@@ -113,7 +113,7 @@ test('first plan can be tried or skipped, saves only after review, and reopens a
   await guide.locator('#try').click();await guide.locator('#again').click();
   // This control deliberately closes its own window. Observe that close and
   // do not wait for post-click navigation in a page that no longer exists.
-  const closed=guide.waitForEvent('close');await guide.locator('#skip').click({noWaitAfter:true});await closed;
+  const closed=guide.waitForEvent('close');await guide.locator('#skip').click({noWaitAfter:true}).catch(error=>{if(!guide.isClosed())throw error});await closed;
   assert.equal(await page.evaluate(()=>FRI_PREVIEW.getState().tasks.length),1);
  }finally{await app.close()}
 });

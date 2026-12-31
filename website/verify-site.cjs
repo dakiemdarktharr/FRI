@@ -29,7 +29,11 @@ const server=http.createServer((req,res)=>{try{
     await page.locator('.plan.live',{hasText:'Dinner'}).focus();await page.keyboard.press('Enter');await page.locator('#del').click();await page.waitForFunction(()=>document.querySelectorAll('.plan.live').length===1);
     await page.locator('#toast button').click();await page.waitForFunction(()=>document.querySelectorAll('.plan.live').length===2);pass('delete and undo from the keyboard');
     await page.goto(at('/pricing/'));await ready(page);assert.match(await page.title(),/Pricing/);await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'vi');pass('pricing and the language switch');
-    for(const width of [320,390,768,1024,1440])for(const route of ['/','/pricing/','/app/']){const p=await visit({viewport:{width,height:800}});await p.goto(at(route));await ready(p);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} scrolls sideways at ${width}`);await p.context().close()}
+    // One page for all sizes: WebKit on Linux now and then never opens the first page of a new
+    // context (about 3 in 100 runs with one context per size), before any code of the site runs.
+    const sized=await visit();
+    for(const width of [320,390,768,1024,1440]){await sized.setViewportSize({width,height:800});for(const route of ['/','/pricing/','/app/']){await sized.goto(at(route));await ready(sized);assert.equal(await sized.evaluate(()=>innerWidth),width);assert.ok(await sized.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} scrolls sideways at ${width}`)}}
+    await sized.context().close();
     pass('no sideways scrolling from 320 to 1440');
     const classic=await visit();await classic.goto(at('/app/classic/'));await classic.waitForFunction(()=>window.FRI_PREVIEW&&window.FRI_TOOLS);pass('the classic calendar still opens');
     const csp=(await (await browser.newContext()).request.get(at('/app/'))).headers()['content-security-policy']||'';assert.doesNotMatch(csp.match(/script-src[^;]*/)[0],/unsafe-inline/);pass('no inline scripts allowed');

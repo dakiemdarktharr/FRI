@@ -325,12 +325,12 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "bd309b8c2db3b46b35f368a75f6dc0121a5a07d13917e2ba12791f6a972452f2"
+      "sha256": "2a8ba8c7dbfa4201efa00c4dcda810a6b3a63baf843fdcb58f1d86e97d19e54a"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js",
       "mode": "utf8-lf",
-      "sha256": "813df0b6f12f69fe3abc13ffb30460b55baf900d01ec878a9388b224e25a08ba"
+      "sha256": "d5a532df58a5ad24ed943217769ebabd13ed8fc4304aa073dc53dcdbd1997d87"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs",
@@ -345,7 +345,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "6183094381834000157f9a543a31da90de5bfa5123fe43a29831bbaf94ce5396"
+      "sha256": "c9c18a55beed61e317f2f2b858a3dcbcbcb66a46cecd54e5d45062c7e95fbea4"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
@@ -1005,7 +1005,7 @@
     {
       "path": "preview/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "bd309b8c2db3b46b35f368a75f6dc0121a5a07d13917e2ba12791f6a972452f2"
+      "sha256": "2a8ba8c7dbfa4201efa00c4dcda810a6b3a63baf843fdcb58f1d86e97d19e54a"
     },
     {
       "path": "preview/inline-message-corpus.test.cjs",
@@ -1095,7 +1095,7 @@
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "6183094381834000157f9a543a31da90de5bfa5123fe43a29831bbaf94ce5396"
+      "sha256": "c9c18a55beed61e317f2f2b858a3dcbcbcb66a46cecd54e5d45062c7e95fbea4"
     },
     {
       "path": "preview/source-lifecycle.cjs",

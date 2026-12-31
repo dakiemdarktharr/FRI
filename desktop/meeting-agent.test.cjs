@@ -221,3 +221,7 @@ test('non-blocking plan prompt uses an isolated branded window and explicit revi
  const next=app.waitForEvent('window');await app.evaluate(()=>{global.result=null;global.prompt.show({title:'Walk',time:'17:00'},'light').then(r=>global.result=r)});const second=await next;await second.locator('#dismiss').waitFor();const dismissed=second.waitForEvent('close');await second.keyboard.press('Escape').catch(e=>{if(!/closed/.test(e.message))throw e});await dismissed;await new Promise(r=>setTimeout(r,100));assert.equal((await app.evaluate(()=>global.result)).response,1);
  }finally{await app.close();fs.rmSync(folder,{recursive:true,force:true})}
 });
+test('late morning said as noon is not read as night',()=>{
+ const {details}=require('../apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js'),now=new Date(2026,11,2,9).getTime();
+ for(const [text,time]of [['hẹn ăn trưa mai 11h trưa','11:00'],['hẹn ăn trưa mai 11h30 trưa','11:30'],['hẹn ăn trưa mai 12h trưa','12:00'],['hẹn ăn trưa mai 1h trưa','13:00'],['hẹn gặp mai 3h chiều','15:00']])assert.equal(details(text,now).time,time,text);
+});

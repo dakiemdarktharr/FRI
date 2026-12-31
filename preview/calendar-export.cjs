@@ -13,7 +13,7 @@
   for(let hours=-48;hours<=48;hours+=6){const sample=target+hours*3600000,p=parts(sample,timezone),wall=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);offsets.add(wall-sample)}
   const matches=[];
   for(const offset of offsets){const candidate=target-offset,p=parts(candidate,timezone);if(`${p.year}-${p.month}-${p.day}`===date&&`${p.hour}:${p.minute}`===time)matches.push(candidate)}
-  if(matches.length!==1)throw Error(matches.length?'Giờ này xuất hiện hai lần do đổi giờ mùa hè. Chọn giờ rõ ràng trước khi xuất lịch.':'Giờ này không tồn tại trong múi giờ đã chọn. Kiểm tra lại trước khi xuất lịch.');
+  if(matches.length!==1)throw Object.assign(Error(matches.length?'Giờ này xuất hiện hai lần do đổi giờ mùa hè. Chọn giờ rõ ràng trước khi xuất lịch.':'Giờ này không tồn tại trong múi giờ đã chọn. Kiểm tra lại trước khi xuất lịch.'),{code:'FRI_AMBIGUOUS_TIME'});
   return matches[0];
  }
  function fold(line){
@@ -28,7 +28,7 @@
   let count=0;
   for(const task of [...state.tasks].sort((a,b)=>a.id.localeCompare(b.id))){
    if(task.cancelled===true||task.status==='cancelled')continue;
-   let start=null;if(!task.allDay)try{start=instant(task.date,task.time,timezone)}catch(error){throw Error('“'+task.title+'” · '+task.date.split('-').reverse().join('/')+' '+task.time+': '+error.message)}
+   let start=null;if(!task.allDay)try{start=instant(task.date,task.time,timezone)}catch(error){throw Object.assign(Error('“'+task.title+'” · '+task.date.split('-').reverse().join('/')+' '+task.time+': '+error.message),{code:error.code,planTitle:task.title,planDate:task.date,planTime:task.time})}
    lines.push('BEGIN:VEVENT','UID:fri-'+task.id+'@calendar.fri','DTSTAMP:'+at,'SUMMARY:'+text(task.title));
    if(task.allDay)lines.push('DTSTART;VALUE=DATE:'+compact(task.date),'DTEND;VALUE=DATE:'+compact(nextDate(task.date)));
    else{lines.push('DTSTART:'+utc(start));if(task.duration>0)lines.push('DTEND:'+utc(start+task.duration*60000))}

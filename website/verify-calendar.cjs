@@ -163,6 +163,18 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     assert.equal(await page.locator('.plan.live').count(),0);assert.equal(await page.locator('#sample').isVisible(),false);assert.equal(await db(page),null);
   });
 
+  scenario('a restored backup starts a new calendar when the database is gone',null,async c=>{
+    const page=await shut(c,()=>{localStorage.setItem('fri-web-calendar-v1-migrated-v2','1')});await page.locator('#unsaved',{hasText:'is missing'}).waitFor();
+    const chooser=page.waitForEvent('filechooser');await page.locator('#find-backup').click();await (await chooser).setFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await Backup.create(calendar([A]))))});
+    assert.equal(await db(page),null);await page.locator('#r-go').click();await titles(page,['Alpha']);assert.equal(await page.locator('#unsaved').isVisible(),false);await page.reload();await page.locator('.plan.live[data-id="plan-a"]').waitFor();
+    await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await titles(page,['Alpha','Gamma']);
+  });
+  scenario('a calendar that came back by itself is never replaced by the restore',null,async c=>{
+    const page=await shut(c,()=>{localStorage.setItem('fri-web-calendar-v1-migrated-v2','1')});await page.locator('#unsaved').waitFor();await db(page,calendar([B]));
+    await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await Backup.create(calendar([A]))))});await page.locator('#r-go').click();
+    await toast(page,'changed in another tab');await titles(page,['Beta']);await page.locator('.plan.live[data-id="plan-b"]').waitFor();
+  });
+
   // ---- bringing plans in
   scenario('importing a calendar again adds what is new and leaves moved events alone',null,async c=>{
     const page=await tab(c);await bring(page,'a.ics',ics([lecture()]));await page.locator('#add-all').click();await titles(page,['Lecture']);
@@ -209,7 +221,7 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
   });
   scenario('a failed export is not called a change that was not saved',[plan('plan-n','Night run','02:30',{date:'2030-03-10'})],async c=>{
     const page=await tab(c,'/app/?nogl',new Date('2030-03-10T15:00:00Z'));await page.locator('#more').click();await page.locator('#m-ics').click();
-    await toast(page,/could not be made|cannot be exported/);
+    await toast(page,'“Night run” cannot be exported: the clocks change around Sunday 10 March, 2:30 am');
   },{timezoneId:'America/New_York'});
 
   // ---- plans handed over by the browser extension

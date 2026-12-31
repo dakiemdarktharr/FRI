@@ -11,7 +11,7 @@
   return {loadState:async()=>({state:state&&State.clone(state),revision:0}),saveState:(base,next)=>run(current=>State.merge(current,base,next)),transaction:run,settled:()=>last,onState:()=>()=>{}};
  }
  function create({name='fri-calendar-v2',key='fri-web-calendar-v1',indexedDB=siteDatabase(),storage=siteStorage(),BroadcastChannel=root.BroadcastChannel}={}){
-  let database=null,opening=null,initialized=false,lastOperation=Promise.resolve(),queue=Promise.resolve(),closed=false;
+  let database=null,opening=null,initialized=false,lost=false,lastOperation=Promise.resolve(),queue=Promise.resolve(),closed=false;
   const listeners=new Set(),migrationKey=key+'-migrated-v2',channel=BroadcastChannel?new BroadcastChannel(name):null;
   let mirrorError=false;
   function open(){
@@ -55,13 +55,24 @@
     if(value)return envelope(value);
     let previous=null,migrated=false;
     try{previous=storage?.getItem(key);migrated=storage?.getItem(migrationKey)==='1'}catch{throw Error('Legacy calendar storage could not be read safely. No saved data was changed.')}
-    if(migrated)throw Error('The migrated calendar database is missing. Restore a verified backup; the diagnostic copy has not replaced your calendar.');
+    if(migrated){lost=true;throw Object.assign(Error('The migrated calendar database is missing. Restore a verified backup; the diagnostic copy has not replaced your calendar.'),{code:'FRI_DATABASE_MISSING'})}
     if(previous!==null){
      let state;try{state=State.validate(JSON.parse(previous))}catch{throw Error('Your previous browser calendar is invalid. It has not been replaced. Export the original data for recovery.')}
      const result={state,revision:1};store.put({schema:1,...result},'current');return result;
     }
     return {state:null,revision:0};
    });initialized=true;mirror(result);return State.clone(result);
+  }
+  // The one way to begin again after loadState reported a missing database: with a
+  // calendar the person restored themselves, and never over a record that exists.
+  function startFrom(input){
+   let state;try{if(!lost)throw Error('The calendar database is not missing. Nothing has been replaced.');state=State.validate(input)}catch(error){return Promise.reject(error)}
+   const operation=queue.then(async()=>{
+    const db=await open(),result=await inTransaction(db,'readwrite',(record,store)=>{
+     if(record)throw Object.assign(Error('This browser already has a calendar. It has not been replaced.'),{code:'FRI_STALE_STATE'});
+     const first={state,revision:1};store.put({schema:1,...first},'current');return first;
+    });lost=false;initialized=true;mirror(result);channel?.postMessage({revision:result.revision});return State.clone(result);
+   });lastOperation=operation;queue=operation.catch(()=>{});return operation;
   }
   function enqueue(update){
    const operation=queue.then(async()=>{
@@ -75,6 +86,7 @@
    loadState:()=>loadState().catch(error=>{throw storage?.blocked?Object.assign(Error(error.message),{code:'FRI_STORAGE_BLOCKED'}):error}),
    saveState(base,next){let before,after;try{before=base&&State.validate(base);after=State.validate(next)}catch(error){return Promise.reject(error)}return enqueue(current=>State.merge(current,before,after))},
    transaction(update){return enqueue(update)},
+   startFrom,
    settled(){return lastOperation},
    onState(callback){listeners.add(callback);return()=>listeners.delete(callback)},
    async refresh(){if(!initialized)throw Error('Calendar is not open');return read()},

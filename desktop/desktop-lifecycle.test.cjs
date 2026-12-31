@@ -194,7 +194,7 @@ test('on a Mac the Dock icon and the menu bring a closed calendar back',async t=
  for(const kept of [true,false])await t.test(kept?'hidden behind a desktop widget':'really closed',async t=>{
   const e=fake(t);let menu;e.electron.Menu.setApplicationMenu=value=>{menu=value};e.electron.BrowserWindow.prototype.setVibrancy=()=>{};e.electron.BrowserWindow.prototype.setWindowButtonVisibility=()=>{};
   await e.start({state:kept?withWidget:calendar()});await until(()=>menu&&main(e)&&!main(e).webContents.loading);
-  const close=async()=>{main(e).show();main(e).close();await until(()=>!main(e)?.isVisible(),'closed');assert.equal(Boolean(main(e)),kept)};
+  const close=async()=>{main(e).show();main(e).close();await until(()=>kept?!main(e).isVisible():!main(e),'closed')};
   await close();e.app.emit('activate');await until(()=>main(e)&&!main(e).webContents.loading,'Dock icon');if(kept)assert.equal(main(e).isVisible(),true);
   await close();menu.find(item=>item.label==='File').submenu[0].submenu[0].click();await until(()=>main(e)&&!main(e).webContents.loading,'File menu');
   if(kept){assert.equal(main(e).isVisible(),true);assert.deepEqual(main(e).sent.at(-1),['fri:command','schedule'])}else assert.equal(await e.invoke(main(e),'fri:take-start-action'),'schedule');

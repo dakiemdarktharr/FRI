@@ -259,6 +259,11 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
     assert.deepEqual(wrong,[]);
     assert.deepEqual(await one.evaluate(()=>notices),[]);
   });
+  await scenario('fonts that arrive during a resize notice do not start a resize loop',[A],async c=>{
+    await c.addInitScript(()=>{window.notices=[];addEventListener('error',e=>notices.push(e.message));let arrive;const fonts=new Promise(done=>{arrive=done}),Watch=window.ResizeObserver;document.fonts.load=()=>fonts;
+      window.ResizeObserver=class extends Watch{constructor(run){super((...told)=>{run(...told);arrive()})}};setTimeout(()=>arrive(),600)});
+    const one=await tab(c);await settle(one);assert.deepEqual(await one.evaluate(()=>notices),[]);await expectShown(one,['plan-a']);
+  });
   await browser.close();server.close();
   console.log(`${ran-failed} of ${ran} two-tab scenarios passed in ${engine.name()}`);
   if(!ran||failed)process.exitCode=1;

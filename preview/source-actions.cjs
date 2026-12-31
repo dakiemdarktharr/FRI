@@ -7,7 +7,8 @@
  const defaults={workStart:540,workEnd:1080,sessionMinutes:60,breakMinutes:10};
  function mutate(current,input,options={}){
   if(!current||!Array.isArray(current.tasks)||!input)throw Error('Chưa mở lịch an toàn.');
-  const state=clone(current),history=state.sourceHistory||[],now=options.now??Date.now();
+  const state=clone(current),now=options.now??Date.now();
+  let history=state.sourceHistory||[];
   if(input.action==='prepare'){
    const held=new Map(),queue=state.importQueue||[];let skipped=0;
    for(const b of queue)held.set(b.id,[]);
@@ -21,6 +22,7 @@
     state.sourceHistory=history;
     p=L.preview(rows,state.tasks,{now,history});
    }
+   history=L.remember(history,p.revisions.map(strip),now);
    skipped+=p.skipped.length;
    for(const proposal of p.proposals)for(const row of proposal.rows)held.get(row._batchId).push({...strip(row),holdReasons:[proposal.reason]});
    for(const item of p.held)held.get(item.row._batchId).push({...strip(item.row),holdReasons:item.reasons,candidates:item.candidates});
@@ -58,6 +60,7 @@
    if(!row||F.hash(row.evidence)!==input.evidenceHash||!['create','update','cancel','ignore'].includes(input.operation))throw Error('Nguồn hoặc lựa chọn đã đổi. Vui lòng xem lại.');
    row.operationDecision={operation:input.operation,evidenceHash:input.evidenceHash,at:now};row.operation=input.operation;
   }else throw Error('Thao tác nguồn không hợp lệ.');
+  if(state.sourceHistory)state.sourceHistory=L.compactHistory(state.sourceHistory);
   if(state.tasks.length>10000)throw Error('Lịch vượt 10.000 bản ghi. Xuất sao lưu trước khi nhập thêm.');
   return state;
  }

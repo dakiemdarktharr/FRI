@@ -59,7 +59,8 @@ addEventListener('pointerdown',e=>{if(e.target.closest('.water')||e.target===doc
 let rt,width=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const f=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),w=innerWidth!==width;width=innerWidth;pool.size='';pool.resize();if(w)show(route,{instant:true,keepScroll:0}).then(()=>scrollTo(0,f*(document.documentElement.scrollHeight-innerHeight)));else page?.measure({jump:true})},140)});
 
 // Anything that changes the page's height moves the pool with it.
-let tall=0;new ResizeObserver(()=>{const h=root.offsetHeight;if(Math.abs(h-tall)>1&&page&&!root.classList.contains('leave')){tall=h;page.measure({jump:true})}else tall=h}).observe(root);
+// Measuring can change the height again, so it waits for the next frame instead of running inside the observer.
+let tall=0,due=0;new ResizeObserver(()=>{due||=requestAnimationFrame(()=>{due=0;const h=root.offsetHeight;if(Math.abs(h-tall)>1&&page&&!root.classList.contains('leave'))page.measure({jump:true});tall=root.offsetHeight})}).observe(root);
 
 async function boot(){
   const loader=$('#loader'),start=performance.now(),seen=session.get('fri-seen'),wait=seen||pool.reduced?0:2000;

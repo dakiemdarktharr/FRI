@@ -14,8 +14,6 @@ const now=new Date('2030-01-02T01:00:00Z'),day='2030-01-02';
 const plan=(id,title,time,x={})=>({id,title,date:day,time,duration:60,kind:'schedule',category:'Personal',location:'',notes:'',done:false,...x});
 const A=plan('plan-a','Alpha','09:00',{location:'Room 1',notes:'bring notes'}),B=plan('plan-b','Beta','11:00',{category:'Work'}),D=plan('plan-d','Delta','15:00');
 const calendar=tasks=>({version:1,tasks,tabs:[day],active:day,settings:{theme:'light',palette:'aqua',workspaceAppearance:1,sounds:false},widgets:['upnext'],collections:['Work','Personal'],finished:[],drafts:[]});
-// WebKit reports this notice as a page error when a resize is delivered a frame later. Nothing is lost or stopped.
-const resizeNotice='ResizeObserver loop completed with undelivered notifications.';
 const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
 
 (async()=>{
@@ -30,7 +28,7 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
   async function expectSaved(page,want,why){let got;for(let i=0;i<50;i++){got=await saved(page);try{assert.deepEqual(byId(got),byId(want));assert.equal(got.length,want.length);return}catch{await page.waitForTimeout(100)}}assert.deepEqual(byId(got),byId(want),why)}
   const shown=page=>page.locator('.plan.live').evaluateAll(e=>e.map(x=>x.dataset.id).sort());
   const expectShown=async(page,ids)=>{await page.waitForFunction(ids=>JSON.stringify([...document.querySelectorAll('.plan.live')].map(e=>e.dataset.id).sort())===ids,JSON.stringify([...ids].sort()),{timeout:8000,polling:100}).catch(async()=>assert.deepEqual(await shown(page),[...ids].sort()))};
-  async function tab(context,route='/app/?nogl'){const page=await context.newPage();page.on('pageerror',e=>{if(e.message!==resizeNotice)context.errors.push(e.message)});
+  async function tab(context,route='/app/?nogl'){const page=await context.newPage();page.on('pageerror',e=>context.errors.push(e.message));
     await page.clock.setFixedTime(now);
     // Undo is offered for seven seconds. A slow machine may need longer between two tabs.
     await page.addInitScript(()=>{const wait=window.setTimeout;window.setTimeout=(run,ms,...rest)=>wait(run,ms===7000?120000:ms,...rest)});
@@ -251,6 +249,15 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
     await remove(two,'plan-a');await one.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1,null,{polling:100});
     for(let i=0;i<2;i++){await send();await expectSaved(one,[B])}
     assert.equal(await one.locator('#appointment-form [name=title]').inputValue(),'Alpha one');await reloadBoth([one,two],[B]);
+  });
+  await scenario('a page that changes height is measured again without a resize loop',[A],async c=>{
+    await c.addInitScript(()=>{window.notices=[];addEventListener('error',e=>notices.push(e.message))});const one=await tab(c);
+    await settle(one);
+    // Two changes, zero to five frames apart, then a third of the same size. The page must put every one right.
+    const wrong=await one.evaluate(async()=>{const water=()=>document.querySelector('#app-water'),frames=n=>new Promise(done=>{const next=()=>n--?requestAnimationFrame(next):done();next()}),right=water().offsetHeight,set=more=>{water().style.height=right+more+'px'},wrong=[];
+      for(let gap=0;gap<6;gap++){set(150);await frames(gap);set(300);await frames(12);const second=water().offsetHeight-right;set(300);await frames(12);const third=water().offsetHeight-right;if(second||third)wrong.push({gap,second,third});set(500);await frames(12)}return wrong});
+    assert.deepEqual(wrong,[]);
+    assert.deepEqual(await one.evaluate(()=>notices),[]);
   });
   await browser.close();server.close();
   console.log(`${ran-failed} of ${ran} two-tab scenarios passed in ${engine.name()}`);

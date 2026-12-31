@@ -184,3 +184,63 @@ test('an explicit revised RRULE with no future occurrences clears only its bound
  const future=(await parse(wrap(event(['UID:ended-series','SEQUENCE:0','DTSTAMP:20261202T000000Z','RECURRENCE-ID:20270101T100000','SUMMARY:Outside range','DTSTART:20270101T100000','DTEND:20270101T110000'])))).events;
  assert.equal(preview(future,[],[result.receipt]).createRows.length,1,'range receipt must not cancel beyond its verified range');
 });
+test('an all-day event given a time is no longer all-day, and an unknown length is asked for', async () => {
+ const day = (await parse(wrap(event(['UID:parents', 'SEQUENCE:0', 'DTSTAMP:20261202T000000Z', 'SUMMARY:Parents', 'DTSTART;VALUE=DATE:20261204', 'DTEND;VALUE=DATE:20261205'])))).events, tasks = storeCreates(day); assert.equal(tasks[0].allDay, true);
+ const message = { operation: 'update', title: 'Parents', targetTitle: 'Parents', date: '2026-12-04', time: '14:00', duration: 60, evidence: 'Đổi giờ Parents 2026-12-04 14:00 60 phút' };
+ const result = applied(tasks, preview([message], tasks).proposals[0]); assert.equal(result.tasks[0].allDay, false); assert.equal(result.tasks[0].time, '14:00');
+ assert.equal(applied(tasks, preview([{ ...message, title: 'Meeting', time: '', duration: 0, newTitle: 'Meeting' }], tasks).proposals[0]).tasks[0].allDay, true, 'a new name alone keeps the whole day');
+ const open = (await parse(wrap(event(['UID:parents', 'SEQUENCE:1', 'DTSTAMP:20261202T000000Z', 'SUMMARY:Parents', 'DTSTART:20261204T140000'])))).events, asked = preview(open, tasks);
+ assert.equal(asked.proposals.length, 0); assert.equal(asked.held.length, 1);
+});
+
+test('both sides of midnight survive an update when the user supplied the end, also in older calendars', async () => {
+ const night = (seq, start, title, end = []) => wrap(event(['UID:night', 'SEQUENCE:' + seq, 'DTSTAMP:20261202T000000Z', 'SUMMARY:' + title, 'DTSTART:' + start, ...end]));
+ const rows = (await parse(night(0, '20261204T230000', 'Night'))).events.map(row => ({ ...row, duration: 120 })), saved = storeCreates(rows); assert.equal(saved.length, 2);
+ const shape = tasks => tasks.map(task => [task.title, task.date, task.time, task.duration]);
+ for (const tasks of [saved, [...saved].reverse().map(task => ({ ...task, sourcePart: 0 }))]) {
+  const next = async (...args) => { const p = preview((await parse(night(1, ...args))).events, tasks).proposals; assert.equal(p.length, 1); const result = applied(tasks, p[0]); assert.deepEqual(L.undo(result.tasks, result.receipt, { now }).tasks.map(task => task.id).sort(), tasks.map(task => task.id).sort()); return result.tasks; };
+  const renamed = await next('20261204T230000', 'Late'); assert.deepEqual(shape(renamed), [['Late', '2026-12-04', '23:00', 60], ['Late', '2026-12-05', '00:00', 60]]); assert.deepEqual(renamed.map(task => task.id), saved.map(task => task.id)); assert.deepEqual(renamed.map(task => task.sourcePart), [0, 1]);
+  assert.deepEqual(shape(await next('20261204T213000', 'Night')), [['Night', '2026-12-04', '21:30', 120]]);
+  assert.deepEqual(shape(await next('20261204T220000', 'Night', ['DTEND:20261205T013000'])), [['Night', '2026-12-04', '22:00', 120], ['Night', '2026-12-05', '00:00', 90]]);
+ }
+ const evening = storeCreates((await parse(night(0, '20261204T210000', 'Night'))).events.map(row => ({ ...row, duration: 120 }))), later = applied(evening, preview((await parse(night(1, '20261204T230000', 'Night'))).events, evening).proposals[0]).tasks;
+ assert.deepEqual(shape(later), [['Night', '2026-12-04', '23:00', 60], ['Night', '2026-12-05', '00:00', 60]]);
+});
+
+test('the rest of a partly added calendar is new and never replaces the days already added', async () => {
+ const rows = (await parse(wrap(event(['UID:rest', 'SEQUENCE:0', 'DTSTAMP:20261202T000000Z', 'SUMMARY:Class', 'DTSTART:20261204T100000', 'DTEND:20261204T110000', 'RRULE:FREQ=DAILY;COUNT=3'])))).events, tasks = storeCreates([rows[0], rows[2]]);
+ const p = preview([rows[1]], tasks); assert.equal(p.proposals.length, 0); assert.deepEqual(p.createRows.map(row => row.date), ['2026-12-05']);
+ assert.equal(preview([rows[1]], tasks, [{ id: 'create-x', operation: 'create', rows }]).createRows.length, 0, 'a day that was added and then removed by hand stays removed');
+ const full = preview(rows, tasks); assert.deepEqual(full.proposals[0].changes.map(change => change.before), [null]);
+});
+
+test('a newly stamped export with the same content asks nothing, keeps manual edits and still outranks older exports', async () => {
+ const make = (stamp, room = 'A1') => wrap(event(['UID:stamped', 'SEQUENCE:0', 'DTSTAMP:' + stamp, 'SUMMARY:Class', 'LOCATION:' + room, 'DTSTART:20261204T100000', 'DTEND:20261204T110000', 'RRULE:FREQ=DAILY;COUNT=3']));
+ const tasks = storeCreates((await parse(make('20261202T000000Z'))).events); tasks[1].title = 'My own title';
+ const rows = (await parse(make('20261205T000000Z'))).events, again = preview(rows, tasks); assert.equal(again.proposals.length, 0); assert.equal(again.createRows.length, 0); assert.equal(again.skipped.length, 1); assert.equal(again.revisions.length, 3);
+ const history = L.remember([], again.revisions, now); assert.equal(preview(rows, tasks, history).revisions.length, 0, 'recorded once');
+ assert.equal(preview((await parse(make('20261203T000000Z', 'B2'))).events, tasks, history).proposals.length, 0, 'an export from in between is old');
+ assert.equal(preview((await parse(make('20261206T000000Z', 'B2'))).events, tasks, history).proposals.length, 1);
+ const next = L.remember([...history, { id: 'later', operation: 'undo' }], preview((await parse(make('20261206T000000Z'))).events, tasks, history).revisions, now); assert.equal(next.length, 2); assert.equal(next[0].rows.length, 3, 'only the newest revision is kept'); assert.ok(next[0].rows.every(row => row.sourceDtstamp.startsWith('2026-12-06')));
+});
+
+test('an export read during a lesson does not add that lesson again', async () => {
+ const make = stamp => wrap(event(['UID:running', 'SEQUENCE:0', 'DTSTAMP:' + stamp, 'SUMMARY:Class', 'DTSTART:20261203T100000', 'DTEND:20261203T110000', 'RRULE:FREQ=DAILY;COUNT=3']));
+ const tasks = storeCreates((await parse(make('20261202T000000Z'))).events), during = new Date('2026-12-03T10:30:00');
+ const p = L.preview((await parse(make('20261203T000000Z'), 'file:review.ics', { from: during })).events, tasks, { now: +during, history: [] }); assert.equal(p.proposals.length, 0); assert.equal(p.createRows.length, 0);
+});
+
+test('compact history recognises exactly the same old sources and says why an old change cannot be undone', async () => {
+ let tasks = [], history = []; const seen = [], step = async text => { const rows = typeof text === 'string' ? (await parse(text)).events : [text]; seen.push(rows); const p = preview(rows, tasks, history); assert.equal(p.proposals.length, 1); const result = applied(tasks, p.proposals[0], history, { allowManualOverwrite: true }); tasks = result.tasks; history.push(result.receipt); };
+ const first = (await parse(one())).events; seen.push(first); tasks = storeCreates(first); history.push({ version: 1, id: 'create-1', operation: 'create', at: now, title: 'Product review', rows: first, before: [], after: clone(tasks), changes: [] });
+ await step(one({ seq: 1, hour: '14' })); await step({ operation: 'update', title: 'Product review', targetTitle: 'Product review', time: '16:00', evidence: 'Đổi giờ Product review sang 16:00' });
+ await step(one({ seq: 2, hour: '15' })); await step(one({ seq: 3, status: 'CANCELLED' }));
+ const range = (await parse(wrap(event(['UID:review@example.test', 'SEQUENCE:1', 'DTSTAMP:20261202T000000Z', 'SUMMARY:Class', 'DTSTART:20261201T100000', 'DTEND:20261201T110000', 'RRULE:FREQ=DAILY;COUNT=1'])), 'file:review.ics', { from: new Date('2026-12-03T00:00:00+07:00') })).events; history.unshift({ id: 'ended', operation: 'cancel', rows: range, before: [], after: [] });
+ assert.equal(L.compactHistory(history), history, 'nothing changes below the limit');
+ const compact = L.compactHistory(history, 1); assert.deepEqual(compact.map(receipt => receipt.id), history.map(receipt => receipt.id)); assert.deepEqual(compact.map(receipt => !!receipt.compacted), [true, true, true, true, true, false]);
+ assert.ok(compact.slice(0, -1).every(receipt => !receipt.before && !receipt.after && !receipt.changes)); assert.deepEqual(L.compactHistory(compact, 1), compact);
+ const outcome = (rows, saved) => { const p = preview(rows, tasks, saved); return [p.createRows.length, p.proposals.length, p.observations.length, p.held.length, p.skipped.length]; };
+ for (const rows of [...seen, range, (await parse(one({ seq: 4 }))).events, (await parse(one({ seq: 3 }))).events, (await parse(one({ seq: 9 }), 'file:other.ics')).events]) assert.deepEqual(outcome(rows, compact), outcome(rows, history));
+ assert.equal(outcome(seen[0], compact)[0], 0, 'the cancelled event stays cancelled');
+ assert.equal(L.undo(tasks, compact.at(-1), { now }).tasks[0].time, '15:00'); assert.throws(() => L.undo(tasks, compact[2], { now }), /chỉ còn giữ tóm tắt/);
+});

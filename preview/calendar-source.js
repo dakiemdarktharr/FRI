@@ -8,6 +8,14 @@ function digest(value) {
  for (const c of value) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0); }
  return 'content-v1-' + (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
+const wallClock = (at, timeZone) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(at)).map(v => [v.type, +v.value]));
+// Without a VTIMEZONE a series runs on the bare clock of its TZID. UTC limits and
+// exceptions must be read on that clock too, or they miss their day.
+function onClock(t, zone) {
+ if (!t || t.isDate || t.zone !== ICAL.Timezone.utcTimezone) return t;
+ const p = wallClock(t.toJSDate(), zone);
+ return new ICAL.Time({ year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second, isDate: false }, ICAL.Timezone.localTimezone);
+}
 function instant(t, zone) {
  if (!t) return null;
  if (t.isDate) return new Date(t.year, t.month - 1, t.day);
@@ -18,11 +26,9 @@ function instant(t, zone) {
  }
  if (t.zone.tzid !== 'floating') return t.toJSDate();
  const target = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
- const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
  let value = target;
  for (let i = 0; i < 4; i++) {
-  const p = Object.fromEntries(formatter.formatToParts(new Date(value)).map(v => [v.type, v.value]));
-  const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second), difference = target - shown;
+  const p = wallClock(value, zone), shown = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second), difference = target - shown;
   if (!difference) return new Date(value);
   value += difference;
  }
@@ -58,11 +64,13 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
   rows.push({ title: c.getFirstPropertyValue('summary') || '', kind: 'schedule', operation: 'unknown', evidence: 'ICS có hai nội dung khác nhau cho cùng phiên bản', sourceScope: scope, sourceUid: c.getFirstPropertyValue('uid') });
   return false;
  }).map(([, c]) => c);
+ // Taken before a series is prepared for expansion: the digest is part of saved operation ids.
+ const digests = new Map(components.map(c => [c, digest(c.toString())])), content = c => digests.get(c) || digest(c.toString());
  const metadata = (c, rid = 'single', target = 'event', extra = {}) => {
   const uid = String(c.getFirstPropertyValue('uid') || ''), seriesIdentity = 'ics:' + encoded(scope) + ':' + encoded(uid), rev = revision(c);
   const eventIdentity = seriesIdentity + ':' + encoded(rid);
   return { sourceScope: scope, sourceUid: uid, recurrenceId: rid, seriesIdentity, eventIdentity, sourceSequence: rev.sequence, sourceDtstamp: rev.stamp, sourceSnapshotHash, sourceTargetScope: target, sourcePart: 0,
-   operationId: eventIdentity + ':' + rev.sequence + ':' + encoded(rev.stamp) + ':' + digest(c.toString()), ...extra };
+   operationId: eventIdentity + ':' + rev.sequence + ':' + encoded(rev.stamp) + ':' + content(c), ...extra };
  };
  const canceled = c => methodCancel || String(c.getFirstPropertyValue('status')).toUpperCase() === 'CANCELLED';
  const cancelRow = (c, rid = 'single', target = 'event', extra = {}) => ({ ...metadata(c, rid, target, extra), operation: 'cancel', kind: 'schedule', title: c.getFirstPropertyValue('summary') || 'Sự kiện đã hủy', evidence: 'ICS · UID ' + c.getFirstPropertyValue('uid') + ' · ' + (methodCancel ? 'METHOD:CANCEL' : 'STATUS:CANCELLED') + (rid !== 'single' ? ' · RECURRENCE-ID ' + rid : ''), sourceKey: metadata(c, rid).eventIdentity });
@@ -94,6 +102,17 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
   const uid = c.getFirstPropertyValue('uid'), related = exceptions.filter(ex => ex.getFirstPropertyValue('uid') === uid);
   try {
    if (canceled(c)) { rows.push(cancelRow(c, 'single', 'series')); continue; }
+   const start = c.getFirstPropertyValue('dtstart'), startZone = c.getFirstProperty('dtstart')?.getParameter('tzid');
+   const excluded = c.getAllProperties('exdate').flatMap(property => property.getValues().map(date => ({ date, zone: property.getParameter('tzid') || date.zone.tzid })));
+   if (start && !start.isDate && startZone && start.zone.tzid === 'floating') {
+    for (const property of c.getAllProperties('rrule')) { const rule = property.getFirstValue(); rule.until = onClock(rule.until, startZone); }
+    for (const property of c.getAllProperties('exdate')) property.setValues(property.getValues().map(date => onClock(date, startZone)));
+    for (const ex of related) { const property = ex.getFirstProperty('recurrence-id'); property.setValue(onClock(property.getFirstValue(), startZone)); }
+   }
+   // DTSTART is the first occurrence; the reader leaves it out when only RDATE lists the others.
+   if (start && c.hasProperty('rdate') && !c.hasProperty('rrule') && !c.getAllProperties('rdate').some(property => property.getValues().some(date => !start.compare(date.start || date)))) {
+    const first = new ICAL.Property('rdate'); first.setValue(start.clone()); c.addProperty(first);
+   }
    const event = new ICAL.Event(c);
    if (!event.startDate) throw Error('Một sự kiện thiếu ngày bắt đầu.');
    if (!event.isRecurring()) { rows.push(...read(event, event.startDate, event.endDate, c, 'single')); continue; }
@@ -115,8 +134,8 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
     if (expanded.length > 5000) throw Error('Chọn khoảng lịch nhỏ hơn 5.000 bản ghi.');
    }
    // EXDATE is an explicit cancellation, unlike an event missing from a partial snapshot.
-   for (const property of c.getAllProperties('exdate')) for (const date of property.getValues()) {
-    const zone = property.getParameter('tzid') || date.zone.tzid, at = instant(date, zone);
+   for (const { date, zone } of excluded) {
+    const at = instant(date, zone);
     if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: at.toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
    }
    if (!expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });

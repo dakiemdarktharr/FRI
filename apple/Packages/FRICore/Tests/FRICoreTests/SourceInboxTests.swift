@@ -49,6 +49,26 @@ import Testing
     #expect(try planner.refresh(&state, now: #require(CalendarClock.date("2030-02-01"))).added == 0)
 }
 
+@Test func skippingALessonTheSourceIsUnsureAboutKeepsIt() throws {
+    let planner = try SourcePlanner(), now = try #require(CalendarClock.date("2030-01-02"))
+    func export(_ stamp: String, _ extra: String = "") throws -> PreparedSource {
+        let text = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:w\nDTSTAMP:\(stamp)T000000Z\nSUMMARY:Class\nDTSTART:20300107T090000\nDTEND:20300107T100000\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\n\(extra)END:VCALENDAR"
+        return PreparedSource(label: "Class", rows: try planner.read(text, name: "class.ics", now: now).rows)
+    }
+    var state = CalendarState()
+    try state.stageSource(export("20300101"))
+    _ = try planner.refresh(&state, now: now)
+    let days = ["2030-01-07", "2030-01-14", "2030-01-21"]
+    #expect(state.tasks.map(\.date).sorted() == days)
+    try state.stageSource(export("20300102", "BEGIN:VEVENT\nUID:w\nDTSTAMP:20300102T000000Z\nRECURRENCE-ID:20300114T090000\nSTATUS:TENTATIVE\nSUMMARY:Class\nDTSTART:20300114T090000\nDTEND:20300114T100000\nEND:VEVENT\n"))
+    _ = try planner.refresh(&state, now: now)
+    let batch = try #require(state.importQueue.first)
+    let row = try #require(batch.rows.first { (try? planner.question($0))?.first == "operation" })
+    try planner.skip(row, batchID: batch.id, in: &state, now: now)
+    #expect(state.importQueue.isEmpty)
+    #expect(state.tasks.map(\.date).sorted() == days)
+}
+
 @Test func calendarReaderAndQuestionsUseDesktopSemantics() throws {
     let planner = try SourcePlanner()
     let date = try #require(CalendarClock.local.date(byAdding: .day, value: 5, to: .now))

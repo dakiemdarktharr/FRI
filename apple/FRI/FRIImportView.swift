@@ -318,9 +318,7 @@ struct FRIImportView: View {
                                 }.id(row)
                                 Button("Skip this plan") {
                                     _ = calendar.change { state in
-                                        guard let i = state.importQueue.firstIndex(where: { $0.id == selected.id }) else { return }
-                                        state.importQueue[i].rows.removeAll { $0 == row }
-                                        if state.importQueue[i].rows.isEmpty { state.importQueue.remove(at: i) }
+                                        try SourcePlanner().skip(row, batchID: selected.id, in: &state)
                                     }
                                 }
                             }

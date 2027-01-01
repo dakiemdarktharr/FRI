@@ -40,7 +40,7 @@
     {
       "path": "apple/FRI/FRIImportView.swift",
       "mode": "utf8-lf",
-      "sha256": "750c885aa1b3d2e1a7bfbb13bcb0af5fc0e4da60fe37d2176811141cc6c5e66d"
+      "sha256": "ad8727755b1fdab9b9414a5bedff6ae0a9a0fa319031125ed6f3130024f15ed1"
     },
     {
       "path": "apple/FRI/FRIInlineAgent.swift",
@@ -355,7 +355,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
       "mode": "utf8-lf",
-      "sha256": "fe62cfdba08741a2671a739dd85bf2f48669ed4d1ee6b5dd52644580891e105e"
+      "sha256": "7fa6f90a34c7e6d9f192cea2823dad830271b85d4568f87478418959251db862"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRIDesign/FRIWindowBackdrop.swift",

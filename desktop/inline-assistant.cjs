@@ -16,7 +16,8 @@ function createInlineAssistant({store,changed,showCalendar}){
  // The registry is read once, then again when it may have changed, not on every poll.
  const loginEnabled=()=>loginState??=app.getLoginItemSettings(loginOptions).launchItems.some(item=>item.name===loginOptions.name&&item.scope==='user'&&item.enabled);
  const settingsFile=path.join(app.getPath('userData'),'inline-preferences.json');
- try{const settings=JSON.parse(fs.readFileSync(settingsFile,'utf8'));loginWanted=settings.login!==false;mode=settings.mode==='visible'?'visible':'typing';ocrAllowed=settings.ocr!==false;enabled=settings.automatic===true;paused=settings.paused===true;excluded=Array.isArray(settings.excluded)?settings.excluded.filter(s=>typeof s==='string'&&s.length<100).slice(0,64):[]}catch{}
+ const validExclusion=s=>typeof s==='string'&&/^[\p{L}\d ._-]{1,100}$/u.test(s);
+ try{const settings=JSON.parse(fs.readFileSync(settingsFile,'utf8'));loginWanted=settings.login!==false;mode=settings.mode==='visible'?'visible':'typing';ocrAllowed=settings.ocr!==false;enabled=settings.automatic===true;paused=settings.paused===true;excluded=Array.isArray(settings.excluded)?settings.excluded.filter(validExclusion).slice(0,64):[]}catch{}
  function persist(){const pending=settingsFile+'.pending';try{fs.writeFileSync(pending,JSON.stringify({automatic:enabled,paused,ocr:ocrAllowed,excluded,mode,login:loginWanted}),{mode:0o600});fs.renameSync(pending,settingsFile);saveError=''}catch{saveError='Chưa lưu được thiết lập Day. Lựa chọn này chỉ dùng cho lần mở này.';try{fs.unlinkSync(pending)}catch{}}}
  let foreground;
  function isCurrent(){try{foreground ||= require('koffi').load('user32.dll').func('uintptr_t __stdcall GetForegroundWindow()');return selected&&BigInt(foreground())===BigInt(selected.hwnd)}catch{return false}}
@@ -161,7 +162,7 @@ function createInlineAssistant({store,changed,showCalendar}){
    if(value?.consent!==true)throw Error('Bật nhận diện tự động để tiếp tục.');
    loginWanted=value.login!==false;setLogin(loginWanted);enabled=true;paused=false;ocrAllowed=value.ocr!==false;reset();persist();start();notify();menu();return true;
   }
-  if(action==='exclude'){if(!Array.isArray(value)||value.length>64||value.some(s=>typeof s!=='string'||!/^[\p{L}\d ._-]{1,100}$/u.test(s)))throw Error('Nhập tên ứng dụng hợp lệ.');excluded=[...new Set(value)];reset();persist();notify();return true}
+  if(action==='exclude'){if(!Array.isArray(value)||value.length>64||value.some(s=>!validExclusion(s)))throw Error('Nhập tên ứng dụng hợp lệ.');excluded=[...new Set(value)];reset();persist();notify();return true}
   if(action==='pause'){pause();return true}if(action==='forget'){forget();return true}
   if(action==='ocr'){if(typeof value!=='boolean')throw Error('Invalid preference');ocrAllowed=value;persist();reset();if(!value)destroyReader();return notify()}
   if(action==='mode'){if(!['typing','visible'].includes(value))throw Error('Invalid mode');mode=value;reset();destroyReader();persist();return notify()}

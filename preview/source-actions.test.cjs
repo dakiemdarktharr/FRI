@@ -199,3 +199,47 @@ test('a pending assignment without optional evidence still participates in plann
  const s=A.mutate(queue(state(),'raw',rows),{action:'prepare'},{now:+new Date('2030-01-01T08:00:00')});
  assert.equal(s.tasks.find(t=>t.kind==='deadline').title,'Essay');
 });
+
+for(const text of ['Cuộc họp 04/01/2030 lúc 09:00 trong 45 phút hủy rồi','Hoãn họp nhóm ngày 04/01/2030 lúc 09:00 trong 45 phút',
+ 'Họp ngày 04/01/2030 lúc 09:00 45 phút hủy','Họp ngày 04/01/2030 lúc 09:00 45 phút\nHủy rồi',
+ 'Họp ngày 04/01/2030 lúc 09:00 45 phút\nĐã bị hủy','Họp ngày 04/01/2030 lúc 09:00 45 phút\nMeeting was cancelled',
+ 'We cancelled the meeting on 04/01/2030 at 09:00 for 45 minutes','We canceled the meeting on 04/01/2030 at 09:00 for 45 minutes',
+ 'Meeting postponed until 04/01/2030 at 09:00 for 45 minutes','Họp nhóm 2030-01-04 09:00 45 phút\nHoãn']){
+ test('review: no automatic addition for '+text,()=>{
+  const rows=I.parse(text).rows;assert.ok(rows.length);assert.equal(prepare(state(),'notice',rows).tasks.length,0);
+ });
+}
+test('a person named Huy is not a cancellation notice',()=>{
+ const r=I.parse('Họp với Huy 04/01/2030 lúc 09:00 trong 45 phút').rows;
+ assert.equal(prepare(state(),'name',r).tasks.length,1);
+});
+for(const days of ['thứ Hai và thứ Tư','Monday and Wednesday']){
+ test('review: all stated weekdays in '+days,()=>{
+  const rows=I.parse('Lớp Toán '+days+' từ 07/01/2030 đến 16/01/2030 lúc 09:00 trong 60 phút').rows;
+  assert.deepEqual(prepare(state(),'week',rows).tasks.map(t=>t.date),['2030-01-07','2030-01-09','2030-01-14','2030-01-16']);
+ });
+}
+const seriesLines=['UID:class','SUMMARY:Class','DTSTAMP:20261202T000000Z'];
+async function firstWeek(){
+ return prepare(state(),'before',await read(calendar([...seriesLines,'SEQUENCE:1','DTSTART;TZID=Asia/Ho_Chi_Minh:20270104T080000','DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=3'])));
+}
+for(const cancel of [false,true])test('review: detached UTC exception identifies one local occurrence, cancel='+cancel,async()=>{
+ const s=await firstWeek();assert.equal(s.tasks.length,3);
+ const dt=cancel?['STATUS:CANCELLED']:['DTSTART;TZID=Asia/Ho_Chi_Minh:20270112T100000','DURATION:PT1H'];
+ const r=await read(calendar([...seriesLines,'SEQUENCE:2','RECURRENCE-ID:20270111T010000Z',...dt]));
+ const next=prepare(s,'change',r);assert.deepEqual(next.tasks,s.tasks);
+ assert.equal(next.importQueue.length,1);const p=proposal(next,'change');assert.deepEqual(p.before.map(t=>t.date),['2027-01-11']);
+ const applied=mutate(next,{action:'apply',batchId:'change',proposal:p}).tasks;
+ assert.deepEqual(applied.map(t=>t.date).sort(),cancel?['2027-01-04','2027-01-18']:['2027-01-04','2027-01-12','2027-01-18']);
+});
+test('review: removing recurrence requires review before replacing the series',async()=>{
+ const s=await firstWeek(),r=await read(calendar([...seriesLines,'SEQUENCE:2','DTSTART;TZID=Asia/Ho_Chi_Minh:20270105T080000','DURATION:PT1H']));
+ const next=prepare(s,'change',r);assert.equal(next.tasks.length,3);assert.equal(next.importQueue.length,1);
+ const p=proposal(next,'change');assert.equal(p.before.length,3);
+ assert.deepEqual(mutate(next,{action:'apply',batchId:'change',proposal:p}).tasks.map(t=>t.date),['2027-01-05']);
+});
+test('review: legacy unscoped file asks for linking instead of a second appointment',async()=>{
+ const first=await rows({seq:1},'calendar:unscoped'),s=prepare(state(),'web',first);
+ const changed=prepare(s,'classic',await rows({seq:2,hour:'13'}));
+ assert.equal(changed.tasks.length,1);assert.equal(changed.importQueue.length,1);
+});

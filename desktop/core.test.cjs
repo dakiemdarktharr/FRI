@@ -23,3 +23,21 @@ test('widget order comes back with a backup',()=>{
  const without={...next};delete without.widgets;
  assert.equal(merge(base,base,without).widgets,undefined);
 });
+
+test('review: excluded application names survive restart at the length limit',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),C=require('../preview/inline-capture.cjs');
+ let data='{}', handler, frame;
+ class BrowserWindow {
+  constructor(){this.webContents={setWindowOpenHandler(){},on(){},getURL(){return ''},send(){}}}
+  removeMenu(){} on(){} loadURL(url){frame={url};this.webContents.mainFrame=frame;this.sender=this.webContents;BrowserWindow.last=this;return Promise.resolve()}
+  isDestroyed(){return false} show(){} focus(){} moveTop(){}
+ }
+ const electron={BrowserWindow,app:{isPackaged:true,getPath:()=>'.',setAccessibilitySupportEnabled(){}},ipcMain:{handle:(_,fn)=>handler=fn},powerMonitor:{on(){}},Tray:class{on(){}setToolTip(){}setContextMenu(){}},Menu:{buildFromTemplate(){}},nativeTheme:{}};
+ const mem={readFileSync:()=>data,writeFileSync:(_,d)=>data=d,renameSync(){}};
+ const sandbox={__dirname:'.',module:{},process:{platform:'win32',env:{}},setInterval(){return 1},require:name=>name==='electron'?electron:name==='node:fs'?mem:name==='./ui/inline-capture.cjs'?C:require(name)};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'inline-assistant.cjs'),'utf8'),sandbox);
+ const boot=()=>sandbox.module.exports.createInlineAssistant({}).open(),call=(op,input)=>handler({sender:BrowserWindow.last.sender,senderFrame:frame},op,input);
+
+ const names=['a'.repeat(99),'b'.repeat(100)];boot();await call('exclude',names);
+ await assert.rejects(call('exclude',['c'.repeat(101)]));boot();assert.deepEqual(Array.from((await call('state')).excluded),names);
+});

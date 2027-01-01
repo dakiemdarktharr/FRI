@@ -40,15 +40,23 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
   function understand(text,name){
     const box=name||picture&&words.trim()?words:text; // a file never takes the place of what was typed
     let found,written=false; // titles from a table or a calendar are already exact
-    try{if(/\.ics$/i.test(name)||/^\s*BEGIN:VCALENDAR/i.test(text)){found=parseICS(text).events;written=true}else{const r=Inbox.parse(text,name);found=r.rows;written=r.method!=='Text';cut=r.warnings.length>0}}
+    try{if(/\.ics$/i.test(name)||/^\s*BEGIN:VCALENDAR/i.test(text)){found=parseICS(text,name?{sourceScope:'file:'+name}:undefined).events;written=true}else{const r=Inbox.parse(text,name);found=r.rows;written=r.method!=='Text';cut=r.warnings.length>0}}
     catch(e){first(box,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim());return}
     // People paste one plan to a line. Read lines the document parser could not place.
     if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:!picture});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
     changes=0;rows=[];const have=existing();range=found.find(r=>r.sourceRangeUntil)?.sourceRangeUntil||'';
     // A calendar file lists its cancelled days too. They only matter for plans that are saved here.
-    const touches=raw=>!raw.eventIdentity||have.some(p=>p.eventIdentity===raw.eventIdentity||raw.sourceTargetScope==='series'&&['single','@range'].includes(raw.recurrenceId)&&p.seriesIdentity===raw.seriesIdentity);
+    // This view only adds new plans. A change to a saved occurrence,
+    // including a change of recurrence rule, belongs in source review.
+    const related=raw=>raw.seriesIdentity?.startsWith('ics:')&&have.some(p=>
+      p.sourceScope==='calendar:unscoped'&&p.sourceUid===raw.sourceUid&&p.sourceScope!==raw.sourceScope||
+      p.seriesIdentity===raw.seriesIdentity&&p.eventIdentity!==raw.eventIdentity&&(
+        ['single','@range'].includes(raw.recurrenceId)||p.recurrenceId==='single'||
+        raw.sourceOccurrenceStart&&raw.sourceOccurrenceStart===p.sourceOccurrenceStart));
+    const touches=raw=>!raw.eventIdentity||have.some(p=>p.eventIdentity===raw.eventIdentity)||related(raw);
     for(const raw of found){
       if(['update','cancel','ignore'].includes(raw.operation)){changes+=raw.operation!=='ignore'&&touches(raw);continue}
+      if(related(raw)){changes++;continue}
       if(rows.length===500){cut=true;break}
       const r=Import.normalize(raw);r.sourceKey=raw.sourceKey||r.sourceKey;r.kind||='schedule';if(!written)r.title=tidy(r.weekdays.length?r.title.replace(/\s+(every|each)\s+.*$/i,'').replace(/\s+(mỗi|hàng|thứ)\s+.*$/i,''):r.title);
       if(r.kind==='schedule'&&!r.weekdays.length&&(!r.date||!r.time)&&r.evidence){const g=Capture.analyze(r.evidence,{typed:!picture});if(g){r.date||=g.date;r.time||=g.time;if(g.title)r.title=tidy(g.title)}}

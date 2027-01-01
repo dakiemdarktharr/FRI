@@ -33,7 +33,7 @@ module.exports=async(req,res)=>{
  const data=records();if(['/', '/dashboard'].includes(path)){res.end(page('Your dashboard','<h1>Everything ahead.<br>One place to begin.</h1><p>Open your study, exam or assignment schedule.</p><div class="cards"><a class="tile" href="/schedules">Class timetable<span>Three upcoming classes</span></a><a class="tile" href="/exams">Exam timetable<span>Two upcoming exams</span></a><a class="tile" href="/assignments">Assignments<span>Work and real deadlines</span></a></div>'));return}
  const key=path.slice(1);if(!Object.hasOwn(data,key)){res.statusCode=404;res.end(page('Not found','<h1>Page not found</h1><a href="/dashboard">Dashboard</a>'));return}
  let body='<a href="/dashboard">Dashboard</a><h1>'+({schedules:'Class timetable',exams:'Exam timetable',assignments:'Assignments'}[key])+'</h1><section class="panel">';
- if(key==='assignments')body+=data[key].map(([title,date,time,effort,days])=>'<article><h2>'+title+'</h2><p>Assignment '+title+' '+date+' '+time+' '+effort+' min '+days+' days</p></article>').join('');
+ if(key==='assignments')body+=data[key].map(([title,date,time,effort,days])=>'<article><h2>'+title+'</h2><p>Assignment '+title+' '+date+' '+time+' '+effort+' min lead '+days+' days</p></article>').join('');
  else body+='<div class="scroll"><table><thead><tr><th>Plan</th><th>Date</th><th>Starts</th><th>Ends</th></tr></thead><tbody>'+data[key].concat([['Past orientation','2020-01-01','08:00','09:00']]).map(row=>'<tr>'+row.map(v=>'<td>'+escape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  res.end(page(key,body+'</section>'));
 };

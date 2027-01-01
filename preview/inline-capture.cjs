@@ -13,8 +13,12 @@
   const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   const makeDate=(year,month,day)=>{const d=new Date(year,month-1,day,12);return d.getFullYear()===year&&d.getMonth()===month-1&&d.getDate()===day?iso(d):''};
   let date=source.date||source.dueDate||'',own=false,time=source.time||source.dueTime||'',inferredYear=false,relativeDate=false;
-  const numeric=plain.match(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?\b/),vietnamese=plain.match(/\bngay\s+(\d{1,2})\s+thang\s+(\d{1,2})(?:\s+nam\s+(\d{4}))?\b/);
-  const named=plain.match(new RegExp('\\b(?:'+namedDate+')\\b'));
+  // On a move, old and new dates can use different formats. Resolve the last
+  // date phrase, but keep both clocks for the review.
+  const onlyTime=new RegExp('^'+clock+'$');
+  const dateText=source.operation==='update'?(matches.filter(m=>!onlyTime.test(m[0])).at(-1)?.[0]||plain):plain;
+  const numeric=dateText.match(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?\b/),vietnamese=dateText.match(/\bngay\s+(\d{1,2})\s+thang\s+(\d{1,2})(?:\s+nam\s+(\d{4}))?\b/);
+  const named=dateText.match(new RegExp('\\b(?:'+namedDate+')\\b'));
   if(numeric||vietnamese||named){
    let day,month,year;
    if(numeric||vietnamese){const m=vietnamese||numeric;day=+m[1];month=+m[2];year=+m[3]||0;if(year&&year<100)year+=2000;}
@@ -22,9 +26,9 @@
    // Without a year, a day long past belongs to the coming year (5/1 written in December).
    if(!year&&validRef){year=ref.getFullYear();inferredYear=true;if(ref-new Date(year,month-1,day,12)>180*864e5)year++;}
    date=year?makeDate(year,month,day):'';own=true;
-  }else if(validRef&&!/\b\d{4}-\d{2}-\d{2}\b/.test(plain)){
-   const relative=plain.match(new RegExp('\\b'+Intent.RELATIVE+'\\b'));
-   const wd=/\b(?:hang tuan|moi thu|every|weekly)\b/.test(plain)?null:Intent.weekdayDelta(plain,ref);
+  }else if(validRef&&!/\b\d{4}-\d{2}-\d{2}\b/.test(dateText)){
+   const relative=dateText.match(new RegExp('\\b'+Intent.RELATIVE+'\\b'));
+   const wd=/\b(?:hang tuan|moi thu|every|weekly)\b/.test(plain)?null:Intent.weekdayDelta(dateText,ref);
    if(relative){const d=new Date(ref);d.setDate(d.getDate()+(/kia|mot|day after tomorrow/.test(relative[0])?2:/mai|tomorrow/.test(relative[0])?1:0));date=iso(d);relativeDate=own=true;}
    else if(wd!==null){const d=new Date(ref);d.setDate(d.getDate()+wd);date=iso(d);relativeDate=own=true;}
   }
@@ -40,7 +44,7 @@
   if(typeof value!=='string'||value.length>1200)return null;
   const text=value.normalize('NFC').replace(/[\t\u00a0]/g,' ').trim();
   if(text.length<5)return null;
-  const plain=Intent.timeText(text),matches=[...plain.matchAll(new RegExp(temporal))];
+  const plain=Intent.timeText(text),matches=[...plain.matchAll(new RegExp(temporal))].filter(m=>plain[m.index-1]!==','||!Intent.durationNumber(plain,m.index));
   if(!matches.length)return null;
   const intent=Intent.classify(text);
   if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:(?:khong|chua|dung|cho)(?: (?:co|can|con|the|muon))? (?:lich|hen|hop|gap|goi)|(?:don't|do not|won't|will not|can't|cannot|not) (?:meet(?:ing)?|call(?:ing)?|schedule)|(?:huy|cancel) (?:hen|hop|lich|meeting|appointment)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;

@@ -32,3 +32,18 @@ test('a successful player command can return an empty HTTP 200 response',async()
  const f=fixture(url=>url.includes('/api/token')?reply({access_token:'fixture',expires_in:3600}):new Response(null,{status:200}));
  await signIn(f);assert.equal(await f.api.control('pause'),true);assert.equal(f.calls.length,2);
 });
+
+for(const expired of [false,true])test('review: refreshing the old session preserves a pending sign-in, expired='+expired,async()=>{
+ const f=fixture((url,init)=>{
+  if(!url.includes('/api/token'))return reply(null,204);
+  if(expired&&new URLSearchParams(init.body).get('grant_type')==='refresh_token')return reply({error:'invalid_grant'},400);
+  return reply({access_token:'fake',refresh_token:'sample',expires_in:3600});
+ });
+ await signIn(f);f.advance(3551000);
+ const u=new URL(await f.api.authorize('http://127.0.0.1:55555/spotify/callback'));
+ if(expired)await assert.rejects(f.api.current());else await f.api.current();
+ assert.ok(f.data().pending);
+ const params={state:u.searchParams.get('state'),code:'replacement'};
+ assert.equal((await f.api.callback(params)).connected,true);
+ await assert.rejects(f.api.callback(params),/hết hạn/);
+});

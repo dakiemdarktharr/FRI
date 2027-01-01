@@ -75,3 +75,14 @@ test('a question mark withholds the uncertain event without changing the highlig
  assert.equal(parse('Meeting tomorrow at 10 am?'),null);
  assert.equal(parse('Meeting tomorrow at 10 am.').text,'Meeting tomorrow at 10 am');
 });
+
+for(const text of ['Đổi họp 04/01/2030 9h sang 05/01/2030 14h','Move meeting from 04/01/2030 at 09:00 to 05/01/2030 at 14:00']){
+ test('review: use the destination day in '+text,()=>{
+  const p=parse(text);assert.deepEqual([p.date,p.time,p.requiresNewConfirmation],['2030-01-05','14:00',true]);
+ });
+}
+for(const hours of ['1.5','1,5'])test('review: Vietnamese decimal estimate '+hours,()=>{
+ const text='Họp nhóm ngày 04/01/2030 lúc 9h trong '+hours+' giờ';
+ const r=require('./inbox.cjs').parse(text).rows[0],p=parse(text);
+ assert.deepEqual([r.time,r.duration,p?.time,p?.duration],['09:00',90,'09:00',90]);
+});

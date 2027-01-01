@@ -406,6 +406,23 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     assert.equal(await page.locator('#edit').count(),1);await titles(page,['Alpha']);await page.locator('#save').click();await titles(page,['Alpha','Maybe meet']);
   });
 
+  for(const [kind,original,change] of [
+    ['a detached UTC exception',lecture('09',['RRULE:FREQ=WEEKLY;COUNT=2']),lecture('14',['RECURRENCE-ID:20300103T020000Z','SEQUENCE:1'])],
+    ['a series becoming a single event',lecture('09',['RRULE:FREQ=WEEKLY;COUNT=2']),lecture('14',['SEQUENCE:1'])],
+  ])scenario('review: do not add '+kind+' as a new plan',null,async c=>{
+    const page=await tab(c);await bring(page,'a.ics',ics([original]));await page.locator('#add-all').click();await titles(page,['Lecture','Lecture']);
+    await bring(page,'a.ics',ics([change,lab]));await page.locator('#add-all').click();await titles(page,['Lab','Lecture','Lecture']);
+  });
+  scenario('review: the same calendar file retains its source in Classic',[A],async c=>{
+    const page=await tab(c);await bring(page,'class.ics',ics([lecture()]));await page.locator('#add-all').click();await titles(page,['Alpha','Lecture']);
+    const item=(await saved(page)).find(t=>t.title==='Lecture');assert.equal(item.sourceScope,'file:class.ics');
+    await page.goto(origin+'/app/classic/');await page.waitForFunction(()=>window.FRI_COMMAND&&window.FRI_PREVIEW);
+    await page.evaluate(()=>FRI_COMMAND('intake'));
+    await page.locator('[name=files]').setInputFiles({name:'class.ics',mimeType:'text/calendar',buffer:Buffer.from(ics([lecture('14',['SEQUENCE:1'])]))});
+    await page.locator('#source-intake [type=submit]').click();await page.locator('#apply-source-change').waitFor();
+    await titles(page,['Alpha','Lecture']);
+  });
+
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
   scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{

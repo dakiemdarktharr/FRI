@@ -10,7 +10,7 @@ test('live authenticated portal: delayed handoff, three linked schedules, automa
  const debug=setInterval(async()=>{for(const w of app.windows())try{const info=await w.evaluate(()=>({url:location.href,text:document.body.innerText.slice(0,12000),state:window.FRI_PREVIEW?.getState()}));fs.writeFileSync(path.resolve(__dirname,'../test-results/source-lab/debug-'+(info.url.startsWith('app:')?'app':'source')+'.json'),JSON.stringify(info,null,2))}catch{}},5000);t.after(async()=>{clearInterval(debug);await app.close()});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('#source-intake').waitFor();await p.locator('[name=links]').fill('https://fri-source-lab.vercel.app/dashboard?slow=1');
- const opened=app.waitForEvent('window');await p.getByRole('button',{name:'Read sources',exact:true}).click();const source=await opened;
+ const opened=app.waitForEvent('window');await p.getByRole('button',{name:'Đọc nguồn',exact:true}).click();const source=await opened;
  source.on('request',r=>{if(r.method()==='POST')console.log('Source form origin',r.headers().origin,'target',new URL(r.url()).origin)});await source.locator('[name=password]').waitFor({timeout:45000});const c=JSON.parse(fs.readFileSync(credentials));
  assert.equal(await source.evaluate(()=>typeof window.friDesktop),'undefined');await source.locator('[name=username]').fill(c.username);await source.locator('[name=password]').fill(c.password);await source.getByRole('button',{name:'Sign in',exact:true}).click();
  await p.waitForFunction(()=>window.FRI_PREVIEW.getState().tasks.some(t=>t.title==='Robotics Studio'),{},{timeout:60000});await p.waitForFunction(()=>!FRI_INBOX.busy);
@@ -18,6 +18,6 @@ test('live authenticated portal: delayed handoff, three linked schedules, automa
  for(const title of ['Robotics Studio','Design Workshop','Applied Mathematics','Robotics Exam','Mathematics Exam'])assert(state.tasks.some(t=>t.title===title),title);
  assert.equal(state.tasks.filter(t=>t.kind==='deadline').length,2);assert.equal(state.tasks.filter(t=>t.assignmentKey).reduce((n,t)=>n+t.duration,0),210);assert(!state.tasks.some(t=>t.title.includes('Past orientation')));assert.deepEqual(errors,[]);
  await p.screenshot({path:path.resolve(__dirname,'../test-results/source-lab/calendar.png')});await p.evaluate(()=>FRI_PREVIEW.flush());await app.close();app=await launch();p=await app.firstWindow();await readUsageGuide(p);await p.waitForFunction(()=>window.FRI_TOOLS);
- await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('[name=links]').fill('https://fri-source-lab.vercel.app/dashboard');await p.getByRole('button',{name:'Read sources',exact:true}).click();await p.getByRole('heading',{name:'Your calendar is ready'}).waitFor({timeout:60000});
+ await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('[name=links]').fill('https://fri-source-lab.vercel.app/dashboard');await p.getByRole('button',{name:'Đọc nguồn',exact:true}).click();await p.getByRole('heading',{name:'Đã xử lý nguồn'}).waitFor({timeout:60000});
  const again=await p.evaluate(()=>FRI_PREVIEW.getState());assert.equal(again.tasks.length,state.tasks.length);assert.equal(app.windows().length,1);
 });

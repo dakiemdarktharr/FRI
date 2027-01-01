@@ -123,6 +123,20 @@
   if (!Array.isArray(input) || !Array.isArray(tasks) || input.length > 10000 || tasks.length > 10000) throw Error('Nguồn hoặc lịch vượt giới hạn đối chiếu.');
   const history = Array.isArray(options.history) ? options.history : Array.isArray(options.receipts) ? options.receipts : [];
   const previousRows = historyRows(history), createRows = [], proposals = [], observations = [], revisions = [], held = [], skipped = [], groups = new Map();
+  // A detached exception can express its RECURRENCE-ID in UTC even though
+  // the saved series uses local time. Keep the saved identity across moves.
+  input = input.map(row => {
+   if (!scoped(row) || !row.seriesIdentity?.startsWith('ics:') || row.sourceTargetScope !== 'event' || row.targetId) return row;
+   const sameSeries = old => old.sourceScope === row.sourceScope && old.seriesIdentity === row.seriesIdentity;
+   if (row.recurrenceId === 'single') {
+    if (row.operation === 'create' && tasks.some(old => sameSeries(old) && old.recurrenceId !== 'single')) return { ...row, sourceTargetScope: 'series' };
+    return row;
+   }
+   if (!row.sourceOccurrenceStart) return row;
+   const matches = old => sameSeries(old) && old.recurrenceId !== 'single' && old.sourceOccurrenceStart === row.sourceOccurrenceStart;
+   const saved = tasks.find(matches) || previousRows.find(matches);
+   return saved ? { ...row, eventIdentity: saved.eventIdentity, recurrenceId: saved.recurrenceId } : row;
+  });
   // The question about a deleted event is asked anew each time, about the newest waiting export only.
   input = input.map(row => row?.clarification !== deletedQuestion ? row : { ...row, clarification: undefined, operation: row.operation === 'unknown' ? 'create' : row.operation === 'create' ? 'create' : 'ignore', declinedHere: !['unknown', 'create'].includes(row.operation) || undefined });
   const cancellations = new Set(input.filter(row => scoped(row) && wholeSeries(row) && row.operation === 'cancel').map(row => row.seriesIdentity));
@@ -180,7 +194,7 @@
     for (const current of rows) parts.set(partKey(current) + ':' + current.operation, current);
     rows = [...parts.values()];
    }
-   const row = rows[0], isSource = scoped(row), isSeries = seriesSnapshot(row), cancelOnly = rows.every(item => item.operation === 'cancel');
+   const row = rows[0], isSource = scoped(row), isSeries = seriesSnapshot(row) || wholeSeries(row) && row.recurrenceId === 'single' && row.operation === 'create', cancelOnly = rows.every(item => item.operation === 'cancel');
    let targets = candidateTasks(row, tasks);
    // A lesson already under way starts before the range that was read, but it is still in the source.
    if (isSeries) { const inSeries = new Set(targets), read = new Set(rows.map(current => current.eventIdentity)); targets = tasks.filter(task => inSeries.has(task) || task.sourceScope === row.sourceScope && read.has(task.eventIdentity)); }
@@ -189,6 +203,7 @@
    if (!isSource && targets.length !== 1) { hold(rows, targets.length ? 'Có nhiều lịch phù hợp. Chọn chính xác lịch cần thay đổi.' : 'Chưa tìm thấy lịch cần thay đổi. Chọn lịch liên quan; không tạo lịch mới từ yêu cầu này.', targets); continue; }
    if (isSource && !targets.length && !row.targetId) {
     const legacy = tasks.filter(task => {
+     if (task.sourceScope === 'calendar:unscoped' && row.sourceScope.startsWith('file:') && task.sourceUid === row.sourceUid && row.seriesIdentity?.startsWith('ics:')) return true;
      if (!task.eventIdentity && clean(task.sourceKey).startsWith('ics:' + row.sourceUid + ':')) return true;
      const old = clean(task.sourceKey), key = old.startsWith(clean(row.sourceKey)) ? clean(row.sourceKey) : F.olderKey(clean(row.sourceKey));
      if (!key) return false;

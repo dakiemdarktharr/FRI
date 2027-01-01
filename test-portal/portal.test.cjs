@@ -7,3 +7,14 @@ test('unknown and malformed addresses are answered, never thrown',async()=>{
  for(const name of ['/nope','/constructor','/toString','/__proto__'])assert.equal((await request(name,{headers})).status,404,name);
  assert.equal((await request('//',{headers})).status,400);
 });
+
+test('review: portal assignments provide the preparation window for all 210 minutes',async()=>{
+ const login=await request('/login',{method:'POST',headers:{host:'fri-source-lab.vercel.app',origin:'https://fri-source-lab.vercel.app'},body:{username:'test',password:'unit-test-only'}});
+ const {body}=await request('/assignments',{headers:{host:'fri-source-lab.vercel.app',cookie:login.headers['Set-Cookie'].split(';')[0]}});
+ const text=[...body.matchAll(/<p>(Assignment [^<]+)<\/p>/g)].map(m=>m[1]).join('\n');
+ const I=require('../preview/inbox.cjs'),rows=I.parse(text).rows;
+ assert.deepEqual(rows.map(r=>r.leadDays),[3,2]);
+ const {tasks}=I.prepare([{id:'portal',rows}],[]);
+ assert.equal(tasks.filter(t=>t.kind==='deadline').length,2);
+ assert.equal(tasks.filter(t=>t.assignmentKey).reduce((n,t)=>n+t.duration,0),210);
+});

@@ -7627,15 +7627,16 @@
     }
     for (const c of exceptions.filter((ex) => !masters.some((m) => m.getFirstPropertyValue("uid") === ex.getFirstPropertyValue("uid")))) {
       try {
-        const rid = c.getFirstPropertyValue("recurrence-id").toString();
-        if (c.getFirstProperty("recurrence-id").getParameter("range")) {
+        const property = c.getFirstProperty("recurrence-id"), date = property.getFirstValue(), rid = date.toString();
+        if (property.getParameter("range")) {
           rows.push({ ...metadata(c, rid), operation: "unknown", kind: "schedule", title: c.getFirstPropertyValue("summary") || "", evidence: "ICS RANGE c\u1EA7n x\xE1c nh\u1EADn ph\u1EA1m vi" });
           continue;
         }
-        if (canceled(c)) rows.push(cancelRow(c, rid));
+        const extra = { sourceOccurrenceStart: instant(date, property.getParameter("tzid") || date.zone.tzid).toISOString() };
+        if (canceled(c)) rows.push(cancelRow(c, rid, "event", extra));
         else {
           const event = new ICALmodule.Event(c);
-          rows.push(...read(event, event.startDate, event.endDate, c, rid));
+          rows.push(...read(event, event.startDate, event.endDate, c, rid, extra));
         }
       } catch (error) {
         warnings.push(error.message);

@@ -202,3 +202,12 @@ test('HTML changes to an older unscoped import wait for explicit linking',async 
  const s=await state(p);assert.deepEqual(s.tasks.map(t=>t.id),['old']);
  assert.deepEqual(s.importQueue[0].rows[0].candidates.map(t=>t.id),['old']);
 });
+
+test('review: Spotify browser callback returns to the classic calendar and clears the query',async t=>{
+ const open=await classic(t,calendar([])),p=await open();
+ await p.evaluate(()=>window.FRI_SPOTIFY_PANEL());
+ const callback=await p.locator('#spotify-connect code').innerText();
+ assert.equal(callback,new URL('/app/classic/',p.url()).href);
+ await p.goto(callback+'?error=access_denied&state=synthetic');await started(p);
+ assert.equal(p.url(),callback);
+});

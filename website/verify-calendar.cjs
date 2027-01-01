@@ -92,6 +92,51 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
   const asked=async(page,hint,title,date,time,duration)=>{await page.locator('#edit .err',{hasText:hint}).waitFor();
     assert.deepEqual([(await field(page,'title').inputValue()).toLowerCase(),await field(page,'date').inputValue(),await field(page,'time').inputValue(),await field(page,'duration').inputValue()],[title.toLowerCase(),date,time,String(duration)])};
   const keepFromHome=async(page,text)=>{await page.locator('#drop-text').fill(text);await page.locator('#drop-form button').click();await page.locator('#keep').click();await ready(page)};
+  for(const phrase of ['09:00-09:15','09:00 for 15 minutes'])scenario('revision: home preserves '+phrase,[A],async c=>{
+    const page=await tab(c,'/?nogl');await keepFromHome(page,'Meeting 2030-01-10 '+phrase);
+    await until(()=>saved(page),ts=>ts.length===2,'home plan saved');
+    const item=(await saved(page)).find(p=>p.id!==A.id);
+    assert.deepEqual([item.date,item.time,item.duration],['2030-01-10','09:00',15]);
+  });
+  for(const home of [false,true])scenario('revision: ask about a conditional meeting from '+(home?'home':'calendar'),[A],async c=>{
+    const page=await tab(c,home?'/?nogl':'/app/?nogl'),text='Meeting 2030-01-10 09:00 for 60 minutes if confirmed';
+    await (home?keepFromHome:typed)(page,text);
+    await page.locator('#edit .err').waitFor({timeout:4000});await titles(page,['Alpha']);
+    assert.equal(await field(page,'time').inputValue(),'09:00');
+  });
+  scenario('revision: a negative statement is not scheduled',[A],async c=>{
+    const page=await tab(c);await typed(page,'The meeting will not take place on 2030-01-10 at 09:00 for 60 minutes');
+    await settle(page);await titles(page,['Alpha']);
+  });
+  for(const classic of [false,true])scenario('revision: import a series with an exception via '+(classic?'Classic':'calendar'),[A],async c=>{
+    const page=await tab(c),series=ics([lecture('09',['SEQUENCE:2','RRULE:FREQ=WEEKLY;COUNT=3','EXDATE:20300110T090000'])]);
+    if(classic){
+      await page.goto(origin+'/app/classic/');await page.waitForFunction(()=>window.FRI_COMMAND&&window.FRI_PREVIEW);
+      await page.evaluate(()=>FRI_COMMAND('intake'));
+      await page.locator('[name=files]').setInputFiles({name:'a.ics',mimeType:'text/calendar',buffer:Buffer.from(series)});
+      await page.locator('#source-intake [type=submit]').click();
+      await page.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===3);
+      await page.evaluate(()=>FRI_PREVIEW.flush());await page.goto(origin+'/app/?nogl');await ready(page);
+    }else{
+      await bring(page,'a.ics',series);await page.locator('#add-all').click();
+    }
+    await titles(page,['Alpha','Lecture','Lecture']);
+    const row=seq=>['UID:lecture@test','SUMMARY:Lecture','SEQUENCE:'+seq,'RECURRENCE-ID:20300110T090000','DTSTART:20300110T110000','DURATION:PT1H'];
+    await bring(page,'a.ics',ics([row(1),lab]));await page.locator('#add-all').click();
+    await titles(page,['Alpha','Lab','Lecture','Lecture']);
+    await bring(page,'a.ics',ics([row(3)]));await page.locator('#add-all').click();
+    await titles(page,['Alpha','Lab','Lecture','Lecture','Lecture']);
+  });
+  for(const home of [false,true])scenario('revision: keep a ten minute plan from '+(home?'home':'calendar'),[A],async c=>{
+    const page=await tab(c,home?'/?nogl':'/app/?nogl');
+    await (home?keepFromHome:typed)(page,'Call 2030-01-10 09:00-09:10');
+    const ts=await until(()=>saved(page),ts=>ts.length===2,'ten minute plan saved');
+    assert.equal(ts.find(t=>t.id!==A.id).duration,10);
+  });
+  scenario('revision: keep an uncertain sentence for confirmation after leaving home',[A],async c=>{
+    const page=await tab(c,'/?nogl');await keepFromHome(page,'Maybe meeting 2030-01-10 09:00 for 60 minutes');
+    await page.locator('#edit .err').waitFor({timeout:4000});await titles(page,['Alpha']);
+  });
   scenario('a sentence that moves a plan asks before it adds a second one',[A],async c=>{
     const page=await tab(c);await typed(page,'move team meeting to Friday 3 pm');await page.locator('#edit .err',{hasText:'leaves the old one'}).waitFor();
     assert.equal(await field(page,'time').inputValue(),'15:00');assert.equal((await saved(page)).length,1);
@@ -226,6 +271,13 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
 
   // ---- plans handed over by the browser extension
   const handed=(text,stamp)=>'/app/?nogl#fri-capture='+encodeURIComponent(text)+'&fri-authored='+encodeURIComponent(stamp);
+  scenario('revision: preserve a short appointment from the extension',[A],async c=>{
+    const page=await tab(c,handed('Call 2030-01-10 09:00 for 10 minutes',now.toISOString()));
+    assert.equal(await field(page,'duration').inputValue(),'10');
+    await titles(page,['Alpha']);await page.locator('#save').click();
+    const ts=await until(()=>saved(page),ts=>ts.length===2,'short appointment from the extension saved');
+    assert.equal(ts.find(t=>t.id!==A.id).duration,10);
+  });
   const draftOf=async page=>{await page.locator('#edit').waitFor();return [await field(page,'title').inputValue(),await field(page,'date').inputValue(),await field(page,'time').inputValue()]};
   scenario('a message typed just before midnight keeps the day it was typed',[A],async c=>{
     const page=await tab(c,handed('Hẹn họp nhóm ngày mai lúc 14h30','2030-01-02T16:59:40Z'),'2030-01-02T17:00:10Z');

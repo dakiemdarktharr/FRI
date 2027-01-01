@@ -72,8 +72,9 @@
   if(String(source||'').length>1200)choose('unknown','Đoạn nguồn quá dài để xác định thao tác chắc chắn. Tách thành từng thông báo ngắn để kiểm tra.');
   else if(/\b(?:khong|dung|cho|chua|do not|don't|never)\s+(?:hay\s+)?(?:tao|them|dat|len)\s+(?:lich|cuoc hen)|\b(?:do not|don't|never)\s+(?:create|add|schedule)|\b(?:khong|dung|cho|do not|don't)\s+(?:huy|cancel)\b|\b(?:khong phai (?:la )?lich moi|not a new (?:event|appointment)|chi (?:la )?(?:vi du|minh hoa)|for (?:illustration|reference) only)\b/.test(s))choose('ignore','Nguồn yêu cầu không thực hiện thay đổi này.');
   else if(/\b(?:khong|dung|cho|chua)\s+(?:(?:co|can|con|the|muon|di|tham gia|du|lich|cuoc|buoi)\s+){0,4}(?:hen|hop|gap|goi)\b|\b(?:no|not|don't|do not|can't|cannot|won't|will not|never)\s+(?:(?:be|have|make|attend|join|a|an|the|any)\s+){0,4}(?:meet(?:ing)?|call(?:ing)?|appointment)\b/.test(s))choose('ignore','Nguồn phủ định cuộc hẹn.');
+  else if(/\b(?:(?:will not|won['’]t|does not|doesn['’]t|not) (?:take place|happen|go ahead|be held|be happening|be taking place)|khong (?:dien ra|duoc to chuc))\b/.test(s))choose('ignore','Nguồn cho biết cuộc hẹn không diễn ra.');
   else if(/^(?:>|[“"']|tin (?:nhan )?cu|trich dan|quoted|previous message|old message|lich cu|noi dung cu)\s*[:：]?|\b(?:duoc trich lai|trich tu tin cu)\b/.test(s))choose('unknown','Đây có thể là tin cũ hoặc trích dẫn. Thông tin nào còn hiệu lực?');
-  else if(/\b(?:chua chot|chua xac nhan|chua ro|chua biet|chua quyet dinh|du kien|co the|co le|neu duoc|de xuat|tam tinh|maybe|tentative|proposed|not confirmed|not sure|if possible|tbd)\b|^(?:neu|if)\b|\?\s*$/.test(s)||/\b(?:hoac|hay|or)\b/.test(s)&&(clocks(s).length>1||/\b\d{1,2}(?:\s*(?:am|pm|h|gio))?\s+(?:hoac|hay|or)\s+\d{1,2}(?:\s*(?:am|pm|h|gio))?\b/.test(s)))choose('unknown','Thời điểm hoặc quyết định chưa rõ. Chọn một lịch đã chốt trước khi thêm.');
+  else if(/\b(?:chua chot|chua xac nhan|chua ro|chua biet|chua quyet dinh|du kien|co the|co le|neu duoc|de xuat|tam tinh|maybe|tentative|proposed|not confirmed|not sure|if (?:possible|confirmed|approved|agreed)|pending (?:confirmation|approval)|neu (?:xac nhan|chot)|tbd)\b|^(?:neu|if)\b|\?\s*$/.test(s)||/\b(?:hoac|hay|or)\b/.test(s)&&(clocks(s).length>1||/\b\d{1,2}(?:\s*(?:am|pm|h|gio))?\s+(?:hoac|hay|or)\s+\d{1,2}(?:\s*(?:am|pm|h|gio))?\b/.test(s)))choose('unknown','Thời điểm hoặc quyết định chưa rõ. Chọn một lịch đã chốt trước khi thêm.');
   else if(/\b(?:hoan(?! thanh)|postpone[ds]?)\b/.test(s))choose('unknown','Nguồn báo hoãn lịch. Xác nhận ngày, giờ mới trước khi thêm.');
   else if(/(?<!\p{L})(?:hủy|huỷ)\s*[.!)]?\s*$/iu.test(evidence)||/(?:^|[\n;])\s*(?:(?:cap nhat|thong bao|xin|nho ban|vui long|please)\s*[:：]?\s*)*(?:da\s+)?(?:huy|cancel(?:led|ed)?|bo lich)\b|\b(?:bi huy|da huy|huy roi|cancel(?:led|ed)|(?:meeting|appointment|call) (?:is|was) (?:called )?off(?!-|\s+(?:site|campus|premises)\b))\b|[(:]\s*(?:huy|cancel(?:led|ed))\s*[).]?\s*$/.test(s))choose('cancel','Nguồn thông báo hoặc yêu cầu hủy lịch.');
   else if(/^(?:(?:cap nhat|thong bao|xin|nho ban|vui long|please)\s*[:：]?\s*)*(?:doi|doi ten|doi gio|chuyen|doi lai|reschedule|move|rename|update)\b|\b(?:doi gio|chuyen sang|doi sang|doi ten thanh|rescheduled to|moved to)\b/.test(s))choose('update','Nguồn yêu cầu sửa một lịch đã có.');
@@ -84,6 +85,14 @@
   }
   if((operation==='cancel'||operation==='update')&&dateTokens(timeText(scanText(evidence))).some(d=>!valid(d.value)))
    choose('unknown','Ngày trong thông báo chưa đầy đủ hoặc không tồn tại. Kiểm tra ngày trước khi thay đổi lịch.');
+  if(operation==='cancel'||operation==='update'){
+   const text=timeText(scanText(evidence)),parsed=clocks(text);
+   // Invalid minutes can prevent CLOCK from matching at all. Never drop a
+   // stated constraint and fall back to a title-only match.
+   const invalid=[...text.matchAll(/\b\d+(?::\d+|[hg]\d*|\s+gio(?:\s+\d+\s+phut)?|\s*(?:am|pm)\b)/g)]
+    .some(m=>!durationNumber(text,m.index)&&!parsed.some(c=>c.index===m.index&&c.time&&c.text.length>=m[0].length));
+   if(invalid||parsed.some(c=>!c.time))choose('unknown','Giờ trong thông báo chưa rõ hoặc không hợp lệ. Kiểm tra giờ trước khi thay đổi lịch.');
+  }
   return {operation,intentEvidence:evidence,intentReason:reason};
  }
  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');

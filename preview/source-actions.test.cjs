@@ -316,3 +316,67 @@ for(const text of ['Họp 2030-04-01 lúc 09:00 và họp 14:00','Meeting 2030-0
 for(const text of ['Họp 2030-04-01 từ 09:00 đến 14:00','Meeting 2030-04-01 from 9 am to 2 pm']){
  test('batch: keep explicit range '+text,()=>assert.equal(readNotice(text).tasks[0].duration,300));
 }
+
+for(const detached of [false,true])test('revision: remember missing occurrence from '+(detached?'cancellation':'EXDATE'),async()=>{
+ const {parseCalendar}=await import('./calendar-source.js');
+ const event=(seq,...lines)=>['BEGIN:VEVENT','UID:class','SUMMARY:Class','DTSTAMP:20291201T000000Z','SEQUENCE:'+seq,...lines,'END:VEVENT'];
+ const parse=lines=>parseCalendar(['BEGIN:VCALENDAR','VERSION:2.0',...lines,'END:VCALENDAR'].join('\r\n'),{sourceScope:'file:sample.ics',from:new Date('2030-01-01T00:00:00')}).events.map(r=>F.normalize(r));
+ const key='RECURRENCE-ID:20300114T090000',initial=parse([
+  ...event(2,'DTSTART:20300107T090000','DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=3',...detached?[]:['EXDATE:20300114T090000']),
+  ...detached?event(2,key,'STATUS:CANCELLED'):[]
+ ]);
+ const single=seq=>parse(event(seq,key,'DTSTART:20300114T110000','DURATION:PT1H'));
+ const next=prepare(state(),'first',initial);
+ assert.deepEqual(next.tasks.map(t=>t.date).sort(),['2030-01-07','2030-01-21']);
+ const old=prepare(clone(next),'stale',single(1));
+ assert.equal(old.tasks.length,2);
+ assert.equal(L.cancelledInHistory(single(1)[0],next.sourceHistory),true);
+ const reread=prepare(clone(next),'second',initial);
+ assert.equal(reread.sourceHistory.length,next.sourceHistory.length);assert.equal(reread.importQueue.length,0);
+ const stale=clone(next);stale.tasks.push(...prepare(state(),'old',single(1)).tasks);
+ const review=prepare(stale,'recover',initial);
+ assert.equal(review.importQueue.length,1,'ask before removing an old copy already on the calendar');
+ const change=proposal(review,'recover');
+ assert.deepEqual(change.after.map(t=>t.date).sort(),['2030-01-07','2030-01-21']);
+ const corrected=mutate(review,{action:'apply',batchId:'recover',proposal:change});
+ const restored=mutate(corrected,{action:'undo',receiptId:corrected.sourceHistory.at(-1).id});
+ const repeat=prepare(restored,'repeat',initial);
+ assert.equal(repeat.tasks.length,3);assert.equal(repeat.importQueue.length,0,'explicit Undo wins');
+ const recent=prepare(clone(next),'new',single(3));
+ assert.equal(recent.tasks.length,3);assert.equal(recent.tasks.find(t=>t.date==='2030-01-14').time,'11:00');
+});
+for(const text of [
+ 'Cancel Meeting 2030-01-04 25:00','Cancel Meeting 2030-01-04 10:67',
+ 'Move Meeting from 2030-01-04 25:00 to 2030-01-05 16:00',
+ 'Move Meeting from 2030-01-04 10:00 to 2030-01-05 25:00',
+ 'Hủy Meeting ngày 04/01/2030 lúc 25h00','Cancel Meeting 2030-01-04 13 pm'
+])test('revision: malformed change time '+text,()=>{
+ const s=readNotice(text,[meeting()]);assert.deepEqual(s.tasks,[meeting()]);
+ assert.equal(s.importQueue.length,1);assert.equal(proposal(s,'notice'),undefined);
+ assert.equal(s.importQueue[0].rows[0].operation,'unknown');
+});
+for(const text of [
+ 'The meeting will not take place on 2030-01-10 at 09:00 for 60 minutes',
+ "The meeting won't happen on 2030-01-10 at 09:00 for 60 minutes",
+ 'Buổi họp sẽ không diễn ra ngày 10/01/2030 lúc 09:00 trong 60 phút'
+])test('revision: a meeting that will not happen '+text,()=>{
+ const s=readNotice(text);assert.equal(s.tasks.length,0);
+ assert.equal(require('./inline-capture.cjs').analyze(text,{typed:true,now}),null);
+});
+for(const text of ['Meeting 2030-01-10 09:00 for 60 minutes if confirmed',
+ 'If approved, meeting 2030-01-10 09:00 for 60 minutes',
+ 'Họp 10/01/2030 lúc 09:00 trong 60 phút nếu được xác nhận'
+])test('revision: an unconfirmed meeting '+text,()=>{
+ const s=readNotice(text);assert.equal(s.tasks.length,0);assert.equal(s.importQueue.length,1);
+ assert.equal(s.importQueue[0].rows[0].operation,'unknown');
+});
+test('revision: a series exclusion also stops a detached exception waiting in the same queue',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js');
+ const read=lines=>parseCalendar(['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:class','SUMMARY:Class','DTSTAMP:20291201T000000Z',...lines,'DURATION:PT1H','END:VEVENT','END:VCALENDAR'].join('\r\n'),{sourceScope:'file:sample.ics',from:new Date('2030-01-01T00:00:00')}).events.map(r=>F.normalize(r));
+ const initial=read(['SEQUENCE:2','DTSTART:20300107T090000','RRULE:FREQ=WEEKLY;COUNT=3','EXDATE:20300114T090000']);
+ const old=read(['SEQUENCE:1','RECURRENCE-ID:20300114T090000','DTSTART:20300114T110000']);
+ for(const [a,b] of [[initial,old],[old,initial]]){
+  const s=mutate(queue(queue(state(),'a',a),'b',b),{action:'prepare'});
+  assert.deepEqual(s.tasks.map(t=>t.date).sort(),['2030-01-07','2030-01-21']);
+ }
+});

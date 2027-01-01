@@ -256,3 +256,14 @@ test('batch: two appointments are held in Classic',async t=>{
  const open=await classic(t,calendar([])),p=await open();await notice(p,'Họp 2030-04-01 lúc 09:00 và họp 14:00');
  const s=await state(p);assert.equal(s.tasks.length,0);assert.equal(s.importQueue.length,1);
 });
+
+test('revision: blank Focus title does not block subsequent saves',async t=>{
+ const open=await classic(t,calendar([])),p=await open();await p.evaluate(()=>FRI_COMMAND('focus'));
+ const form=p.locator('#focus-plan');
+ await form.locator('[name=date]').fill('2030-01-07');
+ await form.locator('[name=title]').fill('    ');await form.locator('button[type=submit]').click();
+ assert.deepEqual((await state(p)).tasks,[]);assert.ok((await form.locator('#plan-result').innerText()).trim());
+ await form.locator('[name=title]').fill('  Essay  ');await form.locator('button[type=submit]').click();await closed(p);await flush(p);await reload(p);
+ const s=await state(p);assert.deepEqual(s.tasks.map(v=>[v.title,v.time,v.flexibleUntil,v.planningOrigin]),[['Essay','09:00','18:00','focus']]);
+ assert.deepEqual((await Backup.parse(await Backup.create(s))).state.tasks,s.tasks);
+});

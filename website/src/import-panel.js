@@ -18,7 +18,7 @@ async function readPicture(file,progress){
 }
 
 export function mountImport({panel,text:before='',typing=()=>{},existing,history=()=>[],add,close,lengthName}){
-  let rows=[],changes=0,cut=false,range='',picture=false,dead=false,own=false,words=before;
+  let rows=[],exclusions=[],changes=0,cut=false,range='',picture=false,dead=false,own=false,words=before;
   const shell=body=>{panel.innerHTML=`<header><h2 tabindex="-1">${t('importH')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>${body}`;$('#shut',panel).onclick=close};
   function first(text='',error=''){
     const local=window.FRI.file;
@@ -45,7 +45,9 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,history
     // People paste one plan to a line. Read lines the document parser could not place.
     if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:own});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
     changes=0;rows=[];const have=existing();range=found.find(r=>r.sourceRangeUntil)?.sourceRangeUntil||'';
-    // A calendar file lists its cancelled days too. They only matter for plans that are saved here.
+    // When an imported series excludes an occurrence, keep its revision
+    // with the selected series so an older detached file cannot revive it.
+    exclusions=found.filter(r=>r.operation==='cancel'&&r.sourceSeriesComplete&&r.seriesIdentity?.startsWith('ics:'));
     // This view only adds new plans. A change to a saved occurrence,
     // including a change of recurrence rule, belongs in source review.
     const related=raw=>raw.seriesIdentity?.startsWith('ics:')&&have.some(p=>
@@ -83,7 +85,8 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,history
   function review(){
     shell(`<p class="found" aria-live="polite">${rows.length===1?t('foundOne'):t('found',{n:rows.length})}</p>${picture?`<p>${t('checkOcr')}</p>`:''}${changes?`<p class="note">${t('changes',{n:changes})}</p>`:''}${range?`<p class="note">${t('until',{day:dayLong(new Date(range))})}</p>`:''}${cut?`<p class="note">${t('firstOnly')}</p>`:''}<ul class="rows">${rows.map(row).join('')}</ul><div class="panel-foot"><button type="button" class="btn loud" id="add-all"><span></span></button><button type="button" class="btn quiet" id="again"><span>${t('back')}</span></button></div>`);
     count();$('.rows',panel).onchange=e=>{const li=e.target.closest('li'),i=+li.dataset.i,x=rows[i];if(e.target.type==='checkbox')x.on=e.target.checked;else{const n=e.target.name;x.r[n]=n==='duration'?+e.target.value:e.target.value.trim();if(x.r.allDay&&(x.r.time!=='00:00'||x.r.duration!==1440))x.r.allDay=false;const focus=n;li.outerHTML=row(x,i);const next=$(`li[data-i="${i}"] [name=${focus}]`,panel);next?.focus({preventScroll:true})}count()};
-    $('#again',panel).onclick=()=>first(words);$('#add-all',panel).onclick=async e=>{const res=count();if(!res)return;e.currentTarget.disabled=true;if(!await add(res.tasks,own)&&!dead)count()};
+    $('#again',panel).onclick=()=>first(words);$('#add-all',panel).onclick=async e=>{const res=count();if(!res)return;e.currentTarget.disabled=true;const missing=exclusions.filter(r=>res.tasks.some(p=>p.seriesIdentity===r.seriesIdentity)&&!existing().some(p=>p.eventIdentity===r.eventIdentity));
+      if(!await add(res.tasks,own,missing)&&!dead)count()};
     $('h2',panel).focus({preventScroll:true});
   }
   function count(){

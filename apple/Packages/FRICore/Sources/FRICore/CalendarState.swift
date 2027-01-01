@@ -102,6 +102,7 @@ public struct Appointment: Codable, Identifiable, Equatable, Sendable {
     public var allDay: Bool?
     public var flexible: Bool?
     public var flexibleUntil: String?
+    public var planningOrigin: String?
     public var sourceId: String?
     public var seriesKey: String?
     public var assignmentKey: String?

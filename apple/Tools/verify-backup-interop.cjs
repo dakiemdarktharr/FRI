@@ -103,6 +103,16 @@ function storedSource() {
   return clone({ batch, library });
 }
 
+function focusPlan() {
+  const form = {}, state = { active: '2030-01-07', tasks: [] };
+  const window = { FriImport: require('../../preview/import-plan.cjs'), FriPlanning: require('../../preview/planning.cjs'), setupSmartIntake: () => ({}) };
+  vm.runInNewContext(read('preview/intake.js'), {window, document:{querySelector:()=>form},FormData:Map,Date:class extends Date { constructor(){super('2030-01-01T00:00:00Z')} }});
+  window.setupIntake({getState:()=>state,openModal:()=>{},escape:String,uid:()=>'focus-test',review:rows=>state.tasks.push(...rows)});
+  window.FRI_TOOLS.focus();
+  form.onsubmit({preventDefault(){},target:[['title','Essay'],['date',state.active],['minutes','60'],['before','18:00']]});
+  return state.tasks[0];
+}
+
 function capturedState(state) {
   const text = 'Meet the design team on 25/11/2026 at 3 pm', proposal = Capture.analyze(text, { now: Date.parse('2026-11-23T08:00:00Z') });
   const input = { title: proposal.title, date: proposal.date, time: proposal.time, duration: 30, confirmOverlap: true };
@@ -158,6 +168,7 @@ async function main() {
   const state = vm.runInNewContext(`${dateHelpers}\nlet today='2026-11-23';\n${desktopSeed}\nseed()`);
   const { batch, library } = storedSource();
   const fixture = { state: capturedState(clone(state)) };
+  fixture.state.tasks.push(clone(focusPlan()));
   fixture.state.tasks.push({ id: 'desktop-deadline', title: 'Hạn nộp — 🗓️', date: '2026-11-24',
     time: '23:59', duration: 0, kind: 'deadline', category: 'Work', location: '', notes: 'First\nSecond, third', done: false });
   fixture.state.drafts = [{ ...fixture.state.tasks[0], id: 'unfinished-import', title: 'Chưa chọn giờ',

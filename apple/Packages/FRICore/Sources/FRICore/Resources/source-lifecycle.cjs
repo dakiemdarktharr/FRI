@@ -237,10 +237,12 @@
    const allSeen = rows.every(current => revisionTargets.some(old => old.operationId && old.operationId === current.operationId && (current.operation === 'cancel' || targets.some(task => partKey(task) === partKey(current)))));
    // A cancellation observed while the plan was absent has not been applied
    // to a stale copy added since. An explicit Undo still wins over a replay.
-   const undone = cancelOnly && targets.length && history.some(receipt => receipt.operation === 'cancel' &&
-    receipt.rows?.some(old => rows.some(current => current.operationId === old.operationId)) &&
+   const activeCancellation = item => item.operation === 'cancel' &&
+    (cancelOnly ? targets.length > 0 : targets.some(task => sameEvent(item, task)));
+   const undone = current => history.some(receipt => ['cancel','update'].includes(receipt.operation) &&
+    receipt.rows?.some(old => old.operation === 'cancel' && current.operationId === old.operationId) &&
     history.some(item => item.undoOf === receipt.id));
-   if (allSeen && (!cancelOnly || !targets.length || undone)) { skipped.push({ row: clone(row), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' }); continue; }
+   if (allSeen && !rows.some(item => activeCancellation(item) && !undone(item))) { skipped.push({ row: clone(row), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' }); continue; }
    const sourceRevisionConflict = equalConflict && targets.length > 0 && /^(jsonld|eventkit):/.test(row.sourceScope || '');
    if (equalConflict && !sourceRevisionConflict) { hold(rows, 'Cùng UID và phiên bản nhưng nội dung khác nhau. Cần xác nhận bản nguồn đúng.', targets); continue; }
    // Rows still waiting from a calendar that was added in part are the rest of it, not a replacement for what was added.
@@ -251,14 +253,23 @@
     }
     continue;
    }
-   if (!targets.length) {
-    if (isSource && cancelOnly) {
-     observations.push({ version: 1, id: 'observed-' + F.hash(canonical(rows)), operation: 'observed-cancel', at: options.now ?? Date.now(), sourceScope: row.sourceScope, eventIdentity: row.eventIdentity, seriesIdentity: row.seriesIdentity, title: row.title || '', reason: 'Không có lịch đang hoạt động tương ứng. Ghi nhận phiên bản hủy để nguồn cũ không tạo lại lịch.', evidence: rows.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), rows: clone(rows), before: [], after: [], changes: [] });
-     continue;
+   // The same snapshot may create some occurrences and explicitly
+   // exclude others. Observe exclusions before processing pending imports,
+   // leaving cancellations of saved plans for confirmation.
+   if (isSource && (cancelOnly || isSeries)) {
+    const absent = rows.filter(item => item.operation === 'cancel' &&
+     !activeCancellation(item) &&
+     !relevantHistory.some(old => old.operationId === item.operationId));
+    if (absent.length) {
+     const first = absent[0];
+     observations.push({ version: 1, id: 'observed-' + F.hash(canonical(absent)), operation: 'observed-cancel', at: options.now ?? Date.now(), sourceScope: first.sourceScope, eventIdentity: first.eventIdentity, seriesIdentity: first.seriesIdentity, title: first.title || '', reason: 'Không có lịch đang hoạt động tương ứng. Ghi nhận phiên bản hủy để nguồn cũ không tạo lại lịch.', evidence: absent.map(item => item.evidence).filter(Boolean).join('\n').slice(0, 3000), rows: clone(absent), before: [], after: [], changes: [] });
     }
+   }
+   if (!targets.length) {
+    if (isSource && cancelOnly) continue;
     if (cancelOnly || row.operation === 'update') { hold(rows, 'Chưa tìm thấy lịch tương ứng để ' + (cancelOnly ? 'hủy' : 'cập nhật') + '. Chọn lịch liên quan.', []); continue; }
     // A cancellation receipt is a tombstone: an old snapshot cannot resurrect it.
-    if (relevantHistory.some(old => rows.some(current => compareRevision(current, old) <= 0 && old.operation === 'cancel'))) { skipped.push({ row: clone(row), reason: 'Phiên bản này đã xử lý trước đó; không khôi phục lịch đã hủy.' }); continue; }
+    if (rows.some(current => current.operation === 'create' && cancelledInHistory(current, history))) { skipped.push({ row: clone(row), reason: 'Phiên bản này đã xử lý trước đó; không khôi phục lịch đã hủy.' }); continue; }
     if (isSource) bringBack(rows, relevantHistory, sameEvent); else createRows.push(...rows.filter(item => item.operation === 'create').map(clone));
     continue;
    }

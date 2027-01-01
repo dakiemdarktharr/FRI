@@ -1,6 +1,6 @@
 import {$,$$,esc,iso,date,shift,monday,mins,hhmm,clamp,local,session} from './util.js';
 import {t,state as ui,dayShort,dayLong,monthName,range,clock,when} from './i18n.js';
-import {State,Import,Capture,Store,Backup,Exporter} from './engine.js';
+import {State,Import,Capture,Store,Backup,Exporter,Lifecycle} from './engine.js';
 import {mountImport,download} from './import-panel.js';
 
 const small=()=>innerWidth<760,today=()=>iso(new Date()),end=p=>mins(p.time)+(p.duration||0);
@@ -99,7 +99,7 @@ export function mountApp({pool,root,go,data,toast}){
   // ---- saving, always with a way back
   async function commit(next,say,{undo=true,clear=false,reviewed=false}={}){
     const before=cal,first=mode==='sample'&&clear;
-    if(first)next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-'))};
+    if(first)next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-')),...(next.sourceHistory?.length?{sourceHistory:next.sourceHistory}:{})};
     // A day marked as finished is open again once it has something new to do.
     const was=new Map(before.tasks.map(p=>[p.id,p])),again=new Set(next.tasks.filter(p=>{const q=was.get(p.id);return !p.done&&(!q||q.done||q.date!==p.date)}).map(p=>p.date));
     if(next.finished?.some(d=>again.has(d)))next={...next,finished:next.finished.filter(d=>!again.has(d))};
@@ -119,7 +119,10 @@ export function mountApp({pool,root,go,data,toast}){
   const update=(p,say)=>commit(withTask(p),say);
   const clash=p=>isDue(p)||p.allDay?null:cal.tasks.find(q=>q.id!==p.id&&!isDue(q)&&!q.allDay&&q.date===p.date&&mins(q.time)<end(p)&&mins(p.time)<end(q));
   const splashAt=id=>setTimeout(()=>{const it=pool.items.get('p-'+id);if(it)pool.splash(it.to.x+it.to.w/2,it.to.y+it.to.h/2,.8)},pool.reduced?0:90);
-  async function addMany(list,say){const ok=await commit({...cal,tasks:[...cal.tasks,...list]},say,{clear:true,reviewed:list.some(p=>p.eventIdentity)});if(ok&&list.length)splashAt(list[0].id);return ok}
+  async function addMany(list,say,missing=[]){
+    const next={...cal,tasks:[...cal.tasks,...list]};
+    if(missing.length)next.sourceHistory=Lifecycle.remember(cal.sourceHistory||[],missing,Date.now());
+    const ok=await commit(next,say,{clear:true,reviewed:list.some(p=>p.eventIdentity)});if(ok&&list.length)splashAt(list[0].id);return ok}
   const blank=(x={})=>({id:uid(),title:'',date:cursor,time:'09:00',duration:60,kind:'schedule',category:'Personal',location:'',notes:'',done:false,...x});
 
   // ---- drawing the week, one day or a month on the water
@@ -358,7 +361,7 @@ export function mountApp({pool,root,go,data,toast}){
   dock.addEventListener('submit',e=>{e.preventDefault();const input=$('#dock-text'),text=input.value.trim();if(!text){input.focus();return}
     let p=Capture.analyze(text,{typed:true}),d='',tm='';if(p){d=p.date;tm=p.time}else{const g=Capture.analyze(text+(ui.lang==='vi'?' hôm nay 09:00':' today at 9:00'),{typed:true});p=g?{...g}:{title:text,duration:60}}
     const title=(p.title||text).trim();input.value='';keep({dock:''});input.blur();
-    bring({plan:blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),moves:!!p.requiresNewConfirmation,uncertain:!!p.ambiguous,text})},sig);
+    bring({plan:blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:p.duration||60}),moves:!!p.requiresNewConfirmation,uncertain:!!p.ambiguous,text})},sig);
   $('#dock-text').value=typed.dock;$('#dock-text').addEventListener('input',e=>keep({dock:e.target.value}),sig);
   // Every typed sentence ends up here, from this page and from the home page. What cannot be
   // saved as it is opens in the editor with the reason, so nothing typed gets lost.
@@ -445,17 +448,17 @@ export function mountApp({pool,root,go,data,toast}){
       else closePanel();
       toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
   const startImport=()=>askLeave(()=>{draft=null;keep({plan:null});ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
-    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,history:()=>cal.sourceHistory||[],close:closePanel,lengthName,async add(list,own){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(own)keep({paste:''});if(!off.signal.aborted){if(!own){importer.destroy();importer=null}closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
+    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,history:()=>cal.sourceHistory||[],close:closePanel,lengthName,async add(list,own,missing){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length}),missing))return false;if(own)keep({paste:''});if(!off.signal.aborted){if(!own){importer.destroy();importer=null}closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
   $('#bring').onclick=startImport;
 
   // ---- arriving
   onChange=p=>{if(off.signal.aborted||!cal)return;if(drag)drag.late=true;else{refresh(p);nextUp()}};
   const clockTick=setInterval(()=>{if(!drag&&!press&&!document.hidden&&grid)render()},60000);
-  let sent=null;if(data?.plan){const {moves,text='',...plan}=data.plan;sent={plan:blank({...plan,duration:Math.max(15,plan.duration||60)}),moves:!!moves,text};waits(sent)}
+  let sent=null;if(data?.plan){const {moves,uncertain,text='',...plan}=data.plan;sent={plan:blank({...plan,duration:plan.duration||60}),moves:!!moves,uncertain:!!uncertain,text};waits(sent)}
   load().then(()=>{if(off.signal.aborted)return;if(mode==='sample'){quiet=!typed.plan&&typed.next.length>0;cal=quiet?empty():sample()}render({jump:true});
     if(typed.plan)resume(typed.plan);reread=false;
     if(sent)bring(sent);else if(nextUp());
-    else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' '),handed:true})}
+    else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:p?.duration||60}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' '),handed:true})}
     else if(typed.paste.trim()&&!draft)startImport()});
   // Nothing here is built for one width, so a resize only needs a new measure.
   return {fluid:true,measure:render,destroy(){off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};

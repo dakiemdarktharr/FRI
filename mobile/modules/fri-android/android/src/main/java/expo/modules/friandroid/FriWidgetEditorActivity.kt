@@ -30,7 +30,7 @@ class FriWidgetEditorActivity:ComponentActivity(){
   private var restored:Bundle?=null;private var loaded=false
   override fun onCreate(saved:Bundle?){
     super.onCreate(saved);setResult(RESULT_CANCELED);restored=saved
-    id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);session=saved?.getString("session")?:session;presetId=intent.getStringExtra("presetId")
+    id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);session=saved?.getString("session")?:session;presetId=saved?.getString("presetId")?:intent.getStringExtra("presetId")
     template=if(id>=0)WidgetTemplates.template(this,id)?:run{finish();return}else intent.getStringExtra("template")?:"today_agenda"
     if(template !in WidgetTemplates.names){finish();return}
     lifecycleScope.launch{
@@ -42,7 +42,7 @@ class FriWidgetEditorActivity:ComponentActivity(){
       setContent{val dark=theme=="dark"||(theme!="light"&&androidx.compose.foundation.isSystemInDarkTheme());MaterialTheme(typography=FriTypography,colorScheme=FriPalette.scheme(this@FriWidgetEditorActivity,dark)){Editor(data.third,data.first?.state=="confirmed",events)}}
     }
   }
-  override fun onSaveInstanceState(out:Bundle){out.putString("session",session);out.putString("settings",if(loaded)draft.json()else restored?.getString("settings"));out.putString("name",if(loaded)draftName else restored?.getString("name"));super.onSaveInstanceState(out)}
+  override fun onSaveInstanceState(out:Bundle){out.putString("session",session);out.putString("presetId",presetId);out.putString("settings",if(loaded)draft.json()else restored?.getString("settings"));out.putString("name",if(loaded)draftName else restored?.getString("name"));super.onSaveInstanceState(out)}
   private fun cancel(){lifecycleScope.launch{withContext(Dispatchers.IO){if(!committed)repo.dao.rollback(session)};setResult(RESULT_CANCELED);finish()}}
   @Composable private fun Editor(calendars:List<FriCalendar>,editing:Boolean,events:List<FriEvent>){
     var settings by remember{mutableStateOf(draft)};var name by remember{mutableStateOf(draftName)};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")}

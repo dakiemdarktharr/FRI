@@ -335,7 +335,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs",
       "mode": "utf8-lf",
-      "sha256": "1653d470876205272044d7b148737d7912724b93f8dfb1a6d78201d2e7581d8d"
+      "sha256": "5b36651c4839f952ab3b0ebc81c061d57d01d08d3cd2414a9c103d9b3b1a0c9c"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-actions.cjs",
@@ -345,7 +345,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "0b54ad7724e1562d97a4b1b44494849c71eb68d307fafc591dea7e5926efc9eb"
+      "sha256": "7ad9afb314631ae2c6422e4695a0bea494e1f2fbb867335e0bcaa6f66d4b144a"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
@@ -965,7 +965,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "7d88d7f433c7ffc49925b068b760e2254ce330fde2797f8e546c7ee6d3963f04"
+      "sha256": "2e77dd0547aa31e0366c8665499a576929490dbc0241194237bf74592db0fe86"
     },
     {
       "path": "preview/backup.cjs",
@@ -995,7 +995,7 @@
     {
       "path": "preview/import-plan.cjs",
       "mode": "utf8-lf",
-      "sha256": "78127ed7b1389ee362d6981ffef444c9747563514a509e685395ae85313888a5"
+      "sha256": "2f877bb600bbbf5512887d8b4acb579d2e76fe79f366e3817b8c0f23258f7c24"
     },
     {
       "path": "preview/inbox.cjs",
@@ -1075,7 +1075,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "1d9675b71e83f0e5dc47af475498e80e68de2a4b8cb9c1cc672c6c5ae1971c9f"
+      "sha256": "a2536e309fec6e09109b35b5b8fe7f2f48071882f393bdf92f937a1db6348cdf"
     },
     {
       "path": "preview/sound.js",
@@ -1095,7 +1095,7 @@
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "0b54ad7724e1562d97a4b1b44494849c71eb68d307fafc591dea7e5926efc9eb"
+      "sha256": "7ad9afb314631ae2c6422e4695a0bea494e1f2fbb867335e0bcaa6f66d4b144a"
     },
     {
       "path": "preview/source-lifecycle.cjs",

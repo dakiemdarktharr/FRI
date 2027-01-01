@@ -380,3 +380,63 @@ test('revision: a series exclusion also stops a detached exception waiting in th
   assert.deepEqual(s.tasks.map(t=>t.date).sort(),['2030-01-07','2030-01-21']);
  }
 });
+
+const relativeMessage=(text,stamp='2030-01-01T10:00',date='2030-01-10')=>{
+ const task={...meeting(date),title:'Họp nhóm',time:'09:00'};
+ return prepare({...state(),tasks:[task]},'relative',I.parse(text,'a.txt',{sourceTimestamp:stamp}).rows);
+};
+for(const [text,from,to] of [
+ ['Dời Họp nhóm từ 2030-01-10 09:00 sang ngày mai 14:00','2030-01-10','2030-01-02'],
+ ['Dời Họp nhóm từ ngày mai 09:00 sang 2030-01-11 14:00','2030-01-02','2030-01-11'],
+ ['Dời Họp nhóm từ thứ tư 09:00 sang thứ năm 14:00','2030-01-02','2030-01-03'],
+ ['Dời Họp nhóm từ ngày mai 09:00 sang ngày kia 14:00','2030-01-02','2030-01-03']
+])test('consistent: keep both dates '+text,()=>{
+ const s=relativeMessage(text,undefined,from),p=proposal(s,'relative');
+ assert.equal(p?.rows[0].targetDate,from);
+ const next=mutate(s,{action:'apply',batchId:'relative',proposal:p});
+ assert.deepEqual(next.tasks.map(t=>[t.date,t.time]),[[to,'14:00']]);
+ const other=relativeMessage(text,undefined,'2030-01-20');assert.equal(proposal(other,'relative'),undefined);
+});
+for(const [text,field] of [
+ ['Dời Họp nhóm sang ngày mai 14:00','date'],
+ ['Dời Họp nhóm từ 2030-01-10 09:00 sang ngày mai 14:00','date'],
+ ['Dời Họp nhóm từ ngày mai 09:00 sang 2030-01-11 14:00','targetDate'],
+ ['Hủy Họp nhóm ngày mai 09:00','targetDate']
+])test('consistent: ask about an unanchored date '+text,()=>{
+ const s=relativeMessage(text,'');assert.equal(proposal(s,'relative'),undefined);
+ const [row]=s.importQueue[0].rows;assert.equal(F.missing(row)?.[0],field);
+ const fixed=F.confirmField(row,field,field==='date'?'2030-01-02':'2030-01-10');
+ s.importQueue[0].rows=[fixed];assert.ok(proposal(s,'relative'));
+});
+test('consistent: the supplied source date resolves a relative destination',()=>{
+ const s=relativeMessage('Dời Họp nhóm sang ngày mai 14:00');
+ assert.equal(proposal(s,'relative').after[0].date,'2030-01-02');
+});
+test('consistent: JSON-LD status survives normalization regardless of title',()=>{
+ const window={FriImport:F};
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs'),'utf8'),{window});
+ const parse=(values={})=>window.FriNativeSource.structuredEvents(JSON.stringify({'@type':'Event','@id':'travel',name:'Travel workshop on cancelled flights',startDate:'2030-01-10T10:00:00Z',endDate:'2030-01-10T11:00:00Z',eventStatus:'EventScheduled',...values}),{sourceScope:'file:a.html'}).rows[0];
+ const expect=(input,op)=>assert.equal(F.normalize(parse(input)).operation,op);
+ expect({},'create');expect({eventStatus:'EventCancelled',startDate:'',endDate:''},'cancel');expect({name:'Maybe tomorrow',eventStatus:'EventCancelled'},'cancel');
+ expect({eventStatus:'EventRescheduled'},'update');
+ for(const input of [{startDate:''},{'@id':''},{eventStatus:'EventPostponed'},{eventSchedule:{}},{eventStatus:'EventRescheduled',startDate:''}])expect(input,'unknown');
+});
+
+test('consistent: a time-only destination must match the stated original day',()=>{
+ for(const day of ['ngày mai','2030-01-02']){
+  const text='Dời Họp nhóm từ '+day+' 09:00 sang 14:00';
+  assert.equal(proposal(relativeMessage(text),'relative'),undefined);
+  const match=relativeMessage(text,undefined,'2030-01-02');
+  assert.equal(proposal(match,'relative').after[0].time,'14:00');
+ }
+});
+
+for(const text of [
+ 'Dời Họp nhóm từ 10/01 09:00 sang 2030-01-11 14:00',
+ 'Dời Họp nhóm từ 2030-01-10 09:00 sang 11/01 14:00',
+ 'Dời Họp nhóm từ 2030-01-10 09:00 sang 2030-02-30 14:00',
+ 'Hủy Họp nhóm 10/01 09:00'
+])test('consistent: incomplete or impossible absolute dates still block the operation '+text,()=>{
+ const s=relativeMessage(text,'');assert.equal(proposal(s,'relative'),undefined);
+ const [row]=s.importQueue[0].rows;assert.equal(row.operation,'unknown');assert.equal(F.missing(row)?.[0],'operation');
+});

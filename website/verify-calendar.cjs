@@ -220,6 +220,43 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await toast(page,'changed in another tab');await titles(page,['Beta']);await page.locator('.plan.live[data-id="plan-b"]').waitFor();
   });
 
+  const occurrence=(date,seq,duration='PT1H',rule='')=>['UID:lecture@test','SUMMARY:Lecture','DTSTART:'+date,'DURATION:'+duration,'SEQUENCE:'+seq,...rule?['RRULE:'+rule]:[]];
+  const weekly='FREQ=WEEKLY;COUNT=2';
+  for(const [kind,first,next] of [
+    ['changed weekly hour',occurrence('20300103T090000',1,'PT1H',weekly),occurrence('20300103T140000',2,'PT1H',weekly)],
+    ['changed weekly day',occurrence('20300103T090000',1,'PT1H',weekly),occurrence('20300104T090000',2,'PT1H',weekly)],
+    ['overnight move',occurrence('20300103T090000',1),occurrence('20300103T230000',2,'PT3H')],
+    ['extended past midnight',occurrence('20300103T230000',1),occurrence('20300103T230000',2,'PT3H')],
+    ['longer overnight series',occurrence('20300103T230000',1,'PT2H',weekly),occurrence('20300103T230000',2,'PT27H',weekly)]
+  ])scenario('consistent: review the entire '+kind,null,async c=>{
+    const page=await tab(c);await bring(page,'a.ics',ics([first]));await page.locator('#add-all').click();
+    await page.locator('#add-all').waitFor({state:'detached'});const before=await saved(page);assert.ok(before.length);
+    await bring(page,'a.ics',ics([next,lab]));
+    const warning=await page.locator('#panel').innerText();
+    await page.locator('#add-all').click();await until(()=>saved(page),ts=>ts.some(t=>t.title==='Lab'),'unrelated event saved');
+    assert.deepEqual((await saved(page)).filter(t=>t.title!=='Lab'),before);
+    assert.match(warning,/changes to existing plans/);
+  });
+  scenario('consistent: a longer series still imports new occurrences',null,async c=>{
+    const page=await tab(c);await bring(page,'a.ics',ics([occurrence('20300103T090000',1,'PT1H',weekly)]));
+    await page.locator('#add-all').click();await titles(page,['Lecture','Lecture']);
+    await bring(page,'a.ics',ics([occurrence('20300103T090000',2,'PT1H','FREQ=WEEKLY;COUNT=3')]));
+    await page.locator('#add-all').click();await titles(page,['Lecture','Lecture','Lecture']);
+  });
+  scenario('consistent: a stale preview cannot append a second part of a moved plan',[A],async c=>{
+    const page=await tab(c),other=await tab(c);
+    await bring(page,'a.ics',ics([occurrence('20300103T230000',2,'PT3H'),lab]));
+    await bring(other,'a.ics',ics([occurrence('20300103T090000',1)]));await other.locator('#add-all').click();
+    await titles(page,['Alpha','Lecture']);await settle(page);
+    await page.locator('#add-all').click();await until(()=>saved(page),ts=>ts.some(t=>t.title==='Lab'),'unrelated event saved');
+    await titles(page,['Alpha','Lab','Lecture']);assert.equal((await saved(page)).find(p=>p.title==='Lecture').time,'09:00');
+  });
+  scenario('consistent: the preview limit keeps the final overnight appointment whole',null,async c=>{
+    const page=await tab(c),first=Array.from({length:499},(_,i)=>['UID:event-'+i,'SUMMARY:Plan '+i,'DTSTART:20300103T090000','DURATION:PT1H']);
+    await bring(page,'a.ics',ics([...first,occurrence('20300104T230000',1,'PT3H')]));
+    assert.equal(await page.locator('.rows li').count(),499);
+    await page.locator('#panel .note',{hasText:'Only the first 500'}).waitFor();
+  });
   // ---- bringing plans in
   scenario('importing a calendar again adds what is new and leaves moved events alone',null,async c=>{
     const page=await tab(c);await bring(page,'a.ics',ics([lecture()]));await page.locator('#add-all').click();await titles(page,['Lecture']);

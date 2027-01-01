@@ -30,7 +30,7 @@
   raw=raw&&typeof raw==='object'?raw:{};
   const intent=Intent.classify(raw.evidence||raw.intentEvidence||raw.title,raw.operation);
   // A calendar states its operation in STATUS, METHOD and dates. An event named “Hủy hợp đồng” is no request to cancel.
-  if((/^ics:/.test(raw.eventIdentity)||/^eventkit:/.test(raw.sourceScope))&&Intent.operations.includes(raw.operation)&&intent.operation!==raw.operation)Object.assign(intent,{operation:raw.operation,intentReason:'Thao tác được nguồn khai báo; cần đối chiếu lịch trước khi áp dụng.'});
+  if((/^ics:/.test(raw.eventIdentity)||/^(?:eventkit|jsonld):/.test(raw.sourceScope))&&Intent.operations.includes(raw.operation)&&intent.operation!==raw.operation)Object.assign(intent,{operation:raw.operation,intentReason:'Thao tác được nguồn khai báo; cần đối chiếu lịch trước khi áp dụng.'});
   if(raw.operationDecision&&(typeof raw.evidence!=='string'||raw.operationDecision.evidenceHash!==hash(raw.evidence)))Object.assign(intent,{operation:'unknown',intentReason:'Nguồn đã đổi sau lần xác nhận. Hãy xác nhận lại thao tác.'});
   if(options.userDecision===true&&typeof raw.evidence==='string'&&raw.operationDecision?.evidenceHash===hash(raw.evidence)&&Intent.operations.includes(raw.operationDecision?.operation))Object.assign(intent,{operation:raw.operationDecision.operation,intentReason:'Người dùng đã xác nhận thao tác cho nguồn này.'});
   const n=(v,max)=>Number.isInteger(v)&&v>0&&v<=max?v:0;
@@ -39,6 +39,10 @@
  }
  function reviewMissing(r){
   if(r.operation==='ignore')return null;
+  if(['update','cancel'].includes(r.operation)&&r.fieldEvidence?.targetDate&&!validDate(r.targetDate))
+   return ['targetDate','Ngày của lịch gốc là ngày nào?'];
+  if(r.operation==='update'&&r.fieldEvidence?.date&&!validDate(r.date)&&!validDate(r.dueDate))
+   return [r.kind==='schedule'?'date':'dueDate','Dời lịch sang ngày nào?'];
   const labels={title:'tên lịch',date:'ngày',time:'giờ bắt đầu',duration:'thời lượng',dueDate:'ngày đến hạn',dueTime:'giờ đến hạn',effortMinutes:'thời gian làm việc',repeatFrom:'ngày bắt đầu lặp',repeatUntil:'ngày kết thúc lặp',weekdays:'các thứ trong tuần'};
   for(const field of reviewFields){const review=r.ocrReview?.[field];if(!review)continue;const decision=r.fieldDecisions?.[field];
    if(!decision||decision.value!==JSON.stringify(r[field])||decision.evidenceHash!==hash(r.evidence)||decision.reviewHash!==hash(JSON.stringify(review)))return [field,'Kiểm tra '+labels[field]+' đọc từ ảnh. '+(review.reason||'Đối chiếu ảnh gốc rồi sửa hoặc xác nhận giá trị.')];
@@ -46,7 +50,8 @@
   return null;
  }
  function confirmField(row,field,value){
-  if(![...reviewFields,'kind','leadDays','periodMinutes'].includes(field))throw Error('Trường xác nhận không hợp lệ.');
+  if(field==='targetDate'&&!validDate(value))throw Error('Ngày không hợp lệ.');
+  if(![...reviewFields,'targetDate','kind','leadDays','periodMinutes'].includes(field))throw Error('Trường xác nhận không hợp lệ.');
   const next=normalize({...row,[field]:value},{userDecision:true});if(!next[field]||Array.isArray(next[field])&&!next[field].length)throw Error('Nhập giá trị hợp lệ.');
   if(field==='title'&&['update','cancel'].includes(next.operation)&&text(row.targetTitle)&&[row.title,row.fieldEvidence?.title,row.ocrReview?.title?.sourceValue].some(value=>text(value)===text(row.targetTitle)))next.targetTitle=next.title;
   if(next.ocrReview?.[field])next.fieldDecisions={...(next.fieldDecisions||{}),[field]:{value:JSON.stringify(next[field]),evidenceHash:hash(next.evidence),reviewHash:hash(JSON.stringify(next.ocrReview[field]))}};

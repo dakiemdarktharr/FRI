@@ -63,6 +63,7 @@
     sourceKey: uid ? 'event:' + uid : '',
     evidence: ['JSON-LD', text(node.name, 160), text(node.eventStatus?.['@id'] || node.eventStatus), text(node.startDate), text(node.endDate), text(node.dateModified)].filter(Boolean).join(' · ') };
    if (operation === 'unknown') hold(row, 'Trạng thái sự kiện chưa chốt hoặc chưa được hỗ trợ. Xác nhận thông báo mới nhất.');
+   if (operation === 'create' && !start.date) hold(row, 'Nguồn chưa có ngày bắt đầu hợp lệ. Kiểm tra ngày trước khi thay đổi lịch.');
    if (node.eventSchedule) hold(row, 'Nguồn khai báo lịch lặp chưa được mở rộng. Xác nhận từng lần trước khi nhập.');
    if (operation !== 'cancel' && (duration > 1440 || duration < 0 || start.instant && end.instant && start.date !== end.date)) hold(row, 'Khoảng thời gian vượt một ngày hoặc không hợp lệ. Xác nhận từng phần trước khi nhập.');
    if (operation === 'update' && (!start.instant || !row.duration)) hold(row, 'Nguồn dời lịch chưa có đầy đủ thời điểm mới và thời lượng.');

@@ -48,7 +48,7 @@ window.setupSmartIntake=function(api){
   }
   async function collect(input,name,image){
    // A calendar is read from today onwards, so yesterday's reading is not today's.
-   const day=/^\s*BEGIN:VCALENDAR/i.test(input)?F.day(new Date())+'|':'',bytes=new TextEncoder().encode((day?'v9-calendar-day|':'v14-source-intent|')+day+(batch.scope||'')+'|'+(batch.sourceTimestamp||'')+'|'+(image||input)+'|'+name),digest=await crypto.subtle.digest('SHA-256',bytes),key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join(''),cache=getState().importCache||[];
+   const day=/^\s*BEGIN:VCALENDAR/i.test(input)?F.day(new Date())+'|':'',bytes=new TextEncoder().encode((day?'v9-calendar-day|':'v15-source-intent|')+day+(batch.scope||'')+'|'+(batch.sourceTimestamp||'')+'|'+(image||input)+'|'+name),digest=await crypto.subtle.digest('SHA-256',bytes),key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join(''),cache=getState().importCache||[];
    const hit=cache.find(c=>c.key===key);if(hit){batch.rows.push(...hit.rows.map(F.normalize));batch.warnings.push(...hit.warnings);localSources++;return}
    const before=batch.rows.length,warn=batch.warnings.length;await extractSource(input,name,image);if(valid()&&batch.rows.length>before){const entry={key,rows:batch.rows.slice(before).map(F.normalize),warnings:batch.warnings.slice(warn)};if(JSON.stringify(entry).length<200000)getState().importCache=[entry,...cache].slice(0,12)}
   }

@@ -37,6 +37,43 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,history
       else{const text=await file.text();if(!dead)understand(text,file.name)}
     }catch(e){if(!dead)first(words,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim())}
   }
+  // This view can only add. Compare complete occurrences before considering
+  // individual rows: an overnight event can gain an entirely new part.
+  let sourceRows=[];
+  function changesIn(have){
+    if(!sourceRows.length)return ()=>false;
+    const events=new Map(),series=new Map(),changed=new Set(),savedParts=new Map();
+    for(const r of sourceRows){
+      if(!events.has(r.eventIdentity))events.set(r.eventIdentity,[]);
+      events.get(r.eventIdentity).push(r);
+      if(r.sourceSeriesComplete)series.set(r.seriesIdentity,r);
+    }
+    for(const p of have){
+      const parts=events.get(p.eventIdentity);if(!parts)continue;
+      if(!savedParts.has(p.eventIdentity))savedParts.set(p.eventIdentity,new Set());
+      savedParts.get(p.eventIdentity).add(p.sourcePart||0);
+      const r=parts.find(r=>(r.sourcePart||0)===(p.sourcePart||0));
+      if(!r||r.operation!=='create'||(r.kind==='deadline'
+        ? r.dueDate!==p.date||r.dueTime!==p.time
+        : r.date!==p.date||r.time!==p.time||r.duration!==p.duration))changed.add(p.eventIdentity);
+    }
+    for(const [id,parts] of savedParts)if(events.get(id).some(r=>!parts.has(r.sourcePart||0)))changed.add(id);
+    // Moving a whole series changes its recurrence IDs. A saved occurrence
+    // omitted inside this snapshot makes its replacements a change, not new plans.
+    const displaced=new Map();
+    for(const [id,r] of series){
+      const missing=Lifecycle.candidateTasks(r,have).filter(p=>!events.has(p.eventIdentity));
+      if(missing.length)displaced.set(id,missing);
+    }
+    return raw=>raw.seriesIdentity?.startsWith('ics:')&&(
+      changed.has(raw.eventIdentity)||
+      raw.sourceSeriesComplete&&displaced.get(raw.seriesIdentity)?.some(p=>!p.sourceRangeUntil||
+        Date.parse(raw.sourceOccurrenceStart)<=Date.parse(p.sourceRangeUntil))||
+      have.some(p=>p.sourceScope==='calendar:unscoped'&&p.sourceUid===raw.sourceUid&&p.sourceScope!==raw.sourceScope||
+        p.seriesIdentity===raw.seriesIdentity&&p.eventIdentity!==raw.eventIdentity&&(
+          ['single','@range'].includes(raw.recurrenceId)||p.recurrenceId==='single'||
+          raw.sourceOccurrenceStart&&raw.sourceOccurrenceStart===p.sourceOccurrenceStart)));
+  }
   function understand(text,name){
     const box=name||picture&&words.trim()?words:text; // a file never takes the place of what was typed
     let found,written=false; // titles from a table or a calendar are already exact
@@ -48,18 +85,17 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,history
     // When an imported series excludes an occurrence, keep its revision
     // with the selected series so an older detached file cannot revive it.
     exclusions=found.filter(r=>r.operation==='cancel'&&r.sourceSeriesComplete&&r.seriesIdentity?.startsWith('ics:'));
-    // This view only adds new plans. A change to a saved occurrence,
-    // including a change of recurrence rule, belongs in source review.
-    const related=raw=>raw.seriesIdentity?.startsWith('ics:')&&have.some(p=>
-      p.sourceScope==='calendar:unscoped'&&p.sourceUid===raw.sourceUid&&p.sourceScope!==raw.sourceScope||
-      p.seriesIdentity===raw.seriesIdentity&&p.eventIdentity!==raw.eventIdentity&&(
-        ['single','@range'].includes(raw.recurrenceId)||p.recurrenceId==='single'||
-        raw.sourceOccurrenceStart&&raw.sourceOccurrenceStart===p.sourceOccurrenceStart));
+    sourceRows=found.filter(r=>r.seriesIdentity?.startsWith('ics:'));
+    const related=changesIn(have);
     const touches=raw=>!raw.eventIdentity||have.some(p=>p.eventIdentity===raw.eventIdentity)||related(raw);
     for(const raw of found){
       if(['update','cancel','ignore'].includes(raw.operation)){changes+=raw.operation!=='ignore'&&touches(raw);continue}
       if(related(raw)){changes++;continue}
-      if(rows.length===500){cut=true;break}
+      if(rows.length===500){
+        cut=true;
+        if(raw.eventIdentity)rows=rows.filter(x=>x.r.eventIdentity!==raw.eventIdentity);
+        break;
+      }
       const r=Import.normalize(raw);r.sourceKey=raw.sourceKey||r.sourceKey;r.kind||='schedule';if(!written)r.title=tidy(r.weekdays.length?r.title.replace(/\s+(every|each)\s+.*$/i,'').replace(/\s+(mỗi|hàng|thứ)\s+.*$/i,''):r.title);
       if(r.kind==='schedule'&&!r.weekdays.length&&(!r.date||!r.time)&&r.evidence){const g=Capture.analyze(r.evidence,{typed:own});if(g){r.date||=g.date;r.time||=g.time;if(!written&&g.title)r.title=tidy(g.title)}}
       if(!written&&r.title)r.title=r.title[0].toUpperCase()+r.title.slice(1);
@@ -92,7 +128,8 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,history
   function count(){
     // Assignments compete for the same hours. Preview and save the selection
     // together, so a row that no longer fits cannot disappear on submit.
-    const list=ready().filter(x=>!cancelled(x.r)),b=$('#add-all',panel),res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});
+    const moved=changesIn(existing());
+    const list=ready().filter(x=>!cancelled(x.r)&&!moved(x.r)),b=$('#add-all',panel),res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});
     for(const note of $$('.batch-note',panel))note.remove();
     const noted=new Set();
     const note=(title,message,blocked)=>{

@@ -105,7 +105,7 @@
  const scanText=s=>String(s||'').replace(/(\d{4}-\d{2}-\d{2})(?=\d{1,2}:[0-5]\d)/g,'$1 ');
  // Keep source and destination in reading order, even when their formats differ.
  const dateTokens=s=>[...s.matchAll(/\b(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?)\b/g)].map(m=>({
-  text:m[0],value:m[1]||(m[4]?m[4]+'-'+m[3].padStart(2,'0')+'-'+m[2].padStart(2,'0'):'')
+  index:m.index,text:m[0],value:m[1]||(m[4]?m[4]+'-'+m[3].padStart(2,'0')+'-'+m[2].padStart(2,'0'):'')
  }));
  function extract(line,options={}){
   const original=snippet(line),scan=scanText(original),s=timeText(scan),intent=classify(line),questions=[],fields={};
@@ -125,13 +125,33 @@
    fields.weekdays=days.map(d=>d[0]).join(', ');
   }
   const sourceAt=options.sourceTimestamp,ref=sourceAt?new Date(sourceAt):null;
-  if(!dates.length&&(relative||weekday)&&!partial&&!weekly){
+  let dateIndex=tokens[0]?.index;
+  if(['update','cancel'].includes(intent.operation)&&(relative||weekday)&&!weekly){
+   // Keep both ends of a move in reading order, including missing dates.
+   const mentions=[...s.matchAll(new RegExp('\\b(?:'+RELATIVE+'|'+WEEKDAY+')\\b','g'))];
+   const anchored=ref&&Number.isFinite(+ref);
+   const ends=[...tokens,...mentions.map(m=>{
+    const local=(s.slice(0,m.index).match(/\b(?:next|this)(?: week)?\s+$/)?.[0]||'')+m[0]+
+     (s.slice(m.index+m[0].length).match(/^\s+(?:tuan (?:nay|sau|t[o0]i)|(?:next|this) week)\b/)?.[0]||'');
+    const offset=new RegExp('^'+WEEKDAY+'$').test(m[0])?anchored&&weekdayDelta(local,ref):
+     /kia|mot|day after tomorrow/.test(m[0])?2:/mai|tomorrow/.test(m[0])?1:0;
+    return {index:m.index,text:m[0],value:anchored?shift(day(ref),offset):''};
+   })].sort((a,b)=>a.index-b.index);
+   dates=ends.map(m=>m.value);dateIndex=ends[0].index;
+   if(!anchored)questions.push('Tin nhắn nói ngày tương đối nhưng chưa có thời điểm nguồn. Hãy chọn ngày cụ thể.');
+   if(intent.operation==='cancel'||ends.length>1)fields.targetDate=ends[0].text;
+   if(intent.operation==='update')fields.date=ends.at(-1).text;
+  }else if(!dates.length&&(relative||weekday)&&!partial&&!weekly){
    if(!ref||!Number.isFinite(+ref))questions.push('Tin nhắn nói ngày tương đối nhưng chưa có thời điểm nguồn. Hãy chọn ngày cụ thể.');
    else if(relative){dates=[shift(day(ref),/kia|mot|day after tomorrow/.test(relative[0])?2:/mai|tomorrow/.test(relative[0])?1:0)];fields.date=relative[0]+' · '+sourceAt;}
    else {dates=[shift(day(ref),weekdayDelta(s,ref))];fields.date=weekday[0]+' · '+sourceAt;}
   }
   const clockMatches=clocks(s),times=clockMatches.map(c=>c.time);
   for(const c of clockMatches){if(c.unclear)questions.push('Giờ '+c.text+' là sáng hay tối?');else if(!fields.time||intent.operation==='update')fields.time=c.text}
+  if(intent.operation==='update'&&dates.length===1&&dateIndex!==undefined&&
+     /\b(?:tu|from)\s*$/.test(s.slice(0,dateIndex))&&/\b(?:s_ng|sang|den|t0i|to)\b/.test(s.slice(dateIndex))){
+   fields.targetDate=fields.date;delete fields.date;dates.push('');
+  }
   const start=intent.operation==='update'?clockMatches.at(-1):clockMatches[0];if(start?.next&&dates.length===1)dates=[shift(dates[0],1)];
   // The minutes of a start time or of a reminder are not a length.
   let lengths=s;for(const c of clockMatches)lengths=lengths.slice(0,c.index)+' '.repeat(c.text.length)+lengths.slice(c.index+c.text.length);

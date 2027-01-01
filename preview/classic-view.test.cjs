@@ -267,3 +267,49 @@ test('revision: blank Focus title does not block subsequent saves',async t=>{
  const s=await state(p);assert.deepEqual(s.tasks.map(v=>[v.title,v.time,v.flexibleUntil,v.planningOrigin]),[['Essay','09:00','18:00','focus']]);
  assert.deepEqual((await Backup.parse(await Backup.create(s))).state.tasks,s.tasks);
 });
+
+for(const delay of [false,true])test('consistent: completing a draft twice keeps the first decision, delayed='+delay,async t=>{
+ const d=task('same','Demo','',60,{date:'2030-01-10'}),open=await classic(t,calendar([],{drafts:[d]}),{init:delay?()=>{window.BroadcastChannel=undefined}:null});
+ const a=await open(),b=await open();
+ for(const p of [a,b]){
+  await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[data-action=draft-review]').click();await p.locator('#review-form').waitFor();
+ }
+ const answer=async(p,time)=>{await p.locator('#review-form input[name=answer]').evaluate((e,v)=>{e.value=v},time);await p.locator('#review-form [type=submit]').click();await flush(p)};
+ await answer(a,'09:00');await closed(a);
+ if(!delay)await b.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1,null,{timeout:5000});
+ await answer(b,'14:00');
+ const s=await state(b);assert.deepEqual(s.tasks.map(x=>[x.id,x.time]),[['same','09:00']]);assert.equal(s.drafts.length,0);
+ assert.match(await b.locator('#modal').innerText(),/14:00/);assert.deepEqual((await Backup.parse(await Backup.create(s))).state.tasks,s.tasks);
+ await b.keyboard.press('Escape');await closed(b);await plan(b,{title:'Later',time:'16:00',duration:'60'});await closed(b);await flush(b);await reload(a);
+ assert.deepEqual((await state(a)).tasks.map(x=>x.title).sort(),['Demo','Later']);
+});
+test('consistent: scheduled HTML workshop with cancelled in its title is renamed',async t=>{
+ const open=await classic(t,calendar([])),p=await open();
+ await htmlEvent(p,'EventScheduled',10,'Travel workshop');await p.keyboard.press('Escape');
+ const title='Travel workshop on cancelled flights';await htmlEvent(p,'EventScheduled',10,title);
+ const confirm=p.locator('#source-revision-confirm');if(await confirm.count())await confirm.check();
+ await p.locator('#apply-source-change').click();await closed(p);await flush(p);await reload(p);
+ assert.deepEqual((await state(p)).tasks.map(v=>v.title),[title]);
+});
+
+test('consistent: Classic asks for the date before applying an unanchored move',async t=>{
+ const open=await classic(t,calendar([task('a','Họp nhóm','09:00',60,{date:'2030-01-10'})])),p=await open();
+ await notice(p,'Dời Họp nhóm sang ngày mai 14:00');
+ assert.equal(await p.locator('#apply-source-change').count(),0);
+ const answer=p.locator('#clarify-import input[name=answer]');await answer.fill('2030-01-03');await p.locator('#clarify-import button.primary').click();
+ await p.locator('#apply-source-change').click();await closed(p);await flush(p);
+ assert.deepEqual((await state(p)).tasks.map(v=>[v.date,v.time]),[['2030-01-03','14:00']]);
+});
+
+test('consistent: closing a partial draft must not overwrite a completed draft when notification is late',async t=>{
+ const d=task('same','Demo','',0,{date:'2030-01-10'}),open=await classic(t,calendar([],{drafts:[d]}),{init:()=>{window.BroadcastChannel=undefined}});
+ const a=await open(),b=await open();
+ for(const p of [a,b]){
+  await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[data-action=draft-review]').click();
+  await p.locator('#review-form input[name=answer]').evaluate((e,v)=>{e.value=v},p===a?'09:00':'14:00');
+  await p.locator('#review-form [type=submit]').click();await p.locator('#review-form select').waitFor();
+ }
+ await a.locator('#review-form select').selectOption('60');await a.locator('#review-form [type=submit]').click();await closed(a);await flush(a);
+ await b.keyboard.press('Escape');await flush(b);
+ assert.deepEqual((await state(b)).tasks.map(x=>[x.id,x.time]),[['same','09:00']]);assert.match(await b.locator('#modal').innerText(),/14:00/);
+});

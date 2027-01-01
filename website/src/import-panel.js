@@ -32,7 +32,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
   async function take(file){
     if(file.size>LIMIT){first(words,t('tooBig'));return}
     try{
-      own=false;      picture=file.type.startsWith('image/');
+      own=false;picture=file.type.startsWith('image/');
       if(picture){if(window.FRI.file)throw Error('');shell(`<p class="reading" role="status">${t('reading')}</p><progress max="1" value="0"></progress>`);const text=await readPicture(file,v=>{const p=$('progress',panel);if(p)p.value=v});if(!dead)understand(text,'')}
       else{const text=await file.text();if(!dead)understand(text,file.name)}
     }catch(e){if(!dead)first(words,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim())}

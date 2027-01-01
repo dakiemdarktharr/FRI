@@ -150,3 +150,19 @@ test('skipping one uncertain lesson adds the rest of the class',async t=>{
  const open=await classic(t,calendar([])),p=await open();await intake(p,ics);await p.locator('#skip-import').click();await p.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===2);
  assert.deepEqual((await state(p)).tasks.map(x=>x.date).sort(),['2030-01-07','2030-01-21']);assert.equal((await state(p)).importQueue.length,0);
 });
+
+const weeklyClass=(seq,count,title='Toan')=>['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:w','SEQUENCE:'+seq,'DTSTAMP:20300101T000000Z','SUMMARY:'+title,'DTSTART:20300107T090000','DTEND:20300107T100000','RRULE:FREQ=WEEKLY;COUNT='+count,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+test('editing the added lesson selects it and skipping it keeps every earlier lesson',async t=>{
+ const open=await classic(t,calendar([])),p=await open();await intake(p,weeklyClass(1,3));
+ const original=(await state(p)).tasks;assert.equal(original.length,3);await p.keyboard.press('Escape');
+ await intake(p,weeklyClass(2,4));await p.locator('#change-edit').click();
+ assert.equal(await p.locator('#edit-import [name=date]').inputValue(),'2030-01-28');
+ await p.locator('#remove-import').click();await p.waitForFunction(()=>!FRI_INBOX.busy);
+ assert.deepEqual((await state(p)).importQueue,[]);assert.deepEqual((await state(p)).tasks,original);
+});
+test('skipping a changed lesson preserves it when applying the rest of the series',async t=>{
+ const open=await classic(t,calendar([])),p=await open();await intake(p,weeklyClass(1,3));await p.keyboard.press('Escape');
+ await intake(p,weeklyClass(2,3,'Toan 2'));await p.locator('#change-edit').click();await p.locator('#remove-import').click();
+ await p.locator('#apply-source-change').click();await p.waitForFunction(()=>!document.querySelector('#modal').open);
+ assert.deepEqual((await state(p)).tasks.map(x=>[x.date,x.title]).sort(),[['2030-01-07','Toan'],['2030-01-14','Toan 2'],['2030-01-21','Toan 2']]);
+});

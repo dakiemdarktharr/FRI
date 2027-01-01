@@ -16,12 +16,13 @@ function onClock(t, zone) {
  const p = wallClock(t.toJSDate(), zone);
  return new ICAL.Time({ year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second, isDate: false }, ICAL.Timezone.localTimezone);
 }
+class ClockGap extends Error {}
 function instant(t, zone) {
  if (!t) return null;
  if (t.isDate) return new Date(t.year, t.month - 1, t.day);
  if (!zone || zone === 'floating' || zone === 'local') {
   const value = new Date(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
-  if (value.getFullYear() !== t.year || value.getMonth() !== t.month - 1 || value.getDate() !== t.day || value.getHours() !== t.hour || value.getMinutes() !== t.minute) throw Error('Thời điểm địa phương không tồn tại; cần xác nhận lại.');
+  if (value.getFullYear() !== t.year || value.getMonth() !== t.month - 1 || value.getDate() !== t.day || value.getHours() !== t.hour || value.getMinutes() !== t.minute) throw new ClockGap('Thời điểm địa phương không tồn tại; cần xác nhận lại.');
   return value;
  }
  if (t.zone.tzid !== 'floating') return t.toJSDate();
@@ -32,7 +33,7 @@ function instant(t, zone) {
   if (!difference) return new Date(value);
   value += difference;
  }
- throw Error('Thời điểm địa phương không tồn tại; cần xác nhận lại.');
+ throw new ClockGap('Thời điểm địa phương không tồn tại; cần xác nhận lại.');
 }
 const revision = c => ({ sequence: Math.max(0, Number(c.getFirstPropertyValue('sequence')) || 0), stamp: c.getFirstPropertyValue('dtstamp')?.toString() || '' });
 const compare = (a, b) => a.sequence - b.sequence || a.stamp.localeCompare(b.stamp);
@@ -112,6 +113,14 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
     for (const property of c.getAllProperties('exdate')) property.setValues(property.getValues().map(date => onClock(date, startZone)));
     for (const ex of related) { const property = ex.getFirstProperty('recurrence-id'); property.setValue(onClock(property.getFirstValue(), startZone)); }
    }
+   // The recurrence iterator expects start times. Keep the end of each explicit period separately.
+   const periodEnds = new Map();
+   for (const property of c.getAllProperties('rdate').filter(p => p.type === 'period')) {
+    const periods = property.getValues();
+    for (const period of periods) periodEnds.set(period.start.toString(), period.getEnd());
+    property.resetType('date-time');
+    property.setValues(periods.map(period => period.start));
+   }
    // DTSTART is the first occurrence; the reader leaves it out when only RDATE lists the others.
    if (start && c.hasProperty('rdate') && !c.hasProperty('rrule') && !c.getAllProperties('rdate').some(property => property.getValues().some(date => !start.compare(date.start || date)))) {
     const first = new ICAL.Property('rdate'); first.setValue(start.clone()); c.addProperty(first);
@@ -120,14 +129,18 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
    // the start as the rule writes it: that is how the reader and saved identities know a lesson.
    const names = [...replaced, ...excluded];
    for (const item of names) item.date = item.property.getValues()[item.index];
-   if (start && names.some(({ property, date }) => (property.getParameter('tzid') || '') !== (startZone || '') || date.isDate !== start.isDate || date.zone.tzid !== start.zone.tzid)) {
+   const differentClock = (property, date) => (property.getParameter('tzid') || '') !== (startZone || '') || date.isDate !== start.isDate || date.zone.tzid !== start.zone.tzid;
+   if (start && names.length && (names.some(({ property, date }) => differentClock(property, date)) || c.getAllProperties('rdate').some(property => property.getValues().some(date => differentClock(property, date.start || date))))) {
     const last = Math.max(0, ...names.map(item => item.at || 0)) + 172800000, open = new Set(names); let occurrence, steps = 0;
     // Expanded without EXDATE, so that excluded lessons are found as well.
     c.removeAllProperties('exdate');
     const it = new ICAL.Event(c).iterator();
     while (open.size && (occurrence = it.next()) && ++steps <= 50000) {
-     const at = +instant(occurrence, startZone || occurrence.zone.tzid), day = occurrence.toString().slice(0, 10);
-     for (const item of open) if (item.at === at || item.date.isDate !== occurrence.isDate && item.date.toString().slice(0, 10) === day) { item.date = occurrence.clone(); item.at = at; open.delete(item); }
+     let at;
+     try { at = +instant(occurrence, startZone || occurrence.zone.tzid); }
+     catch (error) { if (error instanceof ClockGap) continue; throw error; }
+     const day = occurrence.toString().slice(0, 10);
+     for (const item of open) if (item.date.isDate === occurrence.isDate ? item.at === at : item.date.toString().slice(0, 10) === day) { item.date = occurrence.clone(); item.at = at; open.delete(item); }
      if (at > last) break;
     }
     for (const property of new Set(names.map(item => item.property))) { const values = names.filter(item => item.property === property).map(item => item.date); if (values.length > 1) property.setValues(values); else property.setValue(values[0]); if (property.name === 'exdate') c.addProperty(property); }
@@ -142,29 +155,44 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
    for (const ex of related.filter(ex => !canceled(ex))) event.relateException(new ICAL.Event(ex));
    const expanded = [], used = new Set(), it = event.iterator(); let occurrence, steps = 0;
    const extra = { sourceTargetScope: 'series', sourceSeriesComplete: true, sourceRangeFrom: from.toISOString(), sourceRangeUntil: until.toISOString() };
+   let incomplete = false;
    while ((occurrence = it.next())) {
     if (++steps > 50000) throw Error('Quy tắc lặp quá lớn; hãy xuất khoảng ngày ngắn hơn.');
-    const originalZone = c.getFirstProperty('dtstart')?.getParameter('tzid') || occurrence.zone.tzid, originalStart = instant(occurrence, originalZone);
-    if (originalStart > until) break;
-    const rid = occurrence.toString(), ex = related.find(v => v.getFirstPropertyValue('recurrence-id')?.toString() === rid);
-    if (ex && canceled(ex)) { expanded.push(cancelRow(ex, rid, 'series', { ...extra, sourceOccurrenceStart: originalStart.toISOString() })); continue; }
-    const detail = event.getOccurrenceDetails(occurrence); used.add(detail.item.component);
-    expanded.push(...read(detail.item, detail.startDate, detail.endDate, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
+    try {
+     const originalStart = instant(occurrence, startZone || occurrence.zone.tzid);
+     if (originalStart > until) break;
+     const rid = occurrence.toString(), ex = related.find(v => v.getFirstPropertyValue('recurrence-id')?.toString() === rid);
+     if (ex && canceled(ex)) { expanded.push(cancelRow(ex, rid, 'series', { ...extra, sourceOccurrenceStart: originalStart.toISOString() })); continue; }
+     const detail = event.getOccurrenceDetails(occurrence); used.add(detail.item.component);
+     const end = !ex && periodEnds.get(rid) || detail.endDate;
+     expanded.push(...read(detail.item, detail.startDate, end, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
+    } catch (error) {
+     if (!(error instanceof ClockGap)) throw error;
+     warnings.push(occurrence.toString() + ' · ' + error.message);
+     incomplete = true;
+    }
     if (expanded.length > 5000) throw Error('Chọn khoảng lịch nhỏ hơn 5.000 bản ghi.');
    }
    // EXDATE is an explicit cancellation, unlike an event missing from a partial snapshot.
    for (const { date, at } of excluded) {
-    if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
+    if (!Number.isFinite(at) || at > until) continue;
+    if (at < from) {
+     const end = periodEnds.get(date.toString()) || date.clone(); if (!periodEnds.has(date.toString())) end.addDuration(event.duration);
+     if (instant(end, startZone || end.zone.tzid) <= from) continue;
+    }
+    expanded.push({ ...cancelRow(c, date.toString(), 'series', { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }), evidence: 'ICS · UID ' + uid + ' · EXDATE ' + date.toString() });
    }
    // A moved lesson stays in the calendar even when the rule no longer lands on its old time.
    for (const { ex, property, date, at } of replaced) {
-    if (used.has(ex) || canceled(ex) || excluded.some(item => item.at === at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
+    if (used.has(ex) || canceled(ex) || excluded.some(item => item.date.isDate === date.isDate ? item.at === at : item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
     if (!at) instant(date, property.getParameter('tzid') || date.zone.tzid);
     const moved = new ICAL.Event(ex);
     if (at > until && instant(moved.startDate, ex.getFirstProperty('dtstart').getParameter('tzid') || moved.startDate.zone.tzid) > until) continue;
     expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }));
    }
-   if (!expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });
+   // A gap cannot be interpreted as a removal from the source.
+   if (incomplete) for (const row of expanded) { row.sourceTargetScope = 'event'; row.sourceSeriesComplete = false; }
+   if (!incomplete && !expanded.length) expanded.push({ ...cancelRow(c, '@range', 'series', extra), evidence: 'ICS · UID ' + uid + ' · Quy tắc lặp không còn lần nào trong khoảng ' + localDate(from) + '–' + localDate(until) });
    rows.push(...expanded);
    warnings.push('Lịch lặp được đọc đến ' + localDate(until).split('-').reverse().join('/') + '. Chỉ phạm vi này được đối chiếu.');
   } catch (error) { warnings.push(error.message); }

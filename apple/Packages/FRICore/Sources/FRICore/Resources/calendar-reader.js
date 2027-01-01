@@ -7387,12 +7387,14 @@
     const p = wallClock(t.toJSDate(), zone);
     return new ICALmodule.Time({ year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second, isDate: false }, ICALmodule.Timezone.localTimezone);
   }
+  var ClockGap = class extends Error {
+  };
   function instant(t, zone) {
     if (!t) return null;
     if (t.isDate) return new Date(t.year, t.month - 1, t.day);
     if (!zone || zone === "floating" || zone === "local") {
       const value2 = new Date(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
-      if (value2.getFullYear() !== t.year || value2.getMonth() !== t.month - 1 || value2.getDate() !== t.day || value2.getHours() !== t.hour || value2.getMinutes() !== t.minute) throw Error("Th\u1EDDi \u0111i\u1EC3m \u0111\u1ECBa ph\u01B0\u01A1ng kh\xF4ng t\u1ED3n t\u1EA1i; c\u1EA7n x\xE1c nh\u1EADn l\u1EA1i.");
+      if (value2.getFullYear() !== t.year || value2.getMonth() !== t.month - 1 || value2.getDate() !== t.day || value2.getHours() !== t.hour || value2.getMinutes() !== t.minute) throw new ClockGap("Th\u1EDDi \u0111i\u1EC3m \u0111\u1ECBa ph\u01B0\u01A1ng kh\xF4ng t\u1ED3n t\u1EA1i; c\u1EA7n x\xE1c nh\u1EADn l\u1EA1i.");
       return value2;
     }
     if (t.zone.tzid !== "floating") return t.toJSDate();
@@ -7403,7 +7405,7 @@
       if (!difference) return new Date(value);
       value += difference;
     }
-    throw Error("Th\u1EDDi \u0111i\u1EC3m \u0111\u1ECBa ph\u01B0\u01A1ng kh\xF4ng t\u1ED3n t\u1EA1i; c\u1EA7n x\xE1c nh\u1EADn l\u1EA1i.");
+    throw new ClockGap("Th\u1EDDi \u0111i\u1EC3m \u0111\u1ECBa ph\u01B0\u01A1ng kh\xF4ng t\u1ED3n t\u1EA1i; c\u1EA7n x\xE1c nh\u1EADn l\u1EA1i.");
   }
   var revision = (c) => ({ sequence: Math.max(0, Number(c.getFirstPropertyValue("sequence")) || 0), stamp: c.getFirstPropertyValue("dtstamp")?.toString() || "" });
   var compare = (a, b) => a.sequence - b.sequence || a.stamp.localeCompare(b.stamp);
@@ -7516,6 +7518,13 @@
             property.setValue(onClock(property.getFirstValue(), startZone));
           }
         }
+        const periodEnds = /* @__PURE__ */ new Map();
+        for (const property of c.getAllProperties("rdate").filter((p) => p.type === "period")) {
+          const periods = property.getValues();
+          for (const period of periods) periodEnds.set(period.start.toString(), period.getEnd());
+          property.resetType("date-time");
+          property.setValues(periods.map((period) => period.start));
+        }
         if (start && c.hasProperty("rdate") && !c.hasProperty("rrule") && !c.getAllProperties("rdate").some((property) => property.getValues().some((date) => !start.compare(date.start || date)))) {
           const first = new ICALmodule.Property("rdate");
           first.setValue(start.clone());
@@ -7523,14 +7532,22 @@
         }
         const names = [...replaced, ...excluded];
         for (const item of names) item.date = item.property.getValues()[item.index];
-        if (start && names.some(({ property, date }) => (property.getParameter("tzid") || "") !== (startZone || "") || date.isDate !== start.isDate || date.zone.tzid !== start.zone.tzid)) {
+        const differentClock = (property, date) => (property.getParameter("tzid") || "") !== (startZone || "") || date.isDate !== start.isDate || date.zone.tzid !== start.zone.tzid;
+        if (start && names.length && (names.some(({ property, date }) => differentClock(property, date)) || c.getAllProperties("rdate").some((property) => property.getValues().some((date) => differentClock(property, date.start || date))))) {
           const last = Math.max(0, ...names.map((item) => item.at || 0)) + 1728e5, open = new Set(names);
           let occurrence2, steps2 = 0;
           c.removeAllProperties("exdate");
           const it2 = new ICALmodule.Event(c).iterator();
           while (open.size && (occurrence2 = it2.next()) && ++steps2 <= 5e4) {
-            const at = +instant(occurrence2, startZone || occurrence2.zone.tzid), day = occurrence2.toString().slice(0, 10);
-            for (const item of open) if (item.at === at || item.date.isDate !== occurrence2.isDate && item.date.toString().slice(0, 10) === day) {
+            let at;
+            try {
+              at = +instant(occurrence2, startZone || occurrence2.zone.tzid);
+            } catch (error) {
+              if (error instanceof ClockGap) continue;
+              throw error;
+            }
+            const day = occurrence2.toString().slice(0, 10);
+            for (const item of open) if (item.date.isDate === occurrence2.isDate ? item.at === at : item.date.toString().slice(0, 10) === day) {
               item.date = occurrence2.clone();
               item.at = at;
               open.delete(item);
@@ -7559,31 +7576,49 @@
         const expanded = [], used = /* @__PURE__ */ new Set(), it = event.iterator();
         let occurrence, steps = 0;
         const extra = { sourceTargetScope: "series", sourceSeriesComplete: true, sourceRangeFrom: from.toISOString(), sourceRangeUntil: until.toISOString() };
+        let incomplete = false;
         while (occurrence = it.next()) {
           if (++steps > 5e4) throw Error("Quy t\u1EAFc l\u1EB7p qu\xE1 l\u1EDBn; h\xE3y xu\u1EA5t kho\u1EA3ng ng\xE0y ng\u1EAFn h\u01A1n.");
-          const originalZone = c.getFirstProperty("dtstart")?.getParameter("tzid") || occurrence.zone.tzid, originalStart = instant(occurrence, originalZone);
-          if (originalStart > until) break;
-          const rid = occurrence.toString(), ex = related.find((v) => v.getFirstPropertyValue("recurrence-id")?.toString() === rid);
-          if (ex && canceled(ex)) {
-            expanded.push(cancelRow(ex, rid, "series", { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
-            continue;
+          try {
+            const originalStart = instant(occurrence, startZone || occurrence.zone.tzid);
+            if (originalStart > until) break;
+            const rid = occurrence.toString(), ex = related.find((v) => v.getFirstPropertyValue("recurrence-id")?.toString() === rid);
+            if (ex && canceled(ex)) {
+              expanded.push(cancelRow(ex, rid, "series", { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
+              continue;
+            }
+            const detail = event.getOccurrenceDetails(occurrence);
+            used.add(detail.item.component);
+            const end = !ex && periodEnds.get(rid) || detail.endDate;
+            expanded.push(...read(detail.item, detail.startDate, end, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
+          } catch (error) {
+            if (!(error instanceof ClockGap)) throw error;
+            warnings.push(occurrence.toString() + " \xB7 " + error.message);
+            incomplete = true;
           }
-          const detail = event.getOccurrenceDetails(occurrence);
-          used.add(detail.item.component);
-          expanded.push(...read(detail.item, detail.startDate, detail.endDate, detail.item.component, rid, { ...extra, sourceOccurrenceStart: originalStart.toISOString() }));
           if (expanded.length > 5e3) throw Error("Ch\u1ECDn kho\u1EA3ng l\u1ECBch nh\u1ECF h\u01A1n 5.000 b\u1EA3n ghi.");
         }
         for (const { date, at } of excluded) {
-          if (at >= from && at <= until) expanded.push({ ...cancelRow(c, date.toString(), "series", { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }), evidence: "ICS \xB7 UID " + uid + " \xB7 EXDATE " + date.toString() });
+          if (!Number.isFinite(at) || at > until) continue;
+          if (at < from) {
+            const end = periodEnds.get(date.toString()) || date.clone();
+            if (!periodEnds.has(date.toString())) end.addDuration(event.duration);
+            if (instant(end, startZone || end.zone.tzid) <= from) continue;
+          }
+          expanded.push({ ...cancelRow(c, date.toString(), "series", { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }), evidence: "ICS \xB7 UID " + uid + " \xB7 EXDATE " + date.toString() });
         }
         for (const { ex, property, date, at } of replaced) {
-          if (used.has(ex) || canceled(ex) || excluded.some((item) => item.at === at || item.date.isDate !== date.isDate && item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
+          if (used.has(ex) || canceled(ex) || excluded.some((item) => item.date.isDate === date.isDate ? item.at === at : item.date.toString().slice(0, 10) === date.toString().slice(0, 10))) continue;
           if (!at) instant(date, property.getParameter("tzid") || date.zone.tzid);
           const moved = new ICALmodule.Event(ex);
           if (at > until && instant(moved.startDate, ex.getFirstProperty("dtstart").getParameter("tzid") || moved.startDate.zone.tzid) > until) continue;
           expanded.push(...read(moved, moved.startDate, moved.endDate, ex, date.toString(), { ...extra, sourceOccurrenceStart: new Date(at).toISOString() }));
         }
-        if (!expanded.length) expanded.push({ ...cancelRow(c, "@range", "series", extra), evidence: "ICS \xB7 UID " + uid + " \xB7 Quy t\u1EAFc l\u1EB7p kh\xF4ng c\xF2n l\u1EA7n n\xE0o trong kho\u1EA3ng " + localDate(from) + "\u2013" + localDate(until) });
+        if (incomplete) for (const row of expanded) {
+          row.sourceTargetScope = "event";
+          row.sourceSeriesComplete = false;
+        }
+        if (!incomplete && !expanded.length) expanded.push({ ...cancelRow(c, "@range", "series", extra), evidence: "ICS \xB7 UID " + uid + " \xB7 Quy t\u1EAFc l\u1EB7p kh\xF4ng c\xF2n l\u1EA7n n\xE0o trong kho\u1EA3ng " + localDate(from) + "\u2013" + localDate(until) });
         rows.push(...expanded);
         warnings.push("L\u1ECBch l\u1EB7p \u0111\u01B0\u1EE3c \u0111\u1ECDc \u0111\u1EBFn " + localDate(until).split("-").reverse().join("/") + ". Ch\u1EC9 ph\u1EA1m vi n\xE0y \u0111\u01B0\u1EE3c \u0111\u1ED1i chi\u1EBFu.");
       } catch (error) {

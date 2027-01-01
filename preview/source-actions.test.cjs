@@ -152,3 +152,11 @@ test('an overnight event whose second day clashes waits whole instead of losing 
  let s=state();s.tasks=[{id:'busy',title:'Bận',kind:'schedule',date:'2026-12-05',time:'00:30',duration:30}];s=prepare(s,'n',items);assert.equal(s.tasks.length,1);assert.equal(s.importQueue[0].rows.length,1);
  s.tasks=[];s=mutate(s,{action:'prepare'});assert.deepEqual(s.tasks.map(task=>task.duration),[60,60]);assert.equal(s.importQueue.length,0);
 });
+
+test('undo of an import can be saved by the calendar store',async()=>{
+ const State=require('../desktop/calendar-state.cjs');
+ const s=mutate(queue({...state(),settings:{}},'import',await rows({})),{action:'prepare'});
+ State.validate(s);assert.equal(s.tasks.length,1);
+ const undone=mutate(s,{action:'undo',receiptId:s.sourceHistory[0].id});
+ State.validate(undone);assert.deepEqual(undone.tasks,[]);
+});

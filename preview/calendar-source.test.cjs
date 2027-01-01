@@ -67,3 +67,52 @@ test('a lesson is recognised however its old time is written',async()=>{
  const far=event(['UID:class','DTSTAMP:20291201T000000Z','RECURRENCE-ID'+zone+'20300304T090000','SUMMARY:Moved','DTSTART'+zone+'20300305T090000','DURATION:PT1H']);
  assert.deepEqual(dates(event(['UID:class','DTSTAMP:20291201T000000Z','SUMMARY:Class','DTSTART'+local,'DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=20']),far),['2030-01-07','2030-01-14','2030-01-21','2030-01-28'],'a change after the range that was read waits for its turn');
 });
+
+test('EXDATE includes an all-day or overnight occurrence still in progress',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js');
+ for(const [start,end] of [[';VALUE=DATE:20300102',';VALUE=DATE:20300103'],[':20300101T230000',':20300103T100000']]){
+  const text=wrap(event(['UID:c','SUMMARY:Camp','DTSTART'+start,'DTEND'+end,'RRULE:FREQ=WEEKLY;COUNT=3','EXDATE'+start]));
+  const cancels=from=>parseCalendar(text,{from}).events.filter(r=>r.operation==='cancel');
+  assert.equal(cancels('2030-01-02T08:00').length,1);assert.equal(cancels('2030-01-03T12:00').length,0);
+ }
+});
+test('a day exclusion uses the class date even at viewer midnight',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js'),old=process.env.TZ;
+ try{
+  process.env.TZ='Asia/Ho_Chi_Minh';
+  const text=wrap(event(['UID:w','SUMMARY:London','DTSTART;TZID=Europe/London:20300610T180000','DURATION:PT1H','RRULE:FREQ=DAILY;COUNT=4','EXDATE;VALUE=DATE:20300612']));
+  const rows=parseCalendar(text,{from:'2030-06-01'}).events;
+  assert.deepEqual(rows.filter(r=>r.operation==='create').map(r=>r.date),['2030-06-11','2030-06-12','2030-06-14']);
+ }finally{if(old===undefined)delete process.env.TZ;else process.env.TZ=old}
+});
+test('UTC RDATE matches exclusions and moves written on the class clock',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js'),zone=';TZID=Asia/Ho_Chi_Minh:';
+ const read=(extra=[],ex=[])=>parseCalendar(wrap([...event(['UID:w','SUMMARY:Class','DTSTART'+zone+'20300107T090000','DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=3','RDATE:20300116T020000Z',...extra]),...ex]),{from:'2030-01-01'}).events;
+ const extra=read().find(r=>r.sourceOccurrenceStart==='2030-01-16T02:00:00.000Z');assert.ok(extra);
+ const excluded=read(['EXDATE'+zone+'20300116T090000']);
+ assert.equal(excluded.filter(r=>r.operation==='create').length,3);assert.equal(excluded.find(r=>r.operation==='cancel').eventIdentity,extra.eventIdentity);
+ const moved=read([],event(['UID:w','SUMMARY:Moved','RECURRENCE-ID'+zone+'20300116T090000','DTSTART'+zone+'20300117T090000','DURATION:PT1H']));
+ assert.equal(moved.length,4);assert.equal(moved.find(r=>r.title==='Moved').eventIdentity,extra.eventIdentity);
+});
+
+test('a period RDATE retains the first event and its own duration',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js');
+ const text=wrap(event(['UID:c','SUMMARY:Camp','DTSTART:20300107T090000','DTEND:20300107T100000','RDATE;VALUE=PERIOD:20300109T090000/20300109T103000,20300111T090000/PT2H']));
+ const result=parseCalendar(text,{from:'2030-01-01'});
+ assert.deepEqual(result.events.map(r=>[r.date,r.duration]),[['2030-01-07',60],['2030-01-09',90],['2030-01-11',120]],result.warnings.join(' '));
+});
+test('a clock gap in one occurrence keeps valid weeks without silently cancelling anything',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js');
+ const text=wrap(event(['UID:c','SUMMARY:Class','DTSTART;TZID=Europe/London:20300324T013000','DTEND;TZID=Europe/London:20300324T023000','RRULE:FREQ=WEEKLY;COUNT=3']));
+ const result=parseCalendar(text,{from:'2030-03-01'});
+ assert.equal(result.events.filter(r=>r.operation==='create').length,2);assert.ok(result.warnings.some(w=>w.includes('không tồn tại')));
+ assert.ok(result.events.every(r=>!r.sourceSeriesComplete&&r.operation!=='cancel'));
+});
+
+test('a clock gap does not block matching a later day exclusion',async()=>{
+ const {parseCalendar}=await import('./calendar-source.js');
+ const text=wrap(event(['UID:c','SUMMARY:Class','DTSTART;TZID=Europe/London:20300324T013000','DURATION:PT1H','RRULE:FREQ=WEEKLY;COUNT=4','EXDATE;VALUE=DATE:20300414']));
+ const result=parseCalendar(text,{from:'2030-03-01'});
+ assert.equal(result.events.filter(r=>r.operation==='create').length,2);
+ assert.equal(result.events.find(r=>r.operation==='cancel').recurrenceId,'2030-04-14T01:30:00');
+});

@@ -302,7 +302,7 @@ export function mountApp({pool,root,go,data,toast}){
   function follow(now,groups){for(const k of groups.flat()){draft[k]=val(now,k)??'';base={...base,[k]:now[k]}}fill(groups);const fresh=fromForm({...now});for(const k of groups.flat())start[k]=val(fresh,k)}
   function fill(groups=GROUPS){const f=$('#edit'),keys=groups.flat();for(const k of ['title','location','notes'])if(keys.includes(k)&&f.elements[k].value!==(draft[k]||''))f.elements[k].value=draft[k]||'';for(const k of ['kind','category'])if(keys.includes(k))for(const e of f.querySelectorAll(`[name=${k}]`))e.checked=e.value===val(draft,k);if(keys.includes('date'))sync();kindShown()}
   function refresh(done){ // the calendar changed: another tab, an Undo or a save that has ended
-    if(draft&&$('#edit')&&(!base||done?.id===draft.id)&&landed()){closePanel();return}
+    if(draft&&$('#edit')&&(!base&&!busy||done?.id===draft.id)&&landed()){closePanel();return}
     if(draft&&base&&$('#edit')){const now=live(),told=$('#copy',panel),asking=$('#drop-it',panel);
       // The sample week is over. What was typed into one of its plans goes on as a plan of its own.
       if(!now&&base.id.startsWith('example-')){if(!dirty()){closePanel();return}anew();$('h2',panel).textContent=t('newPlan');if(!asking)footer();render();return}
@@ -315,13 +315,24 @@ export function mountApp({pool,root,go,data,toast}){
     render();
   }
   function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&mins(f.time.value)+ +f.duration.value>1440?['duration','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
+  // A completed write belongs to the editor and values that started it. A later
+  // edit stays open, based on the version just saved, even for a new plan.
+  function afterWrite(p){
+    const form=$('#edit'),submitted=JSON.stringify(draft);
+    return ()=>{
+      if(off.signal.aborted){left(p);return false}
+      if(form!==$('#edit')||draft?.id!==p.id)return false;
+      if(submitted===JSON.stringify(draft))return true;
+      seen=base=p;start={...p};baseKey=JSON.stringify(p);
+      $('h2',panel).textContent=t('editPlan');footer();return false;
+    };
+  }
   async function save({anyway=false,over=null}={}){
     if(busy||!check())return;const r=settle(over);remember();if(told(r))return;const p=r.plan,known=!!base,hit=mode==='sample'&&!known?null:clash(p); // a first own plan replaces the sample week
     if(hit&&!anyway){footer(t('overlap',{title:hit.title}),()=>save({anyway:true,over}));return}
-    busy=true;const ok=await(known?commit(withTask(p),t('saved')):commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}));busy=false;
+    const finish=afterWrite(p);busy=true;const ok=await(known?commit(withTask(p),t('saved')):commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}));busy=false;
     if(!ok){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
-    if(off.signal.aborted){left(p);return}
-    draft=null;closePanel();if(!known)splashAt(p.id);
+    if(finish()){draft=null;closePanel()}if(!known&&!off.signal.aborted)splashAt(p.id);
   }
   // Saved after this page was left, maybe with the same editor open again on the next one.
   const left=p=>{onChange(p);if(typed.plan?.draft.id===p.id&&!$('#edit'))keep({plan:null})};
@@ -330,9 +341,8 @@ export function mountApp({pool,root,go,data,toast}){
     const res=Import.plan([{title:'Work',kind:'task',operation:'create',dueDate:p.date,dueTime:p.time,effortMinutes:hours*60,leadDays:lead,sourceKey:'web-work-'+p.id+'-'+Date.now()}],others,{workStart:480,workEnd:1260,sessionMinutes:120});
     const blocks=res.tasks.filter(b=>b.kind!=='deadline');if(res.issues.length||!blocks.length){footer(t('notEnough'));return}
     const made=blocks.map((b,i)=>({id:(mode==='sample'&&known?'example-':'')+uid(),title:`${p.title.slice(0,150)} · ${i+1}`,date:b.date,time:b.time,duration:b.duration,kind:'schedule',category:p.category,location:'',notes:'',done:false,assignmentKey:'web-'+p.id,dueDate:p.date,dueTime:p.time}));
-    const next=withTask(p);busy=true;const ok=await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known});busy=false;if(!ok)return;
-    if(off.signal.aborted){left(p);return}
-    draft=null;cursor=made[0].date;closePanel();made.forEach((b,i)=>setTimeout(()=>splashAt(b.id),i*110));
+    const next=withTask(p),finish=afterWrite(p);busy=true;const ok=await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known});busy=false;if(!ok)return;
+    if(finish()){draft=null;cursor=made[0].date;closePanel()}if(!off.signal.aborted)made.forEach((b,i)=>setTimeout(()=>splashAt(b.id),i*110));
   }
 
   // ---- typing a plan

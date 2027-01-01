@@ -315,7 +315,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/calendar-reader.js",
       "mode": "utf8-lf",
-      "sha256": "b96851e93776d9c6f4717f652f1d5204596959e2f165f61690bad34e538ae3bf"
+      "sha256": "345dfd678acc748de4826ff6865dbc0e60e8d70f45b320515543ff3bf1d9eb97"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/import-schema.json",
@@ -345,12 +345,12 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "71c34c38bd267ed5f188c68b6b02220bb29ea41625590516d386f916f2265c58"
+      "sha256": "71b9103999552754e82aaeb1901a6a547c64dc07a27c9fe04fc4becb981a7a67"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "eac31ba0407a6736612b6c40a77b500c5c285f920d8f2c9ed7e59dd6e5a1686d"
+      "sha256": "b9d5cc8e1dac737bada79b4cc048c1e9018e8c7e364f4f009ac67538c914ee94"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
@@ -900,12 +900,12 @@
     {
       "path": "integrations/spotify.cjs",
       "mode": "utf8-lf",
-      "sha256": "85f120ca692c9443a2a4fab8d4e7ef4fa5b885216ce4b583e70347f13b020c7b"
+      "sha256": "4acd457e8992a17b5042cc98897a78de0790433a778da456bf51d4574cb1981f"
     },
     {
       "path": "integrations/spotify.test.cjs",
       "mode": "utf8-lf",
-      "sha256": "2e35c8a9746757abee127a916d07ccb707cda9c4c2c6323f49590fd0e91ae95d"
+      "sha256": "a6f7938f082764792fa49f8c81e180b11292c50bbe331ecd3dae9be177393218"
     },
     {
       "path": "mobile/metro.config.js",
@@ -980,7 +980,7 @@
     {
       "path": "preview/calendar-source.js",
       "mode": "utf8-lf",
-      "sha256": "a3d17a36880d69e9b957cbfcb80cec9915128f80fbe959fcc13340bf6a2a4405"
+      "sha256": "9436d2e1ad5e672b703053f9af5ed1d03a34e20060bd22dc5156adb8742e18ba"
     },
     {
       "path": "preview/chrome.js",
@@ -1075,7 +1075,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "2c33f514388d9b56eaf227df2aefc9dfa5dbef8fe5673446816465136a4309ad"
+      "sha256": "b956a950db348c6c6a90fba2873d9eb0e91c4f93b662a7744e60d7734741d949"
     },
     {
       "path": "preview/sound.js",
@@ -1095,12 +1095,12 @@
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "71c34c38bd267ed5f188c68b6b02220bb29ea41625590516d386f916f2265c58"
+      "sha256": "71b9103999552754e82aaeb1901a6a547c64dc07a27c9fe04fc4becb981a7a67"
     },
     {
       "path": "preview/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "eac31ba0407a6736612b6c40a77b500c5c285f920d8f2c9ed7e59dd6e5a1686d"
+      "sha256": "b9d5cc8e1dac737bada79b4cc048c1e9018e8c7e364f4f009ac67538c914ee94"
     },
     {
       "path": "preview/spotify.js",

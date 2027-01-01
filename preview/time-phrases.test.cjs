@@ -78,3 +78,13 @@ test('pasted: “tối nay” after the hour is not left in the title',()=>{
 test('typed: a place named with “trong” keeps its word',()=>{
  const {analyze}=require('./inline-capture.cjs');for(const [text,title]of [['Gặp ở bên trong 9h mai','Gặp ở bên trong'],['Chờ ở trong 9h mai','Chờ ở trong'],['Họp nhóm 9h mai trong 2 giờ','Họp nhóm']])assert.equal(analyze(text,{typed:true,sourceTimestamp:'2026-12-02T08:00'}).title,title,text);
 });
+
+test('a date between the hours preserves the afternoon or evening',()=>{
+ for(const [text,time] of [['Học 7h tối mai đến 9h','19:00'],['Học 2h chiều mai - 4h','14:00'],['Học 2h chiều thứ sáu đến 4h','14:00'],['Học 2h chiều 04/12 đến 4h','14:00']]){
+  const p=Inbox.parse(text,'',{sourceTimestamp:'2026-12-02T09:00'}).rows[0];assert.deepEqual([p.time,p.duration],[time,120],text);
+ }
+});
+
+test('pasted: bare first hour in a range is not part of the title',()=>{
+ assert.equal(Inbox.parse('Họp 9-11h sáng mai','',{sourceTimestamp:'2026-12-02T09:00'}).rows[0].title,'Họp');
+});

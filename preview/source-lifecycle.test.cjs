@@ -323,3 +323,50 @@ test('days already past stay when an event that was over is extended, and delete
  const left = await student(t); await left.read(camp('20300101', '20300106'), '2030-01-02'); left.remove(task => task.date === '2030-01-03'); await left.read(camp('20300104', '20300106'), '2030-01-04'); left.apply('2030-01-04');
  assert.deepEqual(left.days(), ['01-03']); assert.equal(left.questions().length, 1); left.answer('create', '2030-01-04'); assert.deepEqual(left.days(), ['01-03', '01-04', '01-05']);
 });
+
+test('remove a make-up after the original lesson date, retaining earlier lessons', async t => {
+ for (const exclude of [[], ['EXDATE:20300114T090000']]) {
+  const s = await student(t), moved = event(['UID:w', 'DTSTAMP:20300101T000000Z', 'RECURRENCE-ID:20300114T090000', 'SUMMARY:Make-up', 'DTSTART:20300125T140000', 'DTEND:20300125T150000']);
+  await s.read(lessons('20300101').replace('END:VCALENDAR', moved.concat('END:VCALENDAR').join('\r\n')), '2030-01-02');
+  assert.deepEqual(s.days(), ['01-07','01-21','01-25']);
+  await s.read(lessons('20300116','COUNT=3',exclude),'2030-01-16'); s.apply('2030-01-16');
+  assert.deepEqual(s.days(), ['01-07','01-21']);
+ }
+});
+test('a pending class update can be applied after its first lesson ends', async t => {
+ const s = await student(t); await s.read(lessons('20300101'),'2030-01-02');
+ await s.read(lessons('20300102','COUNT=4'),'2030-01-02'); s.apply('2030-01-08');
+ assert.deepEqual(s.days(), ['01-07','01-14','01-21','01-28']); assert.equal(s.waiting().length,0);
+});
+test('a single deleted lesson can be declined without losing other changes', async t => {
+ for (const choice of ['ignore','create']) {
+  const s = await student(t); await s.read(lessons('20300101'),'2030-01-02'); s.remove(task=>task.date!=='2030-01-14');
+  await s.read(lessons('20300102','COUNT=4'),'2030-01-02'); assert.deepEqual(s.questions().map(r=>r.date),['2030-01-14']);
+  s.answer(choice,'2030-01-02'); s.apply('2030-01-02');
+  assert.deepEqual(s.days(),choice==='ignore'?['01-07','01-21','01-28']:['01-07','01-14','01-21','01-28']);
+  await s.read(lessons('20300103','COUNT=4'),'2030-01-03'); assert.equal(s.waiting().length,0);
+  if(choice==='ignore'){await s.read(lessons('20300104','COUNT=4').replace('Class','New'),'2030-01-04'); assert.equal(s.questions().length,1);}
+ }
+});
+test('a newer reopening displaces the pending whole-event cancellation', async t => {
+ const s = await student(t); await s.read(visit('20300101'),'2030-01-02');
+ await s.read(visit('20300102').replace('END:VEVENT','STATUS:CANCELLED\r\nEND:VEVENT'),'2030-01-02');
+ assert.equal(s.waiting().length,1);
+ await s.read(visit('20300103').replaceAll('20300121','20300122'),'2030-01-03');
+ assert.deepEqual(s.waiting().map(row=>row.operation),['create']); s.apply('2030-01-03');
+ assert.deepEqual(s.days(),['01-22']); assert.equal(s.waiting().length,0);
+});
+
+test('the same file after manual deletion needs explicit consent and can be restored', async t => {
+ for (const make of [visit,lessons]) {
+  const s=await student(t),text=make('20300101'),day='2030-01-02';
+  await s.read(text,day);const original=s.days();s.remove();
+  await s.read(text,day);assert.deepEqual(s.days(),[]);assert.equal(s.questions().length,1);
+  s.answer('create',day);assert.deepEqual(s.days(),original);
+ }
+});
+test('a pending class can add its only remaining lesson after all saved ones ended', async t => {
+ const s=await student(t);await s.read(lessons('20300101','COUNT=1'),'2030-01-02');
+ await s.read(lessons('20300102','COUNT=2'),'2030-01-02');s.apply('2030-01-08');
+ assert.deepEqual(s.days(),['01-07','01-14']);assert.equal(s.waiting().length,0);
+});

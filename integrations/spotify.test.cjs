@@ -27,3 +27,8 @@ test('disconnecting while the reply is still being read wins over that reply',as
  const f=await connected();let reading,finish;const started=new Promise(r=>reading=r),gate=new Promise(r=>finish=r);
  f.answer(()=>({ok:status===200,status,headers:new Headers(),json:async()=>{reading();await gate;return body}}));const pending=assert.rejects(()=>f.api.current(),/Đã hủy/);await started;await f.api.configure('b'.repeat(32));finish();await pending;assert.deepEqual(f.data(),{clientId:'b'.repeat(32)})}});
 test('parallel requests refresh once and keep the rotated token',async()=>{const f=await connected();let refreshes=0;f.answer(url=>url.includes('/api/token')?(refreshes++,reply({access_token:'a2',refresh_token:'r2',expires_in:3600})):reply(null,204));await Promise.all([f.api.current(),f.api.current(),f.api.devices()]);assert.equal(refreshes,1);assert.equal(f.data().refreshToken,'r2')});
+
+test('a successful player command can return an empty HTTP 200 response',async()=>{
+ const f=fixture(url=>url.includes('/api/token')?reply({access_token:'fixture',expires_in:3600}):new Response(null,{status:200}));
+ await signIn(f);assert.equal(await f.api.control('pause'),true);assert.equal(f.calls.length,2);
+});

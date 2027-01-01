@@ -363,6 +363,17 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await page.locator('#nav .nav-end [data-go=app]').dblclick();await page.waitForFunction(()=>document.body.dataset.route==='app',null,{polling:100});await settle(page);assert.equal(await page.evaluate(()=>history.length),before+1);
   },{reducedMotion:'no-preference'});
 
+  scenario('typing during a slow save keeps the later edit',[A],async c=>{
+    const page=await tab(c);await page.evaluate(slow);await open(page,'plan-a');await field(page,'title').fill('First edit');
+    await page.evaluate(()=>{
+      document.querySelector('#save').click();
+      const f=document.querySelector('#edit [name=title]');f.value='Later edit';f.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    await titles(page,['First edit']);await settle(page);
+    assert.equal(await field(page,'title').count(),1);assert.equal(await field(page,'title').inputValue(),'Later edit');
+    await page.locator('#save').click();await titles(page,['Later edit']);
+  });
+
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
   scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{

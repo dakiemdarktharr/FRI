@@ -39,6 +39,7 @@
  // Start and end times named in folded text. `next` marks midnight at the end of
  // the named day (“12h đêm mai”). An hour that could be morning or evening has no time.
  const durationNumber=(s,index)=>/(?:trong|keo dai|duration|for|nhac truoc)\s+(?:\d+[.,])?$/.test(s.slice(Math.max(0,index-32),index));
+ const rangeJoin=new RegExp('^\\s*(?:(?:'+RELATIVE+'|'+WEEKDAY+'|(?:ngay\\s+)?(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{4})?))\\s*)?(?:-|–|—|to|until|den|t0i|toi|s_ng)\\s*$');
  function clocks(s){
   const list=[...s.matchAll(new RegExp('\\b'+CLOCK,'g'))].filter(m=>!durationNumber(s,m.index)).map(m=>{
    const t=m[0],p=t.match(/^(\d{1,2})(?::([0-5]\d)|[hg]([0-5]\d)?|\s+gio(?:\s+([0-5]?\d))?)?/),less=t.match(/kem\s+(\d+)/),part=t.match(new RegExp('('+PART+'|am|pm)(?:\\s+nay)?$'));
@@ -56,7 +57,7 @@
    const total=h*60+c.minute;return total<0||h>23?null:{total,next}};
   const plain=list.map(c=>at(c,c.period||said));
   list.forEach((c,i)=>{
-   if(c.period||said)return;const joined=(a,b)=>new RegExp('^\\s*(?:(?:'+RELATIVE+'|'+WEEKDAY+'|(?:ngay\\s+)?(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{4})?))\\s*)?(?:-|–|—|to|until|den|t0i|toi)\\s*$').test(s.slice(a.index2,b.index));
+   if(c.period||said)return;const joined=(a,b)=>rangeJoin.test(s.slice(a.index2,b.index));
    const after=list[i+1],before=list[i-1];
    if(after?.period&&joined(c,after)){const guess=at(c,after.period),end=plain[i+1];if(guess&&end&&guess.total+guess.next*1440<end.total+end.next*1440){plain[i]=guess;c.spoken=false}else if(end&&plain[i]&&plain[i].total<end.total)c.spoken=false}
    else if(before?.period&&joined(before,c)&&plain[i]&&plain[i-1]&&c.hour<12&&plain[i].total<=plain[i-1].total&&plain[i].total+720>plain[i-1].total){plain[i]={total:plain[i].total+720,next:0};c.spoken=false}
@@ -128,7 +129,11 @@
   lengths=lengths.replace(/\b(?:nhac(?: truoc)?|bao truoc|truoc|remind(?: me)?)\s+\d+\s*(?:phut|minutes?|min|gio|hours?)\b|\b\d+\s*(?:phut|minutes?|min|gio|hours?)\s+(?:truoc|before|earlier)\b/g,'');
   const hours=lengths.match(/(?:trong|keo dai|for)\s+(\d+(?:[.,]\d+)?)\s*(?:gio|hours?)\b(?:\s*(ruoi)|\s+(?:and\s+)?(\d{1,2})\s*(?:minutes?|min|phut)\b)?/),elapsed=!hours&&lengths.match(/\b(\d+)\s*(?:minutes?|min|phut)\b/);
   const mins=t=>+t.slice(0,2)*60 + +t.slice(3),isUpdate=intent.operation==='update';
-  let duration=elapsed?+elapsed[1]:hours?Math.round(+hours[1].replace(',','.')*60)+(hours[2]?30:+hours[3]||0):(!isUpdate&&times[0]&&times[1]?(mins(times[1])-mins(times[0])+1440)%1440:0);
+  const [first,second]=clockMatches;
+  const range=first&&second&&rangeJoin.test(s.slice(first.index+first.text.length,second.index));
+  const separate=second&&!range&&intent.operation==='create';
+  if(separate){intent.operation='unknown';questions.push('Nguồn có nhiều giờ hẹn. Hãy tách từng lịch hoặc xác nhận giờ bắt đầu và kết thúc.');}
+  let duration=separate?0:elapsed?+elapsed[1]:hours?Math.round(+hours[1].replace(',','.')*60)+(hours[2]?30:+hours[3]||0):(!isUpdate&&range&&times[0]&&times[1]?(mins(times[1])-mins(times[0])+1440)%1440:0);
   const deadline=/\b(?:deadline|due|han nop|han chot|han\s+(?=\d|ngay)|nop bai|nop bao cao|assignment|bai tap)\b/.test(s),work=/\b(?:lap ke hoach|lam trong|can lam|effort|work|assignment|bai tap)\b/.test(s),allDay=/\b(?:ca ngay|all[ -]day)\b/.test(s);
   const kind=deadline?(work?'task':'deadline'):'schedule';
   // Words that only look like a date or time (“cô Mai”, “lần thứ hai”) keep a mark so
@@ -152,7 +157,7 @@
   if(allDay&&!times.length){duration=1440;fields.time='cả ngày';}
   title=title.replaceAll('\ue000','');
   if(!title)title=original;
-  fields.title=title;fields.duration=elapsed?.[0]||hours?.[0]||(allDay?'cả ngày':!isUpdate&&clockMatches.length>1?clockMatches.slice(0,2).map(c=>c.text).join(' … '):'');
+  fields.title=title;fields.duration=elapsed?.[0]||hours?.[0]||(allDay?'cả ngày':!isUpdate&&range?clockMatches.slice(0,2).map(c=>c.text).join(' … '):'');
   if(weekly){const tokens=scan.match(/\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4}/g)||[];fields.repeatFrom=tokens[0]||'';fields.repeatUntil=tokens[1]||'';}
   return {...intent,title,kind,date:kind==='schedule'&&!weekly?(isUpdate?dates.at(-1):dates[0])||'':'',time:kind==='schedule'?(allDay&&!times.length?'00:00':(isUpdate?times.at(-1):times[0])||''):'',duration,allDay,
    dueDate:deadline?(isUpdate?dates.at(-1):dates[0])||'':'',dueTime:deadline?(isUpdate?times.at(-1):times[0])||'':'',effortMinutes:kind==='task'?duration:0,leadDays:Number(s.match(/(?:truoc|lead)\s+(\d+)\s*(?:ngay|days?)/)?.[1]||0),

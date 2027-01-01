@@ -345,12 +345,12 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "b3bc859ec867d4e825139bd8120eb5bde22e3e2d60885447d5dec74088821453"
+      "sha256": "ccff99d5ec204419e6af4b4f3614dbdea1da1b9e66645c6605fac896114572fd"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "112334febf2daa22f349eac2864eccc9da6ae21c6076456cdcec5bb9fcd5e2f6"
+      "sha256": "f4ced703b29a293ff0657b06ee198ca9b7ea6d067c277664e68dbdd3db9bdd23"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
@@ -995,7 +995,7 @@
     {
       "path": "preview/import-plan.cjs",
       "mode": "utf8-lf",
-      "sha256": "34a09ce43850386d848b0d149bf26f82992b5294e782ef23bd12cd129cd9bea6"
+      "sha256": "78127ed7b1389ee362d6981ffef444c9747563514a509e685395ae85313888a5"
     },
     {
       "path": "preview/inbox.cjs",
@@ -1075,7 +1075,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "6eb35689106f1bff2b0968fc803f6ad2aac2187fec440e5bed3cdf2541d7f1bc"
+      "sha256": "38cf181e8feda11f940ced80f203f49bcc19238911947d5206c073fd0944878f"
     },
     {
       "path": "preview/sound.js",
@@ -1095,12 +1095,12 @@
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "b3bc859ec867d4e825139bd8120eb5bde22e3e2d60885447d5dec74088821453"
+      "sha256": "ccff99d5ec204419e6af4b4f3614dbdea1da1b9e66645c6605fac896114572fd"
     },
     {
       "path": "preview/source-lifecycle.cjs",
       "mode": "utf8-lf",
-      "sha256": "112334febf2daa22f349eac2864eccc9da6ae21c6076456cdcec5bb9fcd5e2f6"
+      "sha256": "f4ced703b29a293ff0657b06ee198ca9b7ea6d067c277664e68dbdd3db9bdd23"
     },
     {
       "path": "preview/spotify.js",

@@ -89,7 +89,8 @@
   if(!(Number.isInteger(workStart)&&Number.isInteger(workEnd)&&workStart>=0&&workEnd<=1440&&workStart<workEnd&&Number.isInteger(chunk)&&chunk>=15&&chunk<=240&&Number.isInteger(breakMinutes)&&breakMinutes>=0&&breakMinutes<=120))throw Error('Choose a valid work window and session length.');
   const rows=input.map(r=>normalize(r,{userDecision:options.userDecisions===true})),tasks=[],skipped=[],issues=[],conflicts=[],keys=new Set(existing.map(key)),sources=new Set(existing.filter(t=>t.sourceKey).map(t=>t.sourceKey));
   const savedBefore=t=>{const old=olderKey(t.sourceKey);return old!==t.sourceKey&&existing.some(v=>v.sourceKey===old&&(!v.eventIdentity||!t.eventIdentity||v.eventIdentity===t.eventIdentity))};
-  const add=t=>{if((!t.eventIdentity&&keys.has(key(t)))||sources.has(t.sourceKey)||savedBefore(t)){skipped.push({title:t.title,reason:'Already on your calendar'});return false}keys.add(key(t));sources.add(t.sourceKey);tasks.push(t);return true};
+  const addedRows=new Set(),duplicateRows=new Set();
+  const add=(t,r)=>{if((!t.eventIdentity&&keys.has(key(t)))||sources.has(t.sourceKey)||savedBefore(t)){duplicateRows.add(r);skipped.push({title:t.title,reason:'Already on your calendar'});return false}keys.add(key(t));sources.add(t.sourceKey);tasks.push(t);addedRows.add(r);return true};
   const pending=[],reservedBreaks=[];
   for(const r of rows){
    if(r.operation==='ignore'){skipped.push({title:r.title,reason:r.intentReason});continue}
@@ -97,7 +98,7 @@
    if(past(r,now)){skipped.push({title:r.title,reason:'Already past'});continue}
    const m=missing(r);if(m){issues.push({row:r,field:m[0],reason:m[1]});continue}
    if(r.kind==='task'){pending.push(r);continue}
-   if(r.kind==='deadline'){add(task(r,r.dueDate,r.dueTime,0,'deadline'));continue}
+   if(r.kind==='deadline'){add(task(r,r.dueDate,r.dueTime,0,'deadline'),r);continue}
    let dates=[r.date];
    if(r.weekdays.length){
     if(r.repeatUntil<r.repeatFrom){issues.push({row:r,field:'repeatUntil',reason:'End date must be on or after the start.'});continue}
@@ -106,12 +107,12 @@
    }
    for(const d of dates){if(stamp(d,r.time)+r.duration*60000<=now){skipped.push({title:r.title,reason:'Already past'});continue}
     // Split overnight blocks at local midnight, retaining a shared series identity.
-    let left=r.duration,date=d,start=minutes(r.time),piece=0;while(left){const take=Math.min(left,1440-start);const t=task(r,date,time(start),take,'schedule','',piece++);t.seriesKey=r.sourceKey||'series-'+hash(r.title+'|'+r.time);if(stamp(date,time(start))+take*60000>now)add(t);else skipped.push({title:r.title,reason:'Already past'});left-=take;date=shift(date,1);start=0;}
+    let left=r.duration,date=d,start=minutes(r.time),piece=0;while(left){const take=Math.min(left,1440-start);const t=task(r,date,time(start),take,'schedule','',piece++);t.seriesKey=r.sourceKey||'series-'+hash(r.title+'|'+r.time);if(stamp(date,time(start))+take*60000>now)add(t,r);else skipped.push({title:r.title,reason:'Already past'});left-=take;date=shift(date,1);start=0;}
    }
   }
   pending.sort(byDeadline);
   for(const r of pending){
-   const deadline=task(r,r.dueDate,r.dueTime,0,'deadline');if(keys.has(key(deadline))||sources.has(deadline.sourceKey)||savedBefore(deadline)){skipped.push({title:r.title,reason:'Already on your calendar'});continue}
+   const deadline=task(r,r.dueDate,r.dueTime,0,'deadline');if(keys.has(key(deadline))||sources.has(deadline.sourceKey)||savedBefore(deadline)){duplicateRows.add(r);skipped.push({title:r.title,reason:'Already on your calendar'});continue}
    const due=stamp(r.dueDate,r.dueTime),first=shift(r.dueDate,-r.leadDays),blocks=[],occupied=[...existing,...tasks,...reservedBreaks];let left=r.effortMinutes;
    for(let date=first<today?today:first;date<=r.dueDate&&left>0;date=shift(date,1)){
     let at=Math.max(workStart,date===today?Math.ceil((new Date(now).getHours()*60+new Date(now).getMinutes()+1)/5)*5:0),end=Math.min(workEnd,date===r.dueDate?minutes(r.dueTime):1440);
@@ -123,11 +124,11 @@
    }
    if(left){issues.push({row:r,field:'effortMinutes',reason:'Not enough free time before the deadline: '+left+' minutes remain. Increase lead days, widen work hours or reduce the estimate.'});continue}
    if(blocks.some(t=>stamp(t.date,t.time)+t.duration*60000>due))throw Error('Planning invariant failed');
-   add(deadline);blocks.forEach(t=>{if(add(t)&&breakMinutes){const at=minutes(t.time)+t.duration;if(at<1440)reservedBreaks.push({date:t.date,time:time(at),duration:Math.min(breakMinutes,1440-at)});}});
+   add(deadline,r);blocks.forEach(t=>{if(add(t,r)&&breakMinutes){const at=minutes(t.time)+t.duration;if(at<1440)reservedBreaks.push({date:t.date,time:time(at),duration:Math.min(breakMinutes,1440-at)});}});
   }
   tasks.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.title.localeCompare(b.title));
   tasks.forEach((t,i)=>{for(const other of [...existing,...tasks.slice(0,i)])if(overlap(t,other))conflicts.push({task:t,other})});
-  return {tasks,skipped,issues,conflicts};
+  return {tasks,skipped,issues,conflicts,rowResults:rows.map(r=>({added:addedRows.has(r),duplicate:duplicateRows.has(r)}))};
  }
  function plain(source,options={}){return Intent.withOcrEvidence(Intent.extractAll(String(source),options),options.ocr).map(row=>normalize(row))}
  // A calendar cut at the limit must not read as “the days left out were cancelled”.

@@ -42,6 +42,14 @@
  };
  const operationKey = row => clean(row.operationId) || 'text:' + canonical({ operation: row.operation, title: row.title, targetId: row.targetId, targetTitle: row.targetTitle, targetDate: row.targetDate, targetTime: row.targetTime, date: row.date, time: row.time, duration: row.duration, evidence: row.evidence });
  const historyRows = history => history.flatMap(receipt => !receipt || receipt.operation === 'undo' ? [] : Array.isArray(receipt.rows) ? receipt.rows : []);
+ // Add-only imports also share the cancellation history with source review.
+ function cancelledInHistory(row, history) {
+  if (!scoped(row)) return false;
+  return historyRows(history).some(old => old.operation === 'cancel' && old.sourceScope === row.sourceScope &&
+   old.seriesIdentity === row.seriesIdentity && compareRevision(row, old) <= 0 &&
+   (wholeSeries(old) || old.eventIdentity === row.eventIdentity || old.recurrenceId === '@range' && inRange(row, old) ||
+    row.recurrenceId !== 'single' && old.sourceOccurrenceStart && row.sourceOccurrenceStart === old.sourceOccurrenceStart));
+ }
  function candidateTasks(row, tasks) {
   if (clean(row.targetId)) return tasks.filter(task => task.id === row.targetId);
   if (scoped(row)) {
@@ -227,7 +235,12 @@
    }
    if (oldSource) { skipped.push({ row: clone(row), reason: 'Nguồn cũ hơn phiên bản đã xử lý; giữ lịch mới nhất.' }); continue; }
    const allSeen = rows.every(current => revisionTargets.some(old => old.operationId && old.operationId === current.operationId && (current.operation === 'cancel' || targets.some(task => partKey(task) === partKey(current)))));
-   if (allSeen) { skipped.push({ row: clone(row), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' }); continue; }
+   // A cancellation observed while the plan was absent has not been applied
+   // to a stale copy added since. An explicit Undo still wins over a replay.
+   const undone = cancelOnly && targets.length && history.some(receipt => receipt.operation === 'cancel' &&
+    receipt.rows?.some(old => rows.some(current => current.operationId === old.operationId)) &&
+    history.some(item => item.undoOf === receipt.id));
+   if (allSeen && (!cancelOnly || !targets.length || undone)) { skipped.push({ row: clone(row), reason: 'Đã xử lý phiên bản này; không tạo lịch hoặc thao tác trùng.' }); continue; }
    const sourceRevisionConflict = equalConflict && targets.length > 0 && /^(jsonld|eventkit):/.test(row.sourceScope || '');
    if (equalConflict && !sourceRevisionConflict) { hold(rows, 'Cùng UID và phiên bản nhưng nội dung khác nhau. Cần xác nhận bản nguồn đúng.', targets); continue; }
    // Rows still waiting from a calendar that was added in part are the rest of it, not a replacement for what was added.
@@ -394,6 +407,6 @@
   if (receipt.before.some(task => unaffected.some(other => overlap(task, other))) && options.allowConflicts !== true) throw Error('Hoàn tác sẽ trùng giờ với lịch hiện tại. Xem lại trước khi khôi phục.');
   return { tasks: [...unaffected, ...clone(receipt.before)], receipt: { version: 1, id: 'undo-' + receipt.id, operation: 'undo', undoOf: receipt.id, at: options.now ?? Date.now(), sourceScope: receipt.sourceScope, eventIdentity: receipt.eventIdentity || '', seriesIdentity: receipt.seriesIdentity || '', title: receipt.title, before: clone(receipt.after), after: clone(receipt.before), evidence: receipt.evidence, reason: 'Người dùng hoàn tác thay đổi từ nguồn.' } };
  }
- const api = { deletedQuestion, preview, apply, undo, remember, compactHistory, candidateTasks, contentFingerprint, stateFingerprint, compareRevision, validateTask };
+ const api = { deletedQuestion, preview, apply, undo, remember, compactHistory, cancelledInHistory, candidateTasks, contentFingerprint, stateFingerprint, compareRevision, validateTask };
  if (typeof module === 'object') module.exports = api; else root.FriSourceLifecycle = api;
 })(typeof window === 'undefined' ? globalThis : window);

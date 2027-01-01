@@ -251,3 +251,8 @@ for(const [time,minutes] of [['23:50',10],['23:59',1]])test('notice: a late draf
  await p.locator('#review-form [type=submit]').click();await closed(p);await flush(p);
  const s=await state(p);assert.deepEqual([s.tasks[0].time,s.tasks[0].duration,s.drafts.length],[time,minutes,0]);
 });
+
+test('batch: two appointments are held in Classic',async t=>{
+ const open=await classic(t,calendar([])),p=await open();await notice(p,'Họp 2030-04-01 lúc 09:00 và họp 14:00');
+ const s=await state(p);assert.equal(s.tasks.length,0);assert.equal(s.importQueue.length,1);
+});

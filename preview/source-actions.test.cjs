@@ -294,3 +294,25 @@ test('notice: an off-site meeting is still scheduled',()=>{
  const s=readNotice('The meeting is off-site on 2030-01-10 at 10:00 for 60 minutes');
  assert.equal(s.tasks.length,1);
 });
+
+test('batch: a cancellation observed before the event needs review if an old copy appears',async()=>{
+ const cancel=await rows({seq:2,cancel:true}),old=await rows({seq:1});
+ const observed=prepare(state(),'cancel',cancel);
+ assert.equal(observed.sourceHistory[0].operation,'observed-cancel');
+ assert.equal(prepare(observed,'older',old).tasks.length,0);
+ const copy=prepare(state(),'web',old).tasks;
+ const again=prepare({...observed,tasks:copy},'repeat',cancel);
+ assert.equal(again.importQueue.length,1);
+ const p=proposal(again,'repeat');assert.equal(p.operation,'cancel');
+ assert.equal(mutate(again,{action:'apply',batchId:'repeat',proposal:p}).tasks.length,0);
+});
+for(const text of ['Họp 2030-04-01 lúc 09:00 và họp 14:00','Meeting 2030-01-14 at 10 am and call 1 pm',
+ 'Meeting 2030-01-14 at 10 am for 45 minutes and call 1 pm','Họp 2030-04-01 lúc 09:00, gọi 14:00']){
+ test('batch: ask before interpreting separate appointments '+text,()=>{
+  const s=readNotice(text);assert.equal(s.tasks.length,0);assert.equal(s.importQueue.length,1);
+  assert.equal(s.importQueue[0].rows[0].operation,'unknown');
+ });
+}
+for(const text of ['Họp 2030-04-01 từ 09:00 đến 14:00','Meeting 2030-04-01 from 9 am to 2 pm']){
+ test('batch: keep explicit range '+text,()=>assert.equal(readNotice(text).tasks[0].duration,300));
+}

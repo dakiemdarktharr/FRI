@@ -437,6 +437,77 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     const page=await tab(c);await bring(page,'a.ics',ics([lecture().map(v=>v==='SUMMARY:Lecture'?'SUMMARY:iOS':v)]));
     await page.locator('#add-all').click();await titles(page,['Alpha','iOS']);
   });
+  scenario('batch: an older file cannot revive an event cancelled in Classic',[A],async c=>{
+    const page=await tab(c);await page.goto(origin+'/app/classic/');await page.waitForFunction(()=>window.FRI_COMMAND&&window.FRI_PREVIEW);
+    await page.evaluate(()=>FRI_COMMAND('intake'));
+    const cancel=['UID:lecture@test','SUMMARY:Lecture','SEQUENCE:2','STATUS:CANCELLED'];
+    await page.locator('[name=files]').setInputFiles({name:'a.ics',mimeType:'text/calendar',buffer:Buffer.from(ics([cancel]))});
+    await page.locator('#source-intake [type=submit]').click();
+    await page.waitForFunction(()=>FRI_PREVIEW.getState().sourceHistory?.some(h=>h.operation==='observed-cancel'));
+    await page.goto(origin+'/app/?nogl');await ready(page);await page.locator('.plan.live').first().waitFor();
+    await bring(page,'a.ics',ics([lecture('09',['SEQUENCE:1']),lab]));await page.locator('#add-all').click();
+    await titles(page,['Alpha','Lab']);
+    await bring(page,'a.ics',ics([lecture('09',['SEQUENCE:3'])]));await page.locator('#add-all').click();
+    await titles(page,['Alpha','Lab','Lecture']);
+  });
+  scenario('batch: a delayed change must not merge into a backup',[A],async c=>{
+    await c.addInitScript(()=>{window.BroadcastChannel=undefined});
+    const page=await tab(c),other=await tab(c);await restore(page,await Backup.create(calendar([])));
+    await other.locator('#dock-text').fill('Beta today 11am');await other.keyboard.press('Enter');await titles(other,['Alpha','Beta']);
+    await page.locator('#r-go').click();await settle(page);
+    await titles(page,['Alpha','Beta']);assert.match(await page.locator('#panel').innerText(),/current 2 plans/);
+    await page.locator('#r-go').click();await titles(page,[]);
+  });
+  for(const action of ['save','w-go'])scenario('batch: leaving during '+action+' keeps the later edit',[action==='save'?A:plan('plan-a','Essay','17:00',{kind:'deadline',duration:0,date:'2030-01-05'})],async c=>{
+    const page=await tab(c);await page.evaluate(slow);await open(page,'plan-a');await field(page,'title').fill('First edit');
+    await page.evaluate(action=>{
+      document.querySelector('#'+action).click();
+      const f=document.querySelector('#edit [name=title]');f.value='Later edit';f.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#nav [data-go=home]').click();
+    },action);
+    await page.locator('#drop-text').waitFor();await until(()=>saved(page),ts=>ts.some(t=>t.title==='First edit'),'first save lands');await settle(page);
+    await page.locator('#nav [data-go=app]').first().click();await ready(page);await settle(page);
+    assert.equal(await field(page,'title').count(),1);assert.equal(await field(page,'title').inputValue(),'Later edit');
+    await page.locator('#save').click();await until(()=>saved(page),ts=>ts.some(t=>t.id==='plan-a'&&t.title==='Later edit'),'later edit saves without a conflict');
+  });
+  scenario('batch: a Work deadline does not block planning for Essay',[
+    plan('plan-a','Essay','11:00',{kind:'deadline',duration:0,date:'2030-01-05'}),
+    plan('plan-b','Work','11:00',{kind:'deadline',duration:0,date:'2030-01-05'})
+  ],async c=>{
+    const page=await tab(c);await open(page,'plan-a');await page.locator('#w-h').fill('4');await page.locator('#w-d').fill('4');
+    await page.locator('#w-go').click();await titles(page,['Work','Essay','Essay · 1','Essay · 2']);
+    assert.equal((await saved(page)).filter(t=>t.assignmentKey).reduce((sum,t)=>sum+t.duration,0),240);
+  });
+  scenario('batch: duplicate rows show which one is omitted before adding',[A],async c=>{
+    const page=await tab(c);await bring(page,'x.csv','title,date,time,duration,kind,location\nX,2030-01-12,09:00,30,schedule,West\nX,2030-01-12,09:00,60,schedule,East\n');
+    const add=page.locator('#add-all'),second=page.locator('.rows li').nth(1);
+    assert.equal(await add.innerText(),'Add 1 plan');assert.match(await second.innerText(),/duplicate/i);
+    await page.locator('.rows li').first().locator('[type=checkbox]').uncheck();assert.doesNotMatch(await second.innerText(),/duplicate/i);
+    await add.click();await titles(page,['Alpha','X']);assert.equal((await saved(page)).find(t=>t.title==='X').location,'East');
+  });
+  scenario('batch: planning a manually named deadline does not parse its title as a command',[
+    plan('plan-a','Cancel subscription','11:00',{kind:'deadline',duration:0,date:'2030-01-05'})
+  ],async c=>{
+    const page=await tab(c);await open(page,'plan-a');await page.locator('#w-h').fill('1');
+    await page.locator('#w-go').click();await titles(page,['Cancel subscription','Cancel subscription · 1']);
+  });
+  scenario('batch: return to the editor before the first write finishes',[A],async c=>{
+    const page=await tab(c);await open(page,'plan-a');await field(page,'title').fill('First edit');
+    await page.evaluate(()=>{
+      const put=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(...args){
+        const result=put.apply(this,args),end=performance.now()+10000;
+        const spin=()=>{if(!window.releaseSave&&performance.now()<end)this.get('current').onsuccess=spin};
+        spin();return result;
+      };
+      document.querySelector('#save').click();
+      const f=document.querySelector('#edit [name=title]');f.value='Later edit';f.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#nav [data-go=home]').click();
+    });
+    await page.locator('#drop-text').waitFor();await page.locator('#nav [data-go=app]').first().click();
+    await field(page,'title').waitFor();await page.evaluate(()=>{window.releaseSave=true});await titles(page,['First edit']);await settle(page);
+    assert.equal(await field(page,'title').inputValue(),'Later edit');await page.locator('#save').click();await titles(page,['Later edit']);
+  });
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
   scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{

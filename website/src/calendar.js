@@ -56,9 +56,9 @@ async function recover(next){
   catch(e){if(e?.code==='FRI_STALE_STATE')try{const r=await store.loadState();if(r.state){use(r);return t('conflictStale')}}catch{}return t('saveFail',{why:reason(e)}).trim()}
 }
 // The sample week ends only when a real calendar is saved or found, never by a save that failed.
-async function persist(next,base=saved,first=false){ // answers with an error text, or nothing
+async function persist(next,base=saved,first=false,replace=false){ // answers with an error text, or nothing
   if(mode==='memory'||mode==='sample'&&!first){cal=next;alone();return ''}
-  try{const r=await store.saveState(base,next);saved=cal=r.state;mode='saved';return ''}
+  try{const r=await store.saveState(base,next,replace);saved=cal=r.state;mode='saved';return ''}
   catch(e){try{const r=await store.refresh();if(r.state){saved=cal=r.state;mode='saved'}}catch{}return e?.code==='FRI_STALE_STATE'?t('conflictStale'):t('saveFail',{why:reason(e)}).trim()}
 }
 // Undo reverses the change that was asked for, on top of whatever is saved by now.
@@ -97,15 +97,15 @@ export function mountApp({pool,root,go,data,toast}){
   const vw=()=>document.documentElement.clientWidth,panelOpen=()=>!panel.hidden;
 
   // ---- saving, always with a way back
-  async function commit(next,say,{undo=true,clear=false}={}){
+  async function commit(next,say,{undo=true,clear=false,reviewed=false}={}){
     const before=cal,first=mode==='sample'&&clear;
     if(first)next={...empty(),tasks:next.tasks.filter(p=>!p.id.startsWith('example-'))};
     // A day marked as finished is open again once it has something new to do.
     const was=new Map(before.tasks.map(p=>[p.id,p])),again=new Set(next.tasks.filter(p=>{const q=was.get(p.id);return !p.done&&(!q||q.done||q.date!==p.date)}).map(p=>p.date));
     if(next.finished?.some(d=>again.has(d)))next={...next,finished:next.finished.filter(d=>!again.has(d))};
-    const back=undo&&say&&!first?inverse(next,before):null,bad=await persist(next,first?null:saved,first);
+    const back=undo&&say&&!first?inverse(next,before):null,bad=await persist(next,first?null:saved,first,reviewed);
     // Another tab started the calendar first. What was added here is new, so it goes on top.
-    if(bad&&first&&mode==='saved'){const have=new Set(cal.tasks.map(p=>p.id)),more=next.tasks.filter(p=>!have.has(p.id));
+    if(bad&&first&&!reviewed&&mode==='saved'){const have=new Set(cal.tasks.map(p=>p.id)),more=next.tasks.filter(p=>!have.has(p.id));
       if(more.length)return commit({...cal,tasks:[...cal.tasks,...more]},say,{undo});redraw();return true}
     redraw();
     if(bad){toast(bad);return false}
@@ -119,7 +119,7 @@ export function mountApp({pool,root,go,data,toast}){
   const update=(p,say)=>commit(withTask(p),say);
   const clash=p=>isDue(p)||p.allDay?null:cal.tasks.find(q=>q.id!==p.id&&!isDue(q)&&!q.allDay&&q.date===p.date&&mins(q.time)<end(p)&&mins(p.time)<end(q));
   const splashAt=id=>setTimeout(()=>{const it=pool.items.get('p-'+id);if(it)pool.splash(it.to.x+it.to.w/2,it.to.y+it.to.h/2,.8)},pool.reduced?0:90);
-  async function addMany(list,say){const ok=await commit({...cal,tasks:[...cal.tasks,...list]},say,{clear:true});if(ok&&list.length)splashAt(list[0].id);return ok}
+  async function addMany(list,say){const ok=await commit({...cal,tasks:[...cal.tasks,...list]},say,{clear:true,reviewed:list.some(p=>p.eventIdentity)});if(ok&&list.length)splashAt(list[0].id);return ok}
   const blank=(x={})=>({id:uid(),title:'',date:cursor,time:'09:00',duration:60,kind:'schedule',category:'Personal',location:'',notes:'',done:false,...x});
 
   // ---- drawing the week, one day or a month on the water
@@ -303,6 +303,8 @@ export function mountApp({pool,root,go,data,toast}){
   function fill(groups=GROUPS){const f=$('#edit'),keys=groups.flat();for(const k of ['title','location','notes'])if(keys.includes(k)&&f.elements[k].value!==(draft[k]||''))f.elements[k].value=draft[k]||'';for(const k of ['kind','category'])if(keys.includes(k))for(const e of f.querySelectorAll(`[name=${k}]`))e.checked=e.value===val(draft,k);if(keys.includes('date'))sync();kindShown()}
   function refresh(done){ // the calendar changed: another tab, an Undo or a save that has ended
     if(draft&&$('#edit')&&(!base&&!busy||done?.id===draft.id)&&landed()){closePanel();return}
+    // The user may already have returned to the editor that initiated this write.
+    if(draft&&done?.id===draft.id&&$('#edit')){seen=base=done;start={...done};baseKey=JSON.stringify(done)}
     if(draft&&base&&$('#edit')){const now=live(),told=$('#copy',panel),asking=$('#drop-it',panel);
       // The sample week is over. What was typed into one of its plans goes on as a plan of its own.
       if(!now&&base.id.startsWith('example-')){if(!dirty()){closePanel();return}anew();$('h2',panel).textContent=t('newPlan');if(!asking)footer();render();return}
@@ -320,7 +322,7 @@ export function mountApp({pool,root,go,data,toast}){
   function afterWrite(p){
     const form=$('#edit'),submitted=JSON.stringify(draft);
     return ()=>{
-      if(off.signal.aborted){left(p);return false}
+      if(off.signal.aborted){left(p,submitted);return false}
       if(form!==$('#edit')||draft?.id!==p.id)return false;
       if(submitted===JSON.stringify(draft))return true;
       seen=base=p;start={...p};baseKey=JSON.stringify(p);
@@ -335,10 +337,17 @@ export function mountApp({pool,root,go,data,toast}){
     if(finish()){draft=null;closePanel()}if(!known&&!off.signal.aborted)splashAt(p.id);
   }
   // Saved after this page was left, maybe with the same editor open again on the next one.
-  const left=p=>{onChange(p);if(typed.plan?.draft.id===p.id&&!$('#edit'))keep({plan:null})};
+  const left=(p,submitted)=>{
+    const pending=typed.plan;
+    if(pending?.draft.id===p.id&&!$('#edit')){
+      keep({plan:JSON.stringify(pending.draft)===submitted?null:{...pending,base:p,start:{...p}}});
+    }
+    onChange(p);
+  };
   async function fit(){
     if(busy||!check())return;const r=settle();if(told(r))return;if(!isDue(r.plan)){bothChanged([GROUPS[1]],live());return}const p=r.plan,known=!!base,hours=clamp(+$('#w-h').value||1,1,60),lead=clamp(+$('#w-d').value||1,1,60),others=(mode==='sample'&&!known?[]:cal.tasks).filter(q=>q.id!==p.id);
-    const res=Import.plan([{title:'Work',kind:'task',operation:'create',dueDate:p.date,dueTime:p.time,effortMinutes:hours*60,leadDays:lead,sourceKey:'web-work-'+p.id+'-'+Date.now()}],others,{workStart:480,workEnd:1260,sessionMinutes:120});
+    // The editor's explicit Find time action determines the operation, not the deadline title.
+    const res=Import.plan([{title:p.title,kind:'task',operation:'create',evidence:p.title,operationDecision:{operation:'create',evidenceHash:Import.hash(p.title)},dueDate:p.date,dueTime:p.time,effortMinutes:hours*60,leadDays:lead,sourceKey:'web-work-'+p.id+'-'+Date.now()}],others,{workStart:480,workEnd:1260,sessionMinutes:120,userDecisions:true});
     const blocks=res.tasks.filter(b=>b.kind!=='deadline');if(res.issues.length||!blocks.length){footer(t('notEnough'));return}
     const made=blocks.map((b,i)=>({id:(mode==='sample'&&known?'example-':'')+uid(),title:`${p.title.slice(0,150)} · ${i+1}`,date:b.date,time:b.time,duration:b.duration,kind:'schedule',category:p.category,location:'',notes:'',done:false,assignmentKey:'web-'+p.id,dueDate:p.date,dueTime:p.time}));
     const next=withTask(p),finish=afterWrite(p);busy=true;const ok=await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known});busy=false;if(!ok)return;
@@ -430,9 +439,13 @@ export function mountApp({pool,root,go,data,toast}){
     panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p>${care?`<p class="err">${care}</p>`:''}<div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
     $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{if(busy)return;
       if(mode!==shownMode||!State.same(shown,cal)){confirmRestore({state:next,legacy,warnings});toast(t('conflictStale'));return}
-      busy=true;const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));busy=false;if(off.signal.aborted)onChange();else closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
+      busy=true;const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old,true));busy=false;
+      if(off.signal.aborted)onChange();
+      else if(bad&&(mode!==shownMode||!State.same(shown,cal)))confirmRestore({state:next,legacy,warnings});
+      else closePanel();
+      toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
   const startImport=()=>askLeave(()=>{draft=null;keep({plan:null});ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
-    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list,own){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(own)keep({paste:''});if(!off.signal.aborted){if(!own){importer.destroy();importer=null}closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
+    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,history:()=>cal.sourceHistory||[],close:closePanel,lengthName,async add(list,own){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(own)keep({paste:''});if(!off.signal.aborted){if(!own){importer.destroy();importer=null}closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
   $('#bring').onclick=startImport;
 
   // ---- arriving

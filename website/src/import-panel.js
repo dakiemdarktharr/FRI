@@ -1,6 +1,6 @@
 import {$,$$,esc,date,mins} from './util.js';
 import {t,dayShort,dayLong} from './i18n.js';
-import {Import,Inbox,Capture,parseICS} from './engine.js';
+import {Import,Inbox,Capture,parseICS,Lifecycle} from './engine.js';
 
 const LIMIT=8*1024*1024;
 export function download(text,name,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
@@ -17,7 +17,7 @@ async function readPicture(file,progress){
   return (await worker.recognize(file)).data.text;
 }
 
-export function mountImport({panel,text:before='',typing=()=>{},existing,add,close,lengthName}){
+export function mountImport({panel,text:before='',typing=()=>{},existing,history=()=>[],add,close,lengthName}){
   let rows=[],changes=0,cut=false,range='',picture=false,dead=false,own=false,words=before;
   const shell=body=>{panel.innerHTML=`<header><h2 tabindex="-1">${t('importH')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>${body}`;$('#shut',panel).onclick=close};
   function first(text='',error=''){
@@ -66,7 +66,8 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
     }
     rows.length?review():first(box,changes?t('changes',{n:changes}):t('nothingFound'));
   }
-  const look=({r})=>{try{const res=Import.plan([decided(r)],existing(),{userDecisions:true}),s=res.skipped[0];if(res.issues.length)return {state:res.issues[0].field==='effortMinutes'?'full':'missing',field:res.issues[0].field};if(!res.tasks.length&&s)return {state:s.reason==='Already past'?'past':'dupe'};
+  const cancelled=r=>r.seriesIdentity?.startsWith('ics:')&&Lifecycle.cancelledInHistory(r,history());
+  const look=({r})=>{try{if(cancelled(r))return {state:'dupe',moved:true};const res=Import.plan([decided(r)],existing(),{userDecisions:true}),s=res.skipped[0];if(res.issues.length)return {state:res.issues[0].field==='effortMinutes'?'full':'missing',field:res.issues[0].field};if(!res.tasks.length&&s)return {state:s.reason==='Already past'?'past':'dupe'};
     // The same event with another day or time. Adding it would clash with the saved one.
     if(r.eventIdentity&&existing().some(p=>res.tasks.some(q=>q.id===p.id)))return {state:'dupe',moved:true};const c=res.conflicts[0];return {state:'ok',clash:c?.other.title}}catch{return {state:'missing',field:'date'}}};
   function row(x,i){
@@ -88,7 +89,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
   function count(){
     // Assignments compete for the same hours. Preview and save the selection
     // together, so a row that no longer fits cannot disappear on submit.
-    const list=ready(),b=$('#add-all',panel),res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});
+    const list=ready().filter(x=>!cancelled(x.r)),b=$('#add-all',panel),res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});
     for(const note of $$('.batch-note',panel))note.remove();
     const noted=new Set();
     const note=(title,message,blocked)=>{
@@ -101,7 +102,14 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
     for(const issue of res.issues)note(issue.row.title,t(issue.field==='effortMinutes'?'notEnough':'missing'),true);
     const incoming=new Set(res.tasks);
     for(const {task,other} of res.conflicts)if(incoming.has(other))note(task.title,t('overlap',{title:other.title}),false);
-    const n=res.issues.length?0:list.length;b.disabled=!n||!res.tasks.length;b.firstElementChild.textContent=n===1?t('addOne'):t('addN',{n});
+    for(const x of ready()){
+      const i=list.indexOf(x);
+      if(i>=0&&!res.rowResults[i].duplicate)continue;
+      const p=document.createElement('p');p.className='batch-note note';
+      p.textContent=i<0?t('changes',{n:1}):t('skipDuplicate');
+      $('li[data-i="'+rows.indexOf(x)+'"] > div',panel).append(p);
+    }
+    const n=res.issues.length?0:res.rowResults.filter(r=>r.added).length;b.disabled=!n||!res.tasks.length;b.firstElementChild.textContent=n===1?t('addOne'):t('addN',{n});
     return b.disabled?null:res;
   }
   first(words);

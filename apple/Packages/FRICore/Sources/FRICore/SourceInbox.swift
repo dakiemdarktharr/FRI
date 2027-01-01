@@ -236,11 +236,12 @@ public final class SourcePlanner {
         return try normalized(result, userDecision: true)
     }
 
-    /// Leaves one waiting row out. When the source asks what to do with a plan, the answer is
-    /// remembered: a row that only disappeared would read as "the source removed this".
+    /// A complete series uses an absent occurrence to signal deletion. Keep the explicit
+    /// skip with the revision even when the lesson has no open questions.
     public func skip(_ row: SourceRow, batchID: String, in state: inout CalendarState, now: Date = .now) throws {
         guard let i = state.importQueue.firstIndex(where: { $0.id == batchID }), state.importQueue[i].rows.contains(row) else { return }
-        if try question(row)?.first == "operation" {
+        let calendarEvent = row["seriesIdentity"]?.string?.hasPrefix("ics:") == true
+        if try question(row)?.first == "operation" || row["sourceSeriesComplete"]?.bool == true || calendarEvent {
             try decide("ignore", row: row, batchID: batchID, in: &state, now: now)
             _ = try refresh(&state, now: now)
             return

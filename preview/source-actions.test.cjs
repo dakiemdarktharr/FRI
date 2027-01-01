@@ -440,3 +440,90 @@ for(const text of [
  const s=relativeMessage(text,'');assert.equal(proposal(s,'relative'),undefined);
  const [row]=s.importQueue[0].rows;assert.equal(row.operation,'unknown');assert.equal(F.missing(row)?.[0],'operation');
 });
+
+for(const [operation,examples] of Object.entries({
+ ignore:[
+  'Không tổ chức họp nhóm 2030-01-04 09:00 trong 1 giờ',
+  'Không tổ chức buổi họp nhóm 2030-01-04 09:00 trong 1 giờ',
+  'No team meeting tomorrow at 10 am for 1 hour',
+  'Don’t schedule a meeting tomorrow at 10 am for 1 hour',
+  'We won’t hold a meeting tomorrow at 10 am for 1 hour'
+ ],
+ unknown:[
+  'Họp nhóm ngày mai hoặc ngày kia lúc 10:00 trong 1 giờ',
+  'Họp nhóm thứ tư hay thứ năm 10:00 trong 1 giờ',
+  'Meeting tomorrow or 2030-01-10 at 10 am for 1 hour',
+  'Họp nhóm 2030-01-04 9h60 trong 1 giờ',
+  'Họp nhóm 2030-01-04 9g76 trong 1 giờ',
+  'Họp nhóm 2030-01-04 09:370 trong 1 giờ',
+  'Họp nhóm 2030-01-04 14 giờ 65 phút trong 1 giờ'
+ ]
+}))for(const text of examples)test('intake: '+text,()=>{
+ const sourceTimestamp='2030-01-01T08:00',rows=I.parse(text,'notice.txt',{sourceTimestamp}).rows;
+ const s=mutate(queue(state(),'message',rows),{action:'prepare'});
+ assert.deepEqual(s.tasks,[]);assert.equal(rows.length,1);assert.equal(rows[0].operation,operation);
+ assert.equal(s.sourceLastResult.held,operation==='ignore'?0:1);
+ const suggestion=require('./inline-capture.cjs').analyze(text,{sourceTimestamp});
+ if(operation==='ignore')assert.equal(suggestion,null);
+ else if(suggestion)assert.equal(suggestion.ambiguous,true);
+});
+test('intake: a confirmed time, a duration and a choice of topics are not conflicting dates',()=>{
+ for(const text of ['Họp nhóm 2030-01-04 09:37 trong 1 giờ','Meeting on design or research 2030-01-04 09:37 for 1 hour']){
+  const s=mutate(queue(state(),'message',I.parse(text).rows),{action:'prepare'});
+  assert.deepEqual(s.tasks.map(t=>[t.date,t.time,t.duration]),[['2030-01-04','09:37',60]]);
+ }
+});
+
+for(const [text,field] of [
+ ['Họp nhóm ngày mai hoặc ngày kia lúc 10:00 trong 1 giờ','date'],
+ ['Họp nhóm 2030-01-04 9h60 trong 1 giờ','time'],
+ ['Họp nhóm 2030-01-04 09:370 trong 1 giờ','time'],
+ ['Họp nhóm 2030-01-04 14 giờ 65 phút trong 1 giờ','time']
+])test('intake: choosing create still requires the missing '+field+' for '+text,()=>{
+ const sourceTimestamp='2030-01-01T08:00',rows=I.parse(text,'notice.txt',{sourceTimestamp}).rows;
+ const inline=require('./inline-capture.cjs').analyze(text,{sourceTimestamp});
+ if(inline)assert.equal(inline[field],'');
+ let s=prepare(state(),'typed',rows);
+ const row=s.importQueue[0].rows[0];
+ s=mutate(s,{action:'decide',batchId:'typed',sourceKey:row.sourceKey,evidenceHash:F.hash(row.evidence),operation:'create'});
+ s=mutate(s,{action:'prepare'});
+ assert.deepEqual(s.tasks,[]);
+ const held=s.importQueue[0].rows[0];assert.equal(F.missing(held)?.[0],field);
+ s.importQueue[0].rows=[F.confirmField(held,field,field==='date'?'2030-01-03':'09:37')];
+ const final=mutate(s,{action:'prepare'});
+ assert.equal(final.tasks.length,1);assert.equal(final.tasks[0][field],field==='date'?'2030-01-03':'09:37');
+});
+test('intake: two separate times need explicit matching table columns',()=>{
+ const line='Team meeting\t2030-01-04\t09:30\t11:00',header='Plan\tDate\tStarts\tEnds';
+ for(const input of [line,header+'\n'+line.replaceAll('\t',' '),'Plan\tDate\tOptions\tAlternatives\n'+line,header+'\nNotes\n'+line]){
+  const s=prepare(state(),'table',I.parse(input).rows);assert.equal(s.tasks.length,0);assert.ok(s.importQueue.length);
+ }
+ const s=prepare(state(),'table',I.parse(header+'\n'+line).rows);
+ assert.deepEqual(s.tasks.map(t=>[t.time,t.duration]),[['09:30',90]]);
+});
+
+test('intake: ignoring one part of an overnight lesson keeps that entire occurrence',async()=>{
+ const series=(title,version)=>read(calendar(['UID:late','SUMMARY:'+title,'SEQUENCE:'+version,'DTSTART:20270104T230000','DURATION:PT2H','RRULE:FREQ=WEEKLY;COUNT=3']));
+ let s=prepare(state(),'original',await series('Class',1));
+ assert.equal(s.tasks.length,6);
+ s=prepare(s,'revised',await series('Revised',2));
+ const row=s.importQueue[0].rows.find(r=>r.date==='2027-01-12');assert.ok(row);
+ s=mutate(s,{action:'decide',batchId:'revised',sourceKey:row.sourceKey,evidenceHash:F.hash(row.evidence),operation:'ignore'});
+ s=mutate(s,{action:'prepare'});
+ const p=proposal(s,'revised');assert.ok(p);
+ s=mutate(s,{action:'apply',batchId:'revised',proposal:p});
+ assert.deepEqual(s.tasks.filter(t=>t.eventIdentity===row.eventIdentity).map(t=>[t.date,t.title]).sort(),[['2027-01-11','Class'],['2027-01-12','Class']]);
+ assert.equal(s.tasks.filter(t=>t.title==='Revised').length,4);
+ assert.equal(s.tasks.length,6);assert.equal(s.importQueue.length,0);
+});
+
+test('intake: skipping the second half of a single overnight revision does not offer a partial change',async()=>{
+ const event=(title,version)=>read(calendar(['UID:night','SUMMARY:'+title,'SEQUENCE:'+version,'DTSTART:20270104T230000','DURATION:PT2H']));
+ let s=prepare(state(),'original',await event('Class',1));
+ const original=clone(s.tasks);assert.equal(original.length,2);
+ s=prepare(s,'revised',await event('Revised',2));
+ const row=s.importQueue[0].rows.find(r=>r.date==='2027-01-05');assert.ok(row);
+ s=mutate(s,{action:'decide',batchId:'revised',sourceKey:row.sourceKey,evidenceHash:F.hash(row.evidence),operation:'ignore'});
+ s=mutate(s,{action:'prepare'});
+ assert.deepEqual(s.tasks,original);assert.equal(s.importQueue.length,0);
+});

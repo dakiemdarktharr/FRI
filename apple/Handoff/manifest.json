@@ -325,7 +325,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "0e8bf6d34bac63a41c7d05b5faeb827efaa2956afca0091c88dc6da5bc78f669"
+      "sha256": "6f4a780f2cd71420d3222cd11dde2befa18dbd2a1ac18f850e3716e7ccd1a075"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js",
@@ -340,12 +340,12 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-actions.cjs",
       "mode": "utf8-lf",
-      "sha256": "c92aa6c5905c85b25356944a365b28e019666b53676b8da42720fbe8ffd9e46b"
+      "sha256": "28ae35dcbf1d36e3f2bf7736b718c59b468890c6379005e4470030d3d6adad0e"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "7ad9afb314631ae2c6422e4695a0bea494e1f2fbb867335e0bcaa6f66d4b144a"
+      "sha256": "7937ee1f112804f55d577e0d69a07c33556f1412354acb144d7cda09244c7699"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
@@ -355,7 +355,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift",
       "mode": "utf8-lf",
-      "sha256": "59df9ae424fe0d42923de04c581494a76db7dd9081302929bcc432f2844332bc"
+      "sha256": "41fc729dc256203969db0070fc57c3c8742418a461598542d3b0ad200b07eb1a"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRIDesign/FRIWindowBackdrop.swift",
@@ -595,7 +595,7 @@
     {
       "path": "desktop/source-policy.cjs",
       "mode": "utf8-lf",
-      "sha256": "267ca731f93ab7b40ea05be1b4f0290baa494f8d5d7627b3a4f42a3266760f5e"
+      "sha256": "5a5aa1360fc53df7f8c7c72de772faa6742d83a4ea075b5d98fd19ae3360864d"
     },
     {
       "path": "desktop/spotify-native.test.cjs",
@@ -1005,7 +1005,7 @@
     {
       "path": "preview/inline-capture.cjs",
       "mode": "utf8-lf",
-      "sha256": "0e8bf6d34bac63a41c7d05b5faeb827efaa2956afca0091c88dc6da5bc78f669"
+      "sha256": "6f4a780f2cd71420d3222cd11dde2befa18dbd2a1ac18f850e3716e7ccd1a075"
     },
     {
       "path": "preview/inline-message-corpus.test.cjs",
@@ -1075,7 +1075,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "a2536e309fec6e09109b35b5b8fe7f2f48071882f393bdf92f937a1db6348cdf"
+      "sha256": "645ccb9b3001e45823eaf1d6f79d2f166cc27e1bfce54f7fe5ab336cacc020f4"
     },
     {
       "path": "preview/sound.js",
@@ -1090,12 +1090,12 @@
     {
       "path": "preview/source-actions.cjs",
       "mode": "utf8-lf",
-      "sha256": "c92aa6c5905c85b25356944a365b28e019666b53676b8da42720fbe8ffd9e46b"
+      "sha256": "28ae35dcbf1d36e3f2bf7736b718c59b468890c6379005e4470030d3d6adad0e"
     },
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "7ad9afb314631ae2c6422e4695a0bea494e1f2fbb867335e0bcaa6f66d4b144a"
+      "sha256": "7937ee1f112804f55d577e0d69a07c33556f1412354acb144d7cda09244c7699"
     },
     {
       "path": "preview/source-lifecycle.cjs",

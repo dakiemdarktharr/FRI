@@ -38,6 +38,8 @@
    if(c.next&&date&&own){ // a date taken from the source is already moved
     const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+1);date=iso(d)}
   }
+  if(Intent.dateChoice.test(plain))date='';
+  if(Intent.invalidMinutes(plain))time='';
   return {date,time,inferredYear,relativeDate,clocks};
  }
  function analyze(value,options={}){

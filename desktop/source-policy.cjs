@@ -23,9 +23,11 @@ function readPage(){
  const clone=(document.querySelector('[role=main],#region-main,main')||document.body).cloneNode(true);
  clone.querySelectorAll('script,style,noscript,input,textarea,select,[hidden],[aria-hidden=true],.d-none,nav,header,footer').forEach(e=>e.remove());
  // Detached innerText loses row boundaries. Preserve cells/blocks for local parsing.
- clone.querySelectorAll('td,th').forEach(e=>e.append('\t'));
+ clone.querySelectorAll('tr').forEach(row=>{
+  if(row.cells.length)row.textContent='\n'+Array.from(row.cells,c=>c.textContent.replace(/\s+/g,' ').trim()).join('\t');
+ });
  clone.querySelectorAll('tr,p,li,h1,h2,h3,h4,article,section,div,br').forEach(e=>e.append('\n'));
- const text=(clone.textContent||'').replace(/[ \t]+/g,' ').replace(/\n\s*\n/g,'\n').trim().slice(0,60000);
+ const text=(clone.textContent||'').replace(/ +/g,' ').replace(/\n\s*\n/g,'\n').trim().slice(0,60000);
  const container=document.createElement('div'),pre=document.createElement('pre');pre.textContent=text;container.append(pre);
  let size=0;for(const el of document.querySelectorAll('script[type="application/ld+json"]')){size+=el.textContent.length;if(size>60000)break;const s=document.createElement('script');s.type='application/ld+json';s.textContent=el.textContent;container.append(s)}
  const links=[...document.querySelectorAll('a[href]')].filter(visible).map(a=>({title:(a.innerText||a.getAttribute('aria-label')||'').trim().slice(0,120),url:a.href})).filter(a=>a.title&&/^https:/.test(a.url)).filter(a=>{try{const u=new URL(a.url);return u.origin===location.origin&&!/logout|delete|enrol|unenrol|submit/i.test(u.pathname)}catch{return false}}).filter((a,i,all)=>all.findIndex(b=>b.url===a.url)===i).slice(0,120);

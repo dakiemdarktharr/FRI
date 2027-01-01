@@ -58,9 +58,16 @@
    state.finished=(state.finished||[]).filter(d=>!reverted.receipt.after.some(t=>t.date===d&&!t.done));
    state.tasks=reverted.tasks;state.sourceHistory=[...history,reverted.receipt];
   }else if(input.action==='decide'){
-   const row=(state.importQueue||[]).find(b=>b.id===input.batchId)?.rows.find(r=>r.sourceKey===input.sourceKey);
+   const batch=(state.importQueue||[]).find(b=>b.id===input.batchId);
+   const row=batch?.rows.find(r=>r.sourceKey===input.sourceKey);
    if(!row||F.hash(row.evidence)!==input.evidenceHash||!['create','update','cancel','ignore'].includes(input.operation))throw Error('Nguồn hoặc lựa chọn đã đổi. Vui lòng xem lại.');
-   row.operationDecision={operation:input.operation,evidenceHash:input.evidenceHash,at:now};row.operation=input.operation;
+   // A midnight split is still one occurrence. Skipping just one part would
+   // make the other part look like a replacement for the entire appointment.
+   const skipEvent=input.operation==='ignore'&&row.seriesIdentity?.startsWith('ics:')&&row.eventIdentity;
+   for(const item of batch.rows){
+    if(item!==row&&!(skipEvent&&item.eventIdentity===row.eventIdentity&&item.sourceSnapshotHash===row.sourceSnapshotHash))continue;
+    item.operationDecision={operation:input.operation,evidenceHash:F.hash(item.evidence),at:now};item.operation=input.operation;
+   }
   }else throw Error('Thao tác nguồn không hợp lệ.');
   if(state.sourceHistory)state.sourceHistory=L.compactHistory(state.sourceHistory);
   if(state.tasks.length>10000)throw Error('Lịch vượt 10.000 bản ghi. Xuất sao lưu trước khi nhập thêm.');

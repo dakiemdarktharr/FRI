@@ -374,6 +374,38 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await page.locator('#save').click();await titles(page,['Later edit']);
   });
 
+  scenario('review: replacing a calendar requires a new decision after another tab adds a plan',[A],async c=>{
+    const page=await tab(c),other=await tab(c);await restore(page,await Backup.create(calendar([])));
+    await other.locator('#dock-text').fill('Beta today 11am');await other.keyboard.press('Enter');await titles(other,['Alpha','Beta']);
+    await page.locator('.plan.live',{hasText:'Beta'}).waitFor();await page.locator('#r-go').click();await settle(page);
+    await titles(page,['Alpha','Beta']);assert.match(await page.locator('#panel').innerText(),/current 2 plans/);
+    await page.locator('#r-go').click();await titles(page,[]);
+  });
+  scenario('review: two assignments that cannot both fit never cause a partial import',[A],async c=>{
+    const page=await tab(c),text=JSON.stringify(['Essay','Lab'].map(title=>({title,kind:'task',dueDate:'2030-01-08',dueTime:'09:00',effortMinutes:300,leadDays:1})));
+    await startImport(page,text);await page.locator('#paste button').click();
+    assert.equal(await page.locator('#add-all').isDisabled(),true);assert.match(await page.locator('#panel').innerText(),/not enough free time/);
+    await titles(page,['Alpha']);await page.locator('#again').click();assert.equal(await page.locator('#paste textarea').inputValue(),text);
+    await page.locator('#paste button').click();await page.locator('.rows [type=checkbox]').last().uncheck();
+    await page.locator('#add-all').click();await until(()=>saved(page),ts=>ts.length===7&&ts.some(t=>t.title==='Essay'),'selected assignment saved');
+  });
+  scenario('review: overlapping rows in one import warn before saving',[A],async c=>{
+    const page=await tab(c);await startImport(page,JSON.stringify(['Meeting','Lab'].map((title,i)=>({title,kind:'schedule',date:'2030-01-05',time:i?'10:30':'10:00',duration:60}))));
+    await page.locator('#paste button').click();assert.match(await page.locator('.rows').innerText(),/overlaps Meeting/);
+    await page.locator('.rows [type=checkbox]').first().uncheck();assert.doesNotMatch(await page.locator('.rows').innerText(),/overlaps/);
+  });
+  scenario('review: OCR relative dates cannot use the upload date',[A],async c=>{
+    const page=await tab(c);await page.evaluate(()=>{window.Tesseract={createWorker:async()=>({recognize:async()=>({data:{text:'Meeting tomorrow 10:00 60 min'}})})}});
+    await page.locator('#bring').click();await page.locator('#pick').setInputFiles({name:'old.png',mimeType:'image/png',buffer:Buffer.from('fake')});
+    assert.equal(await page.locator('.rows [name=date]').inputValue(),'');assert.equal(await page.locator('#add-all').isDisabled(),true);
+    await page.locator('.rows [name=date]').fill('2030-01-08');await page.locator('.rows [name=date]').blur();
+    await page.locator('#add-all').click();await until(()=>saved(page),ts=>ts.some(t=>t.date==='2030-01-08'),'explicit image date saved');
+  });
+  scenario('review: an uncertain quick entry needs confirmation',[A],async c=>{
+    const page=await tab(c);await page.locator('#dock-text').fill('Maybe meet tomorrow at 11 am');await page.keyboard.press('Enter');await settle(page);
+    assert.equal(await page.locator('#edit').count(),1);await titles(page,['Alpha']);await page.locator('#save').click();await titles(page,['Alpha','Maybe meet']);
+  });
+
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
   scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{

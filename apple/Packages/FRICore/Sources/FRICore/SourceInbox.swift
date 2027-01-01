@@ -135,7 +135,7 @@ public final class SourcePlanner {
             try load("calendar-reader", ext: "js")
             let parsed = try call("FriCalendarSource", "parseCalendar", [text,
                 ["sourceScope": sourceScope ?? (name.isEmpty ? "calendar:pasted" : "file:" + name),
-                 "from": now.timeIntervalSince1970 * 1000]], as: CalendarResult.self)
+                 "from": now.timeIntervalSince1970 * 1000, "maxRows": 500]], as: CalendarResult.self)
             let rows: [SourceRow]
             if ocr == nil { rows = parsed.events }
             else { rows = try reviewImageRows(parsed.events, text: text) }

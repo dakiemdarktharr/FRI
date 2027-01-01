@@ -101,3 +101,15 @@ import Testing
     #expect(try !planner.past(row, now: #require(CalendarClock.date("2031-06-14"))))
     #expect(try planner.past(row, now: #require(CalendarClock.date("2031-06-16"))))
 }
+
+@Test func calendarLimitPreservesLessonsBeyondTheLastRow() throws {
+    let planner = try SourcePlanner(), now = try #require(CalendarClock.date("2030-01-01"))
+    let padding = (0..<499).map { "BEGIN:VEVENT\nUID:pad\($0)\nSUMMARY:Other\nDTSTART:20300106T100000\nDURATION:PT1H\nEND:VEVENT\n" }.joined()
+    let text = "BEGIN:VCALENDAR\nVERSION:2.0\n\(padding)BEGIN:VEVENT\nUID:class\nSUMMARY:Class\nDTSTART:20300107T100000\nDURATION:PT1H\nRRULE:FREQ=WEEKLY;COUNT=2\nEND:VEVENT\nEND:VCALENDAR"
+    let read = try planner.read(text, name: "class.ics", now: now)
+    #expect(read.rows.count == 500)
+    let last = try #require(read.rows.last)
+    #expect(last["sourceUid"] == .string("class"))
+    #expect(last["sourceRangeUntil"] == last["sourceOccurrenceStart"])
+    #expect(!read.warnings.isEmpty)
+}

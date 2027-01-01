@@ -62,3 +62,16 @@ test('chat negation and cancellation after the date do not become appointment su
  assert.equal(parse('Ngày mai 10:00 hợp đồng nhé').title,'hợp đồng');
  assert.equal(parse('Ngày mai 10:00 họp nhé').title,'họp');
 });
+
+for(const [text,date,duration] of [
+ ['Meeting tomorrow 10:00 for 1.5 hours','2027-01-12',90],
+ ['Meeting on Monday 2027-02-01 at 10:00','2027-02-01',30],
+ ['Meeting the day after tomorrow at 10 am','2027-01-13',30]
+])test('read the date in '+text,()=>{
+ const p=Core.analyzeEdit(text,{typed:true,caret:text.length,now:+new Date(2027,0,11,8)});
+ assert.deepEqual([p.title,p.date,p.time,p.duration],['Meeting',date,'10:00',duration]);
+});
+test('a question mark withholds the uncertain event without changing the highlight range',()=>{
+ assert.equal(parse('Meeting tomorrow at 10 am?'),null);
+ assert.equal(parse('Meeting tomorrow at 10 am.').text,'Meeting tomorrow at 10 am');
+});

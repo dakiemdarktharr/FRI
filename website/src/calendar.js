@@ -26,7 +26,7 @@ let store=null,cal=null,saved=null,mode='',loading=null,trouble=null,onChange=()
 const sound=p=>!!p&&typeof p.id==='string'&&typeof p.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&iso(date(p.date))===p.date&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)&&Number.isFinite(p.duration)&&['undefined','string'].includes(typeof p.category),line=v=>typeof v==='string'?v:'';
 const whole=p=>({...p,category:p.category||'Personal'});
 let typed=(()=>{let v;try{v=JSON.parse(session.get('fri-typed'))}catch{}const {plan,next}=v||{};
-  return {plan:sound(plan?.draft)&&(!plan.base||sound(plan.base))&&sound(plan.start)?{...plan,draft:whole(plan.draft)}:null,next:(Array.isArray(next)?next:[]).filter(n=>sound(n?.plan)).map(n=>({plan:whole(n.plan),moves:!!n.moves,text:line(n.text)})),dock:line(v?.dock),paste:line(v?.paste)}})();
+  return {plan:sound(plan?.draft)&&(!plan.base||sound(plan.base))&&sound(plan.start)?{...plan,draft:whole(plan.draft)}:null,next:(Array.isArray(next)?next:[]).filter(n=>sound(n?.plan)).map(n=>({plan:whole(n.plan),moves:!!n.moves,uncertain:!!n.uncertain,text:line(n.text)})),dock:line(v?.dock),paste:line(v?.paste)}})();
 let kept=true,loose=false,reread=true,say=()=>{}; // loose: plans that exist only on this page
 const flying=new Set(); // plans being saved right now
 function keep(change){
@@ -349,21 +349,21 @@ export function mountApp({pool,root,go,data,toast}){
   dock.addEventListener('submit',e=>{e.preventDefault();const input=$('#dock-text'),text=input.value.trim();if(!text){input.focus();return}
     let p=Capture.analyze(text,{typed:true}),d='',tm='';if(p){d=p.date;tm=p.time}else{const g=Capture.analyze(text+(ui.lang==='vi'?' hôm nay 09:00':' today at 9:00'),{typed:true});p=g?{...g}:{title:text,duration:60}}
     const title=(p.title||text).trim();input.value='';keep({dock:''});input.blur();
-    bring({plan:blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),moves:!!p.requiresNewConfirmation,text})},sig);
+    bring({plan:blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),moves:!!p.requiresNewConfirmation,uncertain:!!p.ambiguous,text})},sig);
   $('#dock-text').value=typed.dock;$('#dock-text').addEventListener('input',e=>keep({dock:e.target.value}),sig);
   // Every typed sentence ends up here, from this page and from the home page. What cannot be
   // saved as it is opens in the editor with the reason, so nothing typed gets lost.
-  async function bring({plan,moves=false,text=''}){
+  async function bring({plan,moves=false,uncertain=false,text=''}){
     const timed=!!(plan.date&&plan.time),late=timed&&end(plan)>1440,hit=timed&&!late&&mode!=='sample'?clash(plan):null;
-    const hint=[moves&&t('movesPlan'),!timed?t('errDate'):late?t('errEnd'):hit&&t('overlap',{title:hit.title})].filter(Boolean).join(' ');
+    const hint=[uncertain&&t('confirmIntent'),moves&&t('movesPlan'),!timed?t('errDate'):late?t('errEnd'):hit&&t('overlap',{title:hit.title})].filter(Boolean).join(' ');
     plan={...plan,date:plan.date||cursor,time:plan.time||'09:00'};cursor=plan.date;query='';$('#find').value='';if(view==='list')view='week';render();
     // With an unfinished plan in the editor the sentence waits until the person has decided: in its
     // box, or behind the sentence that is already there until the editor is closed.
     const edit=hint=>{const box=$('#dock-text');if(quiet){quiet=false;if(mode==='sample')cal=sample()}
-      if(dirty()&&text&&(!box.value||box.value===text)){box.value=text;arrived(plan.id);keep({dock:text})}else if(dirty())waits({plan,moves,text});else arrived(plan.id);
+      if(dirty()&&text&&(!box.value||box.value===text)){box.value=text;arrived(plan.id);keep({dock:text})}else if(dirty())waits({plan,moves,uncertain,text});else arrived(plan.id);
       open(plan,{hint,then(){arrived(plan.id);if(text&&box.value===text){box.value='';keep({dock:''})}}})};
     if(hint){edit(hint);return}
-    waits({plan,moves,text});flying.add(plan.id);const ok=await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true});flying.delete(plan.id);
+    waits({plan,moves,uncertain,text});flying.add(plan.id);const ok=await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true});flying.delete(plan.id);
     if(ok)arrived(plan.id);if(off.signal.aborted){onChange();return}
     if(ok){splashAt(plan.id);showAt(plan.id);nextUp()}else edit(t('saveFail',{why:''}).trim());
   }
@@ -425,9 +425,12 @@ export function mountApp({pool,root,go,data,toast}){
   $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>2*State.MAX_BYTES)throw Error(t('backupBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r))}catch(x){toast(t('readFail',{why:reason(x)}))}};
   function confirmRestore({state:next,legacy,warnings=[]}){draft=null;keep({plan:null});importer?.destroy();importer=null;
     // The reader explains itself in Vietnamese only. An older backup always carries one warning, about its missing check.
+    const shown=cal,shownMode=mode;
     const care=[legacy&&t('backupOld'),warnings.length>(legacy?1:0)&&t('backupPart')].filter(Boolean).join(' ');
     panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p>${care?`<p class="err">${care}</p>`:''}<div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
-    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{if(busy)return;busy=true;const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));busy=false;if(off.signal.aborted)onChange();else closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
+    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{if(busy)return;
+      if(mode!==shownMode||!State.same(shown,cal)){confirmRestore({state:next,legacy,warnings});toast(t('conflictStale'));return}
+      busy=true;const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));busy=false;if(off.signal.aborted)onChange();else closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
   const startImport=()=>askLeave(()=>{draft=null;keep({plan:null});ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
     importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list,own){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(own)keep({paste:''});if(!off.signal.aborted){if(!own){importer.destroy();importer=null}closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
   $('#bring').onclick=startImport;

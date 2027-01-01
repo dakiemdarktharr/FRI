@@ -43,7 +43,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
     try{if(/\.ics$/i.test(name)||/^\s*BEGIN:VCALENDAR/i.test(text)){found=parseICS(text).events;written=true}else{const r=Inbox.parse(text,name);found=r.rows;written=r.method!=='Text';cut=r.warnings.length>0}}
     catch(e){first(box,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim());return}
     // People paste one plan to a line. Read lines the document parser could not place.
-    if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:true});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
+    if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:!picture});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
     changes=0;rows=[];const have=existing();range=found.find(r=>r.sourceRangeUntil)?.sourceRangeUntil||'';
     // A calendar file lists its cancelled days too. They only matter for plans that are saved here.
     const touches=raw=>!raw.eventIdentity||have.some(p=>p.eventIdentity===raw.eventIdentity||raw.sourceTargetScope==='series'&&['single','@range'].includes(raw.recurrenceId)&&p.seriesIdentity===raw.seriesIdentity);
@@ -51,7 +51,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
       if(['update','cancel','ignore'].includes(raw.operation)){changes+=raw.operation!=='ignore'&&touches(raw);continue}
       if(rows.length===500){cut=true;break}
       const r=Import.normalize(raw);r.sourceKey=raw.sourceKey||r.sourceKey;r.kind||='schedule';if(!written)r.title=tidy(r.weekdays.length?r.title.replace(/\s+(every|each)\s+.*$/i,'').replace(/\s+(mỗi|hàng|thứ)\s+.*$/i,''):r.title);
-      if(r.kind==='schedule'&&!r.weekdays.length&&(!r.date||!r.time)&&r.evidence){const g=Capture.analyze(r.evidence,{typed:true});if(g){r.date||=g.date;r.time||=g.time;if(g.title)r.title=tidy(g.title)}}
+      if(r.kind==='schedule'&&!r.weekdays.length&&(!r.date||!r.time)&&r.evidence){const g=Capture.analyze(r.evidence,{typed:!picture});if(g){r.date||=g.date;r.time||=g.time;if(g.title)r.title=tidy(g.title)}}
       if(r.title)r.title=r.title[0].toUpperCase()+r.title.slice(1);
       if(r.kind==='schedule'&&!r.duration&&!r.periods)r.duration=60;if(r.kind==='task'){r.effortMinutes||=120;r.leadDays||=3}
       const x={r,on:raw.operation!=='unknown'};if(look(x).moved)changes++;else rows.push(x);
@@ -74,10 +74,28 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
   function review(){
     shell(`<p class="found" aria-live="polite">${rows.length===1?t('foundOne'):t('found',{n:rows.length})}</p>${picture?`<p>${t('checkOcr')}</p>`:''}${changes?`<p class="note">${t('changes',{n:changes})}</p>`:''}${range?`<p class="note">${t('until',{day:dayLong(new Date(range))})}</p>`:''}${cut?`<p class="note">${t('firstOnly')}</p>`:''}<ul class="rows">${rows.map(row).join('')}</ul><div class="panel-foot"><button type="button" class="btn loud" id="add-all"><span></span></button><button type="button" class="btn quiet" id="again"><span>${t('back')}</span></button></div>`);
     count();$('.rows',panel).onchange=e=>{const li=e.target.closest('li'),i=+li.dataset.i,x=rows[i];if(e.target.type==='checkbox')x.on=e.target.checked;else{const n=e.target.name;x.r[n]=n==='duration'?+e.target.value:e.target.value.trim();if(x.r.allDay&&(x.r.time!=='00:00'||x.r.duration!==1440))x.r.allDay=false;const focus=n;li.outerHTML=row(x,i);const next=$(`li[data-i="${i}"] [name=${focus}]`,panel);next?.focus({preventScroll:true})}count()};
-    $('#again',panel).onclick=()=>first(words);$('#add-all',panel).onclick=async e=>{const list=ready();if(!list.length)return;const res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});if(!res.tasks.length)return;e.currentTarget.disabled=true;if(!await add(res.tasks,own)&&!dead)count()};
+    $('#again',panel).onclick=()=>first(words);$('#add-all',panel).onclick=async e=>{const res=count();if(!res)return;e.currentTarget.disabled=true;if(!await add(res.tasks,own)&&!dead)count()};
     $('h2',panel).focus({preventScroll:true});
   }
-  function count(){const n=ready().length,b=$('#add-all',panel);b.disabled=!n;b.firstElementChild.textContent=n===1?t('addOne'):t('addN',{n})}
+  function count(){
+    // Assignments compete for the same hours. Preview and save the selection
+    // together, so a row that no longer fits cannot disappear on submit.
+    const list=ready(),b=$('#add-all',panel),res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});
+    for(const note of $$('.batch-note',panel))note.remove();
+    const noted=new Set();
+    const note=(title,message,blocked)=>{
+      if(noted.has(title))return;
+      noted.add(title);
+      const i=rows.findIndex(x=>x.on&&x.seen.state==='ok'&&x.r.title===title),host=$('li[data-i="'+i+'"] > div',panel);
+      if(!host)return;
+      const p=document.createElement('p');p.className='batch-note '+(blocked?'err':'note');p.textContent=message;host.append(p);
+    };
+    for(const issue of res.issues)note(issue.row.title,t(issue.field==='effortMinutes'?'notEnough':'missing'),true);
+    const incoming=new Set(res.tasks);
+    for(const {task,other} of res.conflicts)if(incoming.has(other))note(task.title,t('overlap',{title:other.title}),false);
+    const n=res.issues.length?0:list.length;b.disabled=!n||!res.tasks.length;b.firstElementChild.textContent=n===1?t('addOne'):t('addN',{n});
+    return b.disabled?null:res;
+  }
   first(words);
   return {destroy(){dead=true}};
 }

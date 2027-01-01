@@ -31,6 +31,17 @@ const preview=(state,id)=>plain(L.preview(state.importQueue.find(b=>b.id===id).r
 function ics(sequence,{time='090000',cancel=false}={}){return ['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:synthetic-source-event','SEQUENCE:'+sequence,'DTSTAMP:2030010'+sequence+'T070000Z','DTSTART:20300105T'+time,'DURATION:PT1H','SUMMARY:Nhóm nghiên cứu',cancel?'STATUS:CANCELLED':'STATUS:CONFIRMED','END:VEVENT','END:VCALENDAR'].join('\r\n');}
 const calendar=(sequence,options={},scope='test:calendar')=>C.parseCalendar(ics(sequence,options),{from:now,sourceScope:scope}).events;
 function check(name,run){run();report.checks.push({name,status:'PASS'});}
+check('Apple calendar row limit never drops a saved lesson outside the cut',()=>{
+ const event=(uid,seq,repeat=false)=>['BEGIN:VEVENT','UID:'+uid,'SEQUENCE:'+seq,'SUMMARY:Class '+seq,'DTSTART:20300107T100000','DURATION:PT1H',...(repeat?['RRULE:FREQ=WEEKLY;COUNT=2']:[]),'END:VEVENT'];
+ const read=lines=>C.parseCalendar(['BEGIN:VCALENDAR','VERSION:2.0',...lines,'END:VCALENDAR'].join('\r\n'),{from:now,sourceScope:'file:class.ics',maxRows:500}).events;
+ const saved=prepare(stage(initial(),'initial',read(event('class',1,true))));
+ assert.equal(saved.tasks.length,2);
+ const rows=read([...Array.from({length:499},(_,i)=>event('other'+i,1)).flat(),...event('class',2,true)]);
+ const kept=rows.slice(0,500).filter(r=>r.sourceUid==='class').map(r=>F.normalize(r));
+ const proposal=L.preview(kept,saved.tasks,{now,history:saved.sourceHistory}).proposals[0];
+ assert.ok(proposal);assert.equal(proposal.changes.some(change=>change.after===null),false);
+ assert.equal(rows.length,500);
+});
 (async()=>{
  check('native loader orders every shared dependency before its consumer',()=>{
   const swift=fs.readFileSync(path.join(root,'apple/Packages/FRICore/Sources/FRICore/SourceInbox.swift'),'utf8');

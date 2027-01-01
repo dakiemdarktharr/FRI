@@ -21,7 +21,7 @@
  }
  const WEEKDAY='(?:thu\\s*(?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|monday|tuesday|wednesday|thursday|friday|saturday|sunday)';
  const PART='(?:sang|chieu|toi|trua|dem|khuya)',ENGLISH_PART='(?:morning|afternoon|evening|night)';
- const RELATIVE='(?:ngay mai|hom nay|ngay kia|ngay mot|tomorrow|today|mai|tonight|'+PART+' nay)';
+ const RELATIVE='(?:ngay mai|hom nay|ngay kia|ngay mot|the day after tomorrow|tomorrow|today|mai|tonight|'+PART+' nay)';
  // “9h”, “9h30”, “9 giờ 30 phút”, “9h rưỡi”, “9h kém 15”, “9:30 pm”, and the bare
  // first number of “2-4 pm”.
  const HALF='(?:\\s*ruoi|\\s+kem\\s+[0-5]?\\d(?:\\s+phut)?)',PERIOD='(?:\\s*(?:'+PART+'(?!\\s+\\d{1,2}(?::|[hg]\\b|\\s*gio))(?:\\s+nay)?|am|pm)\\b)';
@@ -84,9 +84,12 @@
  const shift=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return day(d)};
  const valid=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&day(new Date(s+'T12:00:00'))===s;
  const hhmm=(h,m=0)=>Number.isInteger(h)&&h>=0&&h<24&&m>=0&&m<60?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'):'';
+ // Hide only the decimal point of an hour estimate from date matching.
+ // Preserve offsets and use the same spelling the duration parser accepts.
+ const timeText=s=>read(s).replace(/\b(\d+)\.(\d+)(?=\s*(?:gio|hours?)\b)/g,'$1,$2');
  const scanText=s=>String(s||'').replace(/(\d{4}-\d{2}-\d{2})(?=\d{1,2}:[0-5]\d)/g,'$1 ');
  function extract(line,options={}){
-  const original=snippet(line),scan=scanText(original),s=read(scan),intent=classify(line),questions=[],fields={};
+  const original=snippet(line),scan=scanText(original),s=timeText(scan),intent=classify(line),questions=[],fields={};
   let dates=[...scan.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)].map(m=>m[1]);
   if(!dates.length)dates=[...scan.matchAll(/\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/g)].map(m=>m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'));
   dates=dates.filter(valid);if(dates[0])fields.date=scan.match(/\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4}/)?.[0]||'';
@@ -99,7 +102,7 @@
   const sourceAt=options.sourceTimestamp,ref=sourceAt?new Date(sourceAt):null;
   if(!dates.length&&(relative||weekday)&&!partial&&!weekly){
    if(!ref||!Number.isFinite(+ref))questions.push('Tin nhắn nói ngày tương đối nhưng chưa có thời điểm nguồn. Hãy chọn ngày cụ thể.');
-   else if(relative){dates=[shift(day(ref),/mai|tomorrow/.test(relative[0])?1:/kia|mot/.test(relative[0])?2:0)];fields.date=relative[0]+' · '+sourceAt;}
+   else if(relative){dates=[shift(day(ref),/kia|mot|day after tomorrow/.test(relative[0])?2:/mai|tomorrow/.test(relative[0])?1:0)];fields.date=relative[0]+' · '+sourceAt;}
    else {dates=[shift(day(ref),weekdayDelta(s,ref))];fields.date=weekday[0]+' · '+sourceAt;}
   }
   const clockMatches=clocks(s),times=clockMatches.map(c=>c.time);
@@ -117,8 +120,9 @@
   // the title does not lose them.
   const bareHours=new Set(clockMatches.filter(c=>/^\d+$/.test(c.text)).flatMap(c=>Array.from(c.text,(_,i)=>c.index+i)));
   let title=[...scan].map((c,i)=>bareHours.has(i)?' ':s[i]==='_'&&c!=='_'&&!/^sang$/i.test(scan.slice(i-1,i+3))?c+'\ue000':c).join('').replace(/^(?:(?:Cập nhật|Thông báo|Chốt lại|Xin|Vui lòng|Please)\s*[:：]?\s*)*(?:Hủy|Cancel(?:led|ed)?|Đổi giờ|Dời|Chuyển|Đổi|Reschedule|Move|Rename|Update)\s*/i,'')
+   .replace(/\s+(?:trong|kéo dài|for)\s+\d+[.,]\d+\s*(?:giờ|hours?)(?![\p{L}])/giu,'')
    .replace(/\d{4}-\d{2}-\d{2}|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{4})?\b/g,'').replace(/\b\d{1,2}(?::[0-5]\d|h(?:[0-5]\d)?|g[0-5]\d|\s+giờ(?:\s+[0-5]?\d\s+phút)?|(?=\s+rưỡi))(?:\s*rưỡi|\s+kém\s+\d{1,2}(?:\s+phút)?)?(?:\s*(?:sáng|chiều|tối|trưa|đêm|khuya|am|pm)(?![\p{L}])(?:\s+nay(?![\p{L}]))?)?/giu,'')
-   .replace(/\b\d+\s*(?:minutes?|min|phút)\b/gi,'').replace(/\b(?:deadline|due)\b/gi,'').replace(/(?:(?<![\p{L}])(?<!ăn )(?:sáng|chiều|tối|trưa|đêm)\s+(?=mai(?![\p{L}])|ngày mai|hôm nay|thứ\s*[\p{L}\d]))/giu,'').replace(/(?:ngày mai|hôm nay|ngày kia|ngày mốt|\bmai\b|tomorrow|today|tonight|thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|(?<![\p{L}])(?:tối|sáng|chiều|trưa|đêm)\s+nay|(?<![\p{L}])tuần\s+(?:này|sau|tới)|next week|this week)/giu,'').replace(/(?:cả ngày|all[ -]day|(?:tiết|periods?)\s*\d+(?:\s*[-–]\s*\d+)?)/gi,'')
+   .replace(/\b\d+\s*(?:minutes?|min|phút)\b/gi,'').replace(/\b(?:deadline|due)\b/gi,'').replace(/(?:(?<![\p{L}])(?<!ăn )(?:sáng|chiều|tối|trưa|đêm)\s+(?=mai(?![\p{L}])|ngày mai|hôm nay|thứ\s*[\p{L}\d]))/giu,'').replace(/(?:ngày mai|hôm nay|ngày kia|ngày mốt|\bmai\b|the day after tomorrow|tomorrow|today|tonight|thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|(?<![\p{L}])(?:tối|sáng|chiều|trưa|đêm)\s+nay|(?<![\p{L}])tuần\s+(?:này|sau|tới)|next week|this week)/giu,'').replace(/(?:cả ngày|all[ -]day|(?:tiết|periods?)\s*\d+(?:\s*[-–]\s*\d+)?)/gi,'')
    .replace(/\s+(?:ngày|lúc|trong|từ|sang|đến|tới|from|to|for)\s*(?=$|[,:;])/gi,' ').replace(/\s+/g,' ').replace(/^[\s:;,-]+|[\s:;,-]+$/g,'').trim();
   title=title.replace(/(?:\s+(?:ngày|lúc|trong|từ|sang|đến|tới|from|to|for))+\s*$/gi,'').trim();
   const rename=original.match(/(?:đổi tên|rename)\s+(.+?)\s+(?:thành|to)\s+(.+?)(?:\s+\d{4}-|$)/i);
@@ -134,8 +138,8 @@
   if(!title)title=original;
   fields.title=title;fields.duration=elapsed?.[0]||hours?.[0]||(allDay?'cả ngày':!isUpdate&&clockMatches.length>1?clockMatches.slice(0,2).map(c=>c.text).join(' … '):'');
   if(weekly){const tokens=scan.match(/\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4}/g)||[];fields.repeatFrom=tokens[0]||'';fields.repeatUntil=tokens[1]||'';}
-  return {...intent,title,kind,date:kind==='schedule'&&!weekly?dates[0]||'':'',time:kind==='schedule'?(allDay&&!times.length?'00:00':(isUpdate?times.at(-1):times[0])||''):'',duration,allDay,
-   dueDate:deadline?dates[0]||'':'',dueTime:deadline?times[0]||'':'',effortMinutes:kind==='task'?duration:0,leadDays:Number(s.match(/(?:truoc|lead)\s+(\d+)\s*(?:ngay|days?)/)?.[1]||0),
+  return {...intent,title,kind,date:kind==='schedule'&&!weekly?(isUpdate?dates.at(-1):dates[0])||'':'',time:kind==='schedule'?(allDay&&!times.length?'00:00':(isUpdate?times.at(-1):times[0])||''):'',duration,allDay,
+   dueDate:deadline?(isUpdate?dates.at(-1):dates[0])||'':'',dueTime:deadline?(isUpdate?times.at(-1):times[0])||'':'',effortMinutes:kind==='task'?duration:0,leadDays:Number(s.match(/(?:truoc|lead)\s+(\d+)\s*(?:ngay|days?)/)?.[1]||0),
    periods:periods?(periods[2]?+periods[2]-+periods[1]+1:+periods[1]):0,weekdays,repeatFrom:weekdays.length?dates[0]||'':'',repeatUntil:weekdays.length?dates[1]||'':'',
    targetTitle:rename?rename[1].trim():title,targetDate:intent.operation==='cancel'||dates.length>1?dates[0]||'':'',targetTime:intent.operation==='cancel'?times[0]||'':isUpdate&&times.length>1?times[0]:'',
    evidence:original,fieldEvidence:fields,sourceTimestamp:sourceAt||'',clarification:questions.join(' ')};
@@ -205,5 +209,5 @@
    return {...row,ocrReview:{...row.ocrReview,...review}};
   });
  }
- const api={classify,extract,extractAll,withOcrEvidence,OCR_REVIEW_THRESHOLD,fold,read,clocks,weekdayDelta,WEEKDAY,RELATIVE,PART,ENGLISH_PART,CLOCK,operations};if(typeof module==='object')module.exports=api;else root.FriSourceIntent=api;
+ const api={classify,extract,extractAll,withOcrEvidence,OCR_REVIEW_THRESHOLD,fold,read,timeText,clocks,weekdayDelta,WEEKDAY,RELATIVE,PART,ENGLISH_PART,CLOCK,operations};if(typeof module==='object')module.exports=api;else root.FriSourceIntent=api;
 })(typeof window==='undefined'?globalThis:window);

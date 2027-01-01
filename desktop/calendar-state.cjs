@@ -59,6 +59,7 @@
    // View location is not a calendar decision. Merge tab additions/removals so
    // navigation in one window does not discard another window's open tabs.
    if(key==='active'){result.active=next.active;continue}
+   if(key==='widgets'&&Array.isArray(next.widgets)&&same(current.widgets,base.widgets)){result.widgets=clone(next.widgets);continue}
    if(['tabs','finished','collections','widgets'].includes(key)&&Array.isArray(base[key])&&Array.isArray(next[key])&&Array.isArray(current[key])){result[key]=[...new Set([...current[key].filter(v=>!base[key].includes(v)||next[key].includes(v)),...next[key].filter(v=>!base[key].includes(v))])];continue}
    if(!same(current[key],base[key])&&!same(current[key],next[key]))throw conflict();
    if(Object.hasOwn(next,key))result[key]=clone(next[key]);else delete result[key];
@@ -72,6 +73,10 @@
    const before=old.get(task.id),existing=result.tasks.find(t=>t.id===task.id);
    if(!before){if(existing&&!same(existing,task))throw conflict();if(!existing)result.tasks.push(clone(task));continue}
    if(!existing){if(!same(task,before))throw conflict();continue}
+   // The day and clock describe one choice, just as in the calendar editor.
+   const when=t=>[t.kind||'schedule',t.date,t.time,t.duration,!!t.allDay];
+   const prior=when(before),mine=when(task),theirs=when(existing);
+   if(!same(mine,prior)&&!same(theirs,prior)&&!same(mine,theirs))throw conflict();
    applyFields(existing,before,task,live.get(task.id));
   }
   return validate(result);

@@ -7662,5 +7662,16 @@
     }
     return { events: rows, warnings, sourceScope: scope, sourceSnapshotHash };
   }
-  if (typeof window !== "undefined") window.FriCalendarSource = { parseCalendar };
+  if (typeof window !== "undefined") window.FriCalendarSource = {
+    parseCalendar(text, options) {
+      const result = parseCalendar(text, options);
+      const limit = options?.maxRows;
+      if (Number.isInteger(limit) && limit > 0 && result.events.length > limit) {
+        const kept = window.FriImport.limitRows(result.events, limit);
+        result.warnings.push(result.events.length - kept.length + " l\u1ECBch v\u01B0\u1EE3t gi\u1EDBi h\u1EA1n \u0111\u01B0\u1EE3c b\u1ECF qua.");
+        result.events = kept;
+      }
+      return result;
+    }
+  };
 })();

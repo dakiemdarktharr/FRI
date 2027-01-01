@@ -10,3 +10,16 @@ test('edge-trapped icons move to a free position on the other side',()=>{const w
 test('no available icon space leaves existing positions unchanged',()=>assert.deepEqual(relocateIcons([{id:1,x:0,y:0}],[{x:0,y:0,width:100,height:100}],{x:0,y:0,width:100,height:100}),[]));
 
 test('icon reflow can use a second display without placing icons in the gap',()=>{const areas=[{x:0,y:0,width:100,height:100},{x:200,y:0,width:200,height:100}],moves=relocateIcons([{id:1,x:0,y:0}],[areas[0]],areas,{width:80,height:80});assert.equal(moves.length,1);assert.equal(moves[0].to.x,200)});
+
+test('concurrent changes to different parts of one appointment time conflict',()=>{
+ const base=state(),live=state(),next=state();live.tasks[0].date='2026-11-24';next.tasks[0].time='11:00';
+ assert.throws(()=>merge(live,base,next),{code:'FRI_STALE_STATE'});
+ next.tasks[0].date='2026-11-24';next.tasks[0].time='09:00';next.tasks[0].notes='fine';
+ assert.deepEqual(merge(live,base,next).tasks,next.tasks);
+});
+test('widget order comes back with a backup',()=>{
+ const base={...state(),widgets:['upnext','weather']},next={...base,widgets:['weather','upnext']};
+ assert.deepEqual(merge(base,base,next).widgets,next.widgets);
+ const without={...next};delete without.widgets;
+ assert.equal(merge(base,base,without).widgets,undefined);
+});

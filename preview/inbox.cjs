@@ -30,7 +30,13 @@
   // A later correction in this same source supersedes the earlier snapshot.
   // It still needs a real saved target or clarification; it cannot create both versions.
   for(let i=1;i<rows.length;i++)if(['update','cancel'].includes(rows[i].operation)){
-   for(let j=0;j<i;j++)if(rows[j].operation==='create'&&rows[j].title.toLocaleLowerCase()===rows[i].targetTitle?.toLocaleLowerCase())rows[j]={...rows[j],operation:'ignore',intentReason:'Đã có thông tin sửa/hủy mới hơn trong cùng nguồn.'};
+   const {targetTitle,targetDate,targetTime}=rows[i];
+   for(let j=0;j<i;j++){
+    const prior=rows[j];
+    if(prior.operation!=='create'||prior.title.toLocaleLowerCase()!==targetTitle?.toLocaleLowerCase())continue;
+    if(targetDate&&targetDate!==(prior.date||prior.dueDate)||targetTime&&targetTime!==(prior.time||prior.dueTime))continue;
+    rows[j]={...rows[j],operation:'ignore',intentReason:'Đã có thông tin sửa/hủy mới hơn trong cùng nguồn.'};
+   }
   }
   // Invitations share the same local rules as native Windows/Apple/Android.
   // Missing dates and durations remain empty and go through clarification cards.

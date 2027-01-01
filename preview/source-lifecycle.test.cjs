@@ -370,3 +370,15 @@ test('a pending class can add its only remaining lesson after all saved ones end
  await s.read(lessons('20300102','COUNT=2'),'2030-01-02');s.apply('2030-01-08');
  assert.deepEqual(s.days(),['01-07','01-14']);assert.equal(s.waiting().length,0);
 });
+
+test('moving a meeting changes its destination day as well as its hour',()=>{
+ const row=require('./inbox.cjs').parse('Move Meeting from 2026-12-04 10:00 to 2026-12-06 16:00').rows[0];
+ const tasks=[{id:'a',kind:'schedule',title:'Meeting',date:'2026-12-04',time:'10:00',duration:60}];
+ const result=L.apply(tasks,L.preview([row],tasks,{now}).proposals[0],{now}).tasks[0];
+ assert.deepEqual([result.date,result.time],['2026-12-06','16:00']);
+});
+test('a dated cancellation in a message leaves same-title appointments on other days or hours',()=>{
+ const rows=require('./inbox.cjs').parse('Meeting 2026-12-04 10:00 60 min\nMeeting 2026-12-05 10:00 60 min\nMeeting 2026-12-05 12:00 60 min\nCancel Meeting 2026-12-05 10:00').rows;
+ const s=require('./source-actions.cjs').mutate({tasks:[],importQueue:[{id:'batch',rows}]},{action:'prepare'},{now});
+ assert.deepEqual(s.tasks.map(t=>[t.date,t.time]),[['2026-12-04','10:00'],['2026-12-05','12:00']]);
+});

@@ -22,10 +22,10 @@
    // Without a year, a day long past belongs to the coming year (5/1 written in December).
    if(!year&&validRef){year=ref.getFullYear();inferredYear=true;if(ref-new Date(year,month-1,day,12)>180*864e5)year++;}
    date=year?makeDate(year,month,day):'';own=true;
-  }else if(validRef){
+  }else if(validRef&&!/\b\d{4}-\d{2}-\d{2}\b/.test(plain)){
    const relative=plain.match(new RegExp('\\b'+Intent.RELATIVE+'\\b'));
    const wd=/\b(?:hang tuan|moi thu|every|weekly)\b/.test(plain)?null:Intent.weekdayDelta(plain,ref);
-   if(relative){const d=new Date(ref);d.setDate(d.getDate()+(/mai|tomorrow/.test(relative[0])?1:/kia|mot/.test(relative[0])?2:0));date=iso(d);relativeDate=own=true;}
+   if(relative){const d=new Date(ref);d.setDate(d.getDate()+(/kia|mot|day after tomorrow/.test(relative[0])?2:/mai|tomorrow/.test(relative[0])?1:0));date=iso(d);relativeDate=own=true;}
    else if(wd!==null){const d=new Date(ref);d.setDate(d.getDate()+wd);date=iso(d);relativeDate=own=true;}
   }
   const clocks=Intent.clocks(plain);
@@ -40,7 +40,7 @@
   if(typeof value!=='string'||value.length>1200)return null;
   const text=value.normalize('NFC').replace(/[\t\u00a0]/g,' ').trim();
   if(text.length<5)return null;
-  const plain=Intent.read(text),matches=[...plain.matchAll(new RegExp(temporal))];
+  const plain=Intent.timeText(text),matches=[...plain.matchAll(new RegExp(temporal))];
   if(!matches.length)return null;
   const intent=Intent.classify(text);
   if(intent.operation==='ignore'||intent.operation==='cancel'||/\b(?:(?:khong|chua|dung|cho)(?: (?:co|can|con|the|muon))? (?:lich|hen|hop|gap|goi)|(?:don't|do not|won't|will not|can't|cannot|not) (?:meet(?:ing)?|call(?:ing)?|schedule)|(?:huy|cancel) (?:hen|hop|lich|meeting|appointment)|no (?:meeting|appointment)|test password|one.time.password|otp|verification code)\b/.test(plain))return null;
@@ -171,6 +171,7 @@
   for(const range of ranges){
    if(range.end-range.start>1200||caret<range.start||caret>range.end+1||change.end<range.start||change.start>range.end+1)continue;
    let start=range.start,end=range.end,raw=value.slice(start,end);
+   if(/^[ \t]*[;!?]*\?/.test(value.slice(end)))continue;
    const mapped=foldedOffsets(raw),plain=mapped.value;
    // Never carve a positive-looking fragment out of a cancellation, quotation,
    // conditional, or retrospective sentence.

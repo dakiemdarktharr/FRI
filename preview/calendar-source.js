@@ -217,4 +217,17 @@ export function parseCalendar(text, { from = new Date(), until, sourceScope = 'c
  }
  return { events: rows, warnings, sourceScope: scope, sourceSnapshotHash };
 }
-if (typeof window !== 'undefined') window.FriCalendarSource = { parseCalendar };
+if (typeof window !== 'undefined') window.FriCalendarSource = {
+ parseCalendar(text, options) {
+  const result = parseCalendar(text, options);
+  // Cut the snapshot before crossing the JavaScriptCore bridge so a truncated
+  // series never claims that subsequent lessons were removed.
+  const limit = options?.maxRows;
+  if (Number.isInteger(limit) && limit > 0 && result.events.length > limit) {
+   const kept = window.FriImport.limitRows(result.events, limit);
+   result.warnings.push((result.events.length - kept.length) + ' lịch vượt giới hạn được bỏ qua.');
+   result.events = kept;
+  }
+  return result;
+ }
+};

@@ -166,3 +166,11 @@ test('skipping a changed lesson preserves it when applying the rest of the serie
  await p.locator('#apply-source-change').click();await p.waitForFunction(()=>!document.querySelector('#modal').open);
  assert.deepEqual((await state(p)).tasks.map(x=>[x.date,x.title]).sort(),[['2030-01-07','Toan'],['2030-01-14','Toan 2'],['2030-01-21','Toan 2']]);
 });
+
+test('cancelled HTML events are never automatically added with active ones',async t=>{
+ const open=await classic(t,calendar([])),p=await open();
+ const html='<html><script type="application/ld+json">'+JSON.stringify(['Lecture','Lab'].map((name,i)=>({'@type':'Event','@id':name,name,startDate:'2030-01-07T10:00:00+07:00',endDate:'2030-01-07T11:00:00+07:00',eventStatus:'https://schema.org/'+(i?'EventScheduled':'EventCancelled')})))+'</script></html>';
+ await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('[name=files]').setInputFiles({name:'schedule.html',mimeType:'text/html',buffer:Buffer.from(html)});
+ await p.locator('#source-intake [type=submit]').click();await p.waitForFunction(()=>!FRI_INBOX.busy&&!document.querySelector('#source-intake'));
+ assert.deepEqual((await state(p)).tasks.map(t=>t.title),['Lab']);
+});

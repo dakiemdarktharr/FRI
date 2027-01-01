@@ -130,7 +130,12 @@
   const hours=lengths.match(/(?:trong|keo dai|for)\s+(\d+(?:[.,]\d+)?)\s*(?:gio|hours?)\b(?:\s*(ruoi)|\s+(?:and\s+)?(\d{1,2})\s*(?:minutes?|min|phut)\b)?/),elapsed=!hours&&lengths.match(/\b(\d+)\s*(?:minutes?|min|phut)\b/);
   const mins=t=>+t.slice(0,2)*60 + +t.slice(3),isUpdate=intent.operation==='update';
   const [first,second]=clockMatches;
-  const range=first&&second&&rangeJoin.test(s.slice(first.index+first.text.length,second.index));
+  const between=second?s.slice(first.index+first.text.length,second.index):'';
+  // Only a matching row under explicit start/end columns can use whitespace
+  // as its separator. Always keep the raw words for intent and OCR review.
+  const tableRange=second&&!between.trim()&&options.ocr&&/\b(?:start\s+end|bat dau\s+ket thuc)\b/.test(fold(options.ocr.text))&&
+   String(options.ocr.layoutText||'').split(/\r?\n/).includes(original);
+  const range=second&&(rangeJoin.test(between)||tableRange);
   const separate=second&&!range&&intent.operation==='create';
   if(separate){intent.operation='unknown';questions.push('Nguồn có nhiều giờ hẹn. Hãy tách từng lịch hoặc xác nhận giờ bắt đầu và kết thúc.');}
   let duration=separate?0:elapsed?+elapsed[1]:hours?Math.round(+hours[1].replace(',','.')*60)+(hours[2]?30:+hours[3]||0):(!isUpdate&&range&&times[0]&&times[1]?(mins(times[1])-mins(times[0])+1440)%1440:0);

@@ -113,3 +113,12 @@ test('corrected explicit rename keeps the original target and provider image edi
  const provider=Intent.withOcrEvidence([{operation:'cancel',title:'Họp hội sdch',targetTitle:'Họp hội sdch',targetDate:'2031-02-04',targetTime:'09:30',evidence:'Hủy Họp hội sdch'}],{})[0],edited=F.normalize({...provider,title:'Họp hội sách'},{userDecision:true}),corrected=F.confirmField(edited,'title',edited.title);
  assert.equal(corrected.targetTitle,'Họp hội sách');assert.equal(L.preview([corrected],tasks,{now}).proposals.length,1);
 });
+
+test('a start/end table preserves its duration and still needs the OCR title confirmed',()=>{
+ const text='Activity Date Start End\nRobotics 2031-02-11 08:00 09:00';
+ const [row]=readOcr(ocr(text));
+ assert.deepEqual([row.operation,row.time,row.duration],['create','08:00',60]);
+ assert.equal(F.missing(row)[0],'title');
+ assert.equal(readOcr(ocr(text.replace('08:00 09:00','08:00 and call 09:00')))[0].operation,'unknown');
+ assert.equal(I.parse('Robotics 2031-02-11 08:00 09:00').rows[0].operation,'unknown');
+});

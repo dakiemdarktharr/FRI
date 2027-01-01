@@ -345,7 +345,7 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "ccff99d5ec204419e6af4b4f3614dbdea1da1b9e66645c6605fac896114572fd"
+      "sha256": "30e277311c8200e642f92100caef949c82e22f67558d87c62370394dc2317d31"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
@@ -1095,7 +1095,7 @@
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "ccff99d5ec204419e6af4b4f3614dbdea1da1b9e66645c6605fac896114572fd"
+      "sha256": "30e277311c8200e642f92100caef949c82e22f67558d87c62370394dc2317d31"
     },
     {
       "path": "preview/source-lifecycle.cjs",

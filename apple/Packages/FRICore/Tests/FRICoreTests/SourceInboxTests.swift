@@ -129,3 +129,28 @@ import Testing
     #expect(first["sourceOccurrenceStart"] != nil)
     #expect(first["sourceRangeUntil"] == first["sourceOccurrenceStart"])
 }
+
+@Test func skippingACompleteLessonKeepsItWhenApplyingTheRestOfTheSeries() throws {
+    let planner = try SourcePlanner(), now = try #require(CalendarClock.date("2030-01-02"))
+    func series(_ title: String, _ version: Int) throws -> PreparedSource {
+        let text = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:weekly\nSEQUENCE:\(version)\nSUMMARY:\(title)\nDTSTART:20300107T090000\nDURATION:PT1H\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\nEND:VCALENDAR"
+        return PreparedSource(label: "Class", rows: try planner.read(text, name: "class.ics", now: now).rows)
+    }
+    var state = CalendarState()
+    try state.stageSource(series("Class", 1))
+    _ = try planner.refresh(&state, now: now)
+    let original = try #require(state.tasks.first { $0.date == "2030-01-14" })
+    try state.stageSource(series("Revised", 2))
+    _ = try planner.refresh(&state, now: now)
+    let batch = try #require(state.importQueue.first)
+    let row = try #require(batch.rows.first { $0["date"]?.string == original.date })
+    #expect(try planner.question(row) == nil)
+    try planner.skip(row, batchID: batch.id, in: &state, now: now)
+    let preview = try planner.preview(state, batchID: batch.id, now: now)
+    let proposal = try #require(preview.proposals.first)
+    try planner.apply(proposal, batchID: batch.id, to: &state, now: now)
+    #expect(state.tasks.first { $0.id == original.id }?.title == "Class")
+    #expect(state.tasks.filter { $0.title == "Revised" }.map(\.date).sorted() == ["2030-01-07", "2030-01-21"])
+    #expect(state.tasks.count == 3)
+    #expect(state.importQueue.isEmpty)
+}

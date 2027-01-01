@@ -211,3 +211,43 @@ test('review: Spotify browser callback returns to the classic calendar and clear
  await p.goto(callback+'?error=access_denied&state=synthetic');await started(p);
  assert.equal(p.url(),callback);
 });
+
+async function notice(p,text){
+ await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('#source-intake summary',{hasText:'Dán văn bản'}).click();await p.locator('#source-intake [name=text]').fill(text);
+ await p.locator('#source-intake [type=submit]').click();
+ await p.waitForFunction(()=>!window.FRI_INBOX.busy&&!document.querySelector('#source-intake'),null,{timeout:5000});
+ await flush(p);
+}
+test('notice: a negative message creates no plan in Classic',async t=>{
+ const open=await classic(t,calendar([])),p=await open();
+ await notice(p,'Không có lịch họp nhóm ngày 10/01/2030 lúc 10h trong 60 phút');
+ assert.deepEqual((await state(p)).tasks,[]);
+});
+test('notice: Classic applies the destination and reopens its day',async t=>{
+ const day='2030-01-06',open=await classic(t,calendar([task('a','Meeting','10:00',60,{date:'2030-01-04'})],{finished:[day]})),p=await open();
+ await notice(p,'Move Meeting from 2030-01-04 10:00 to 06/01/2030 16:00');
+ await p.locator('#apply-source-change').click({timeout:4000});await closed(p);await flush(p);
+ const s=await state(p);assert.deepEqual([s.tasks[0].date,s.tasks[0].time,s.finished],[day,'16:00',[]]);
+});
+for(const broadcast of [true,false])test('notice: reconfirm restore after a second tab adds a plan, broadcast='+broadcast,async t=>{
+ const open=await classic(t,calendar([task('a','Alpha','09:00',30)]),{init:broadcast?null:()=>{window.BroadcastChannel=undefined}}),p=await open(),two=await open();
+ await p.locator('#backup-file').setInputFiles(file(await Backup.create(calendar([task('r','Restored','13:00',30)]))));
+ const restoreButton=p.locator('#restore-backup');await restoreButton.waitFor();
+ await plan(two,{title:'Beta',time:'16:00',duration:'60'});await closed(two);await flush(two);
+ if(broadcast)await p.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===2,null,{timeout:5000});
+ await restoreButton.click();await flush(p);
+ await p.locator('#modal').filter({hasText:'đã thay đổi'}).waitFor({timeout:3500});
+ assert.deepEqual((await state(p)).tasks.map(x=>x.title).sort(),['Alpha','Beta']);
+ await reload(two);assert.deepEqual((await state(two)).tasks.map(x=>x.title).sort(),['Alpha','Beta']);
+ await restoreButton.click();await closed(p);await flush(p);assert.deepEqual((await state(p)).tasks.map(x=>x.title),['Restored']);
+ await p.locator('#toast [data-action=undo]').click();await flush(p);assert.deepEqual((await state(p)).tasks.map(x=>x.title).sort(),['Alpha','Beta']);
+});
+for(const [time,minutes] of [['23:50',10],['23:59',1]])test('notice: a late draft can be finished at '+time,async t=>{
+ const open=await classic(t,calendar([])),p=await open();await plan(p,{title:'Late',time,duration:''});
+ await p.locator('#review-form').waitFor();await p.keyboard.press('Escape');await closed(p);await flush(p);await reload(p);
+ await p.evaluate(()=>FRI_COMMAND('schedule'));await p.locator('[data-action=draft-review]').click();
+ const choices=await p.locator('#review-form select option').evaluateAll(list=>list.map(o=>+o.value));
+ assert.ok(choices.includes(minutes));await p.locator('#review-form select').selectOption(String(minutes));
+ await p.locator('#review-form [type=submit]').click();await closed(p);await flush(p);
+ const s=await state(p);assert.deepEqual([s.tasks[0].time,s.tasks[0].duration,s.drafts.length],[time,minutes,0]);
+});

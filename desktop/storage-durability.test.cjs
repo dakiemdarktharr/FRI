@@ -9,3 +9,14 @@ test('queued commits preserve unrelated changes and reject stale same-field upda
 test('last good encrypted revision is retained and a failed encryption keeps disk unchanged',async t=>{const f=await fixture(t),store=createStore(f.folder,f.crypto);await store.init();await store.commit(null,state());const first=await fs.readFile(f.file),base=store.read().state,next=structuredClone(base);next.tasks[0].time='11:00';await store.commit(base,next);assert.deepEqual(await fs.readFile(f.file+'.previous'),first);const previous=JSON.parse((await f.crypto.decryptStringAsync(await fs.readFile(f.file+'.previous'))).result);assert.equal(previous.revision,1);assert.deepEqual(previous.state,state());const before=await fs.readFile(f.file);f.crypto.encryptStringAsync=async()=>{throw Error('Keychain locked')};await assert.rejects(store.transaction(current=>({...current,settings:{reminders:false}})),/Keychain/);assert.deepEqual(await fs.readFile(f.file),before);assert.equal(store.read().revision,2)});
 test('incomplete first write cannot be mistaken for an empty calendar',async t=>{const f=await fixture(t);await fs.writeFile(f.file+'.pending','uncommitted encrypted bytes');const store=createStore(f.folder,f.crypto);await assert.rejects(store.init(),/không bị ghi đè/);await assert.rejects(store.commit(null,state()),/Chưa mở được lịch an toàn/);assert.equal(await fs.readFile(f.file+'.pending','utf8'),'uncommitted encrypted bytes')});
 test('legacy encrypted state keeps full source metadata through open, commit and reopen',async t=>{const f=await fixture(t);await fs.writeFile(f.file,await f.crypto.encryptStringAsync(JSON.stringify({state:state(),revision:0})));const store=createStore(f.folder,f.crypto);assert.deepEqual((await store.init()).state,state());await store.transaction(current=>{current.tasks[0].done=true;return current});const reopened=createStore(f.folder,f.crypto);await reopened.init();assert.deepEqual(reopened.read().state.sourceHistory,state().sourceHistory);assert.deepEqual(reopened.read().state.importQueue,[]);assert.equal(reopened.read().state.tasks[0].done,true)});
+
+test('notice: a whole-calendar replacement must match the reviewed revision',async t=>{
+ const f=await fixture(t),store=createStore(f.folder,f.crypto);await store.init();const base=state();
+ await store.commit(null,base);
+ const updated=state();updated.tasks.push({...updated.tasks[0],id:'other',time:'12:00'});
+ const replacement={...state(),tasks:[]};
+ await store.commit(base,updated);
+ await assert.rejects(store.commit(base,replacement,true),{code:'FRI_STALE_STATE'});
+ assert.deepEqual(store.read().state,updated);
+ await store.commit(updated,replacement,true);assert.deepEqual(store.read().state,replacement);
+});

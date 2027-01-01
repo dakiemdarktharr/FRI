@@ -243,3 +243,54 @@ test('review: legacy unscoped file asks for linking instead of a second appointm
  const changed=prepare(s,'classic',await rows({seq:2,hour:'13'}));
  assert.equal(changed.tasks.length,1);assert.equal(changed.importQueue.length,1);
 });
+
+const meeting=(date='2030-01-04',id='B')=>({id,title:'Meeting',kind:'schedule',date,time:'10:00',duration:60,category:'Personal',notes:'',location:'',done:false});
+function readNotice(text,tasks=[],finished=[]){
+ return prepare({...state(),tasks,finished},'notice',I.parse(text,'notice.txt').rows);
+}
+for(const text of [
+ 'Không có lịch họp nhóm ngày 10/01/2030 lúc 10h trong 60 phút',
+ 'We will not have a meeting on 2030-01-10 at 10:00 for 60 minutes',
+ 'Tôi không đi họp ngày 10/01/2030 lúc 10h trong 60 phút',
+ 'The meeting is off on 2030-01-10 at 10:00 for 60 minutes',
+ 'We will not attend the meeting 2030-01-10 10:00 60 minutes',
+ 'Không có buổi họp nào 2030-01-10 10:00 60 phút',
+])test('notice: no meeting for '+text,()=>{
+ const s=readNotice(text);assert.equal(s.tasks.length,0);
+ const C=require('./inline-capture.cjs');assert.equal(C.analyzeEdit(text,{typed:true,caret:text.length,now}),null);
+});
+const moveNotice='Move Meeting from 2030-01-04 10:00 to 06/01/2030 16:00';
+for(const text of [moveNotice,'Move Meeting from 04/01/2030 10:00 to 2030-01-06 16:00']){
+ test('notice: keep both dates in '+text,()=>{
+  const s=readNotice(text,[meeting(),meeting('2030-01-08','other')]),p=proposal(s,'notice');
+  assert.ok(p);assert.deepEqual(p.before.map(x=>x.id),['B']);
+  const updated=mutate(s,{action:'apply',batchId:'notice',proposal:p});
+  assert.deepEqual(updated.tasks.find(t=>t.id==='B').date,'2030-01-06');
+  assert.equal(updated.tasks.find(t=>t.id==='other').date,'2030-01-08');
+ });
+}
+for(const text of [moveNotice,'Cancel Meeting 31/02/2030 10:00','Cancel Meeting 2030-02-31 10:00','Cancel Meeting 04/01 10:00',
+ 'Move Meeting from 31/02/2030 10:00 to 2030-01-06 16:00','Move Meeting from 2030-01-08 10:00 to 31/02/2030 16:00']){
+ test('notice: never drop a target constraint for '+text,()=>{
+  const s=readNotice(text,[meeting('2030-01-08')]);assert.equal(s.importQueue.length,1);
+  assert.equal(proposal(s,'notice'),undefined);assert.deepEqual(s.tasks,[meeting('2030-01-08')]);
+ });
+}
+const moveISO='Move Meeting from 2030-01-04 10:00 to 2030-01-06 16:00';
+test('notice: reopen a finished day receiving an unfinished plan',()=>{
+ const d='2030-01-06',s=readNotice(moveISO,[meeting(),{...meeting(d,'q'),title:'Finished',done:true}],[d,'2030-01-07']);
+ const applied=mutate(s,{action:'apply',batchId:'notice',proposal:proposal(s,'notice')});
+ assert.deepEqual(applied.finished,['2030-01-07']);
+});
+test('notice: undoing a cancellation reopens the day of the unfinished plan',()=>{
+ const s=readNotice('Cancel Meeting 2030-01-04 10:00',[meeting()]);
+ const applied=mutate(s,{action:'apply',batchId:'notice',proposal:proposal(s,'notice')});
+ applied.finished=['2030-01-04','2030-01-07'];
+ const restored=mutate(applied,{action:'undo',receiptId:applied.sourceHistory.at(-1).id});
+ assert.deepEqual(restored.finished,['2030-01-07']);assert.equal(restored.tasks.length,1);
+});
+
+test('notice: an off-site meeting is still scheduled',()=>{
+ const s=readNotice('The meeting is off-site on 2030-01-10 at 10:00 for 60 minutes');
+ assert.equal(s.tasks.length,1);
+});

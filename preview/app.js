@@ -176,7 +176,12 @@ const unfinished=()=>state.drafts.filter(d=>{try{window.FriState.validate({versi
 function editor(id=null,kind='schedule'){const waiting=id?0:unfinished().length;const t=id?state.tasks.find(t=>t.id===id):null;kind=t?.kind||kind;const isDeadline=kind==='deadline';openModal(t?'Sửa lịch hẹn':isDeadline?'Tạo mốc hạn':'Tạo lịch hẹn',`${waiting?`<button type="button" class="resume-drafts" data-action="draft-review">Còn ${waiting} kế hoạch chưa xong · Tiếp tục</button>`:''}<form id="appointment-form" data-id="${id||''}" data-kind="${kind}"><label class="form-field"><span>Tên kế hoạch</span><input name="title" maxlength="160" placeholder="Đặt tên kế hoạch" value="${escape(t?.title||'')}" required autofocus></label><div class="form-row"><label class="form-field"><span>Ngày</span><input type="date" name="date" value="${t?.date||state.active}" required></label><label class="form-field"><span>${isDeadline?'Giờ đến hạn':'Giờ bắt đầu'}</span><input type="time" name="time" value="${t?.time||''}"></label></div><div class="form-row"><label class="form-field" ${isDeadline?'hidden':''}><span>Thời lượng cần dành</span><select name="duration"><option value="">Hỏi sau</option>${[...new Set([15,20,25,30,45,60,90,120,180,240,...(t?.duration?[t.duration]:[])])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${t?.duration===n?'selected':''}>${duration(n)}</option>`).join('')}</select></label><label class="form-field"><span>Nhóm</span><select name="category">${[...new Set([...state.collections,...(t?[t.category]:[])])].map(c=>`<option value="${escape(c)}" ${t?.category===c?'selected':''}>${escape(c||'Chưa chọn nhóm')}</option>`).join('')}</select></label></div><details class="plan-extras"><summary>Địa điểm và ghi chú</summary><label class="form-field"><span>Ở đâu? <small>Không bắt buộc</small></span><input name="location" maxlength="200" placeholder="Địa điểm hoặc liên kết cuộc họp" value="${escape(t?.location||'')}"></label><label class="form-field"><span>Ghi chú <small>Không bắt buộc</small></span><textarea name="notes" maxlength="2000" placeholder="Thông tin bạn muốn ghi nhớ">${escape(t?.notes||'')}</textarea></label><label class="flexible-option" ${isDeadline?'hidden':''}><input type="checkbox" name="flexible" ${t?.flexible?'checked':''} ${importedTask(t)?'disabled':''}><span>Có thể dời giờ<small>${importedTask(t)?'Lịch nhập từ nguồn giữ nguyên giờ.':'Day gợi ý giờ mới; bạn quyết định áp dụng.'}</small></span></label></details><div id="form-error" role="alert"></div><div class="modal-actions"><button class="primary" type="submit" name="intent" value="done">Xác nhận</button></div></form>`,t?'Giữ các dữ kiện cần thiết.':isDeadline?'Ngày và giờ đến hạn.':'Lịch hẹn có giờ bắt đầu và thời lượng.');$('#appointment-form')._baseTask=JSON.stringify(t);}
 let reviewQueue=[],reviewIndex=0,reviewEdit=null,reviewExpected=null,reviewCalendar='',reviewClash=null;
 function beginReview(items,edit=null){reviewQueue=items;reviewIndex=0;reviewEdit=edit;reviewExpected=edit?JSON.stringify(state.tasks.find(t=>t.id===edit)):null;reviewNext()}
-function reviewNext(){const missing=reviewQueue.find(t=>!t.time||(t.kind!=='deadline'&&!t.duration));if(missing){const needsTime=!missing.time;openModal(needsTime?(missing.kind==='deadline'?'Hạn chót lúc mấy giờ?':'Bắt đầu lúc mấy giờ?'):'Cần dành bao lâu?',`<form id="review-form" data-id="${escape(missing.id)}" data-field="${needsTime?'time':'duration'}"><div class="day-chat-head">${$('#day-asset').innerHTML}<p class="detail-note"><strong>${escape(missing.title)}</strong></p></div><label class="form-field"><span>${needsTime?(missing.kind==='deadline'?'Chọn giờ đến hạn':'Chọn giờ bắt đầu'):'Thời lượng cần dành'}</span>${needsTime?'<input type="time" name="answer" required autofocus>':'<select name="answer" autofocus><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">1 giờ</option><option value="90">1 giờ 30 phút</option><option value="120">2 giờ</option></select>'}</label><div class="modal-actions"><button class="primary" type="submit">Xác nhận</button></div></form>`,'Day hỏi từng dữ kiện cần thiết để lưu lịch đúng.');return}
+function durationChoices(time){
+ const left=1440-minutes(time),choices=[15,30,60,90,120].filter(n=>n<=left);
+ if(!choices.length)choices.push(left);
+ return choices.map(n=>'<option value="'+n+'">'+(n<60?n+' phút':n===90?'1 giờ 30 phút':n/60+' giờ')+'</option>').join('');
+}
+function reviewNext(){const missing=reviewQueue.find(t=>!t.time||(t.kind!=='deadline'&&!t.duration));if(missing){const needsTime=!missing.time;openModal(needsTime?(missing.kind==='deadline'?'Hạn chót lúc mấy giờ?':'Bắt đầu lúc mấy giờ?'):'Cần dành bao lâu?',`<form id="review-form" data-id="${escape(missing.id)}" data-field="${needsTime?'time':'duration'}"><div class="day-chat-head">${$('#day-asset').innerHTML}<p class="detail-note"><strong>${escape(missing.title)}</strong></p></div><label class="form-field"><span>${needsTime?(missing.kind==='deadline'?'Chọn giờ đến hạn':'Chọn giờ bắt đầu'):'Thời lượng cần dành'}</span>${needsTime?'<input type="time" name="answer" required autofocus>':'<select name="answer" autofocus>'+durationChoices(missing.time)+'</select>'}</label><div class="modal-actions"><button class="primary" type="submit">Xác nhận</button></div></form>`,'Day hỏi từng dữ kiện cần thiết để lưu lịch đúng.');return}
  reviewCalendar=JSON.stringify(state.tasks);const collisions=[];reviewQueue.forEach((t,i)=>{const peers=[...state.tasks.filter(p=>p.id!==reviewEdit),...reviewQueue.slice(0,i)];const other=t.kind==='deadline'?null:peers.find(p=>p.kind!=='deadline'&&p.date===t.date&&minutes(p.time)<minutes(t.time)+t.duration&&minutes(t.time)<minutes(p.time)+p.duration);if(other)collisions.push([t,other])});
  reviewClash=collisions[0]?.[0];if(collisions.length){openModal('Các lịch đang trùng giờ',`<div class="day-chat-head">${$('#day-asset').innerHTML}<p class="detail-note">Hai lịch này trùng giờ. Bạn có muốn giữ cả hai?</p></div>${collisions.map(([a,b])=>`<div class="chat-bubble"><strong>${escape(a.title)}</strong> · ${timeLabel(a.time)}<br>trùng giờ với ${escape(b.title)} · ${timeLabel(b.time)}</div>`).join('')}<div class="modal-actions"><button class="secondary" data-action="review-adjust">Sửa lịch đầu tiên</button><button class="primary" data-action="review-save">Giữ cả hai</button></div>`);return}commitReview()}
 function commitReview(){if(reviewEdit&&JSON.stringify(state.tasks.find(t=>t.id===reviewEdit))!==reviewExpected){openModal('Lịch đã thay đổi','<p class="detail-note">Lịch này vừa được sửa hoặc xóa ở cửa sổ khác. Bản đang sửa chưa ghi đè lên lịch mới.</p><p>'+reviewQueue.map(t=>escape(t.title+' · '+t.date+' '+t.time)).join('<br>')+'</p><button class="primary" id="review-latest-edit">Mở lịch mới để đối chiếu</button>');$('#review-latest-edit').onclick=()=>state.tasks.some(t=>t.id===reviewEdit)?editor(reviewEdit):closeModal();return}if(JSON.stringify(state.tasks)!==reviewCalendar){reviewNext();return}for(const t of reviewQueue)if(t.allDay&&(t.time!=='00:00'||t.duration!==1440))delete t.allDay;if(reviewEdit)state.tasks=state.tasks.filter(t=>t.id!==reviewEdit);state.tasks.push(...reviewQueue);state.finished=state.finished.filter(d=>!reviewQueue.some(t=>t.date===d));if(!reviewEdit)state.drafts=state.drafts.filter(d=>!reviewQueue.some(t=>t.id===d.id));const date=reviewQueue[0]?.date||state.active,count=reviewQueue.length;save();closeModal();openDay(date);toast(`Đã lưu ${count===1?'':count+' '}kế hoạch vào lịch.`);reviewQueue=[];reviewEdit=null}
@@ -316,12 +321,49 @@ async function settleSaves(){
 }
 async function flush(){await sourceQueue;await settleSaves()}
 function sourceAction(input){const operation=sourceQueue.then(async()=>{await settleSaves();let result;if(window.friDesktop)result=await window.friDesktop.service('source-action',input);else if(persistence)result=await persistence.transaction(current=>window.FriSourceActions.mutate(current,input));else{const next=window.FriSourceActions.mutate(state,input);localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(next));result={state:next}}adopt(result.state);render();return state});sourceQueue=operation.catch(()=>{});return operation}
-function restoreUndo(expected,previous){const operation=sourceQueue.then(async()=>{await settleSaves();if(!window.FriState.same(state,expected))throw Error('Lịch đã thay đổi sau khi khôi phục. Giữ lại bản mới; không thể hoàn tác bản cũ.');let result;if(persistence)result=await persistence.saveState(expected,previous);else{const stored=JSON.parse(localStorage.getItem('fri-liquid-preview-v1'));if(!window.FriState.same(stored,expected))throw Error('Lịch đã đổi ở cửa sổ khác. Không thể hoàn tác.');localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(previous));result={state:previous}}state.active=previous.active;adopt(result.state);applySettings();render();return state});sourceQueue=operation.catch(()=>{});return operation}
+const storedPreview=()=>JSON.parse(localStorage.getItem('fri-liquid-preview-v1'));
+function replaceCalendar(expected,next){
+ if(persistence)return persistence.saveState(expected,next,true);
+ if(!window.FriState.same(storedPreview(),expected))throw Error('Lịch đã thay đổi ở cửa sổ khác.');
+ localStorage.setItem('fri-liquid-preview-v1',JSON.stringify(next));return {state:next};
+}
+function restoreUndo(expected,previous,stored){
+ const operation=sourceQueue.then(async()=>{
+  await settleSaves();
+  if(!window.FriState.same(state,expected))throw Error('Lịch đã thay đổi sau khi khôi phục. Giữ lại bản mới, không thể hoàn tác bản cũ.');
+  const result=await replaceCalendar(stored,previous);
+  state.active=previous.active;adopt(result.state);applySettings();render();return state;
+ });sourceQueue=operation.catch(()=>{});return operation;
+}
+function confirmRestore(parsed,changed=false){
+ const s=parsed.state,expected=window.FriState.clone(state),stored=persistence?baseline:storedPreview();
+ openModal('Khôi phục sao lưu','<p class="detail-note">'+(changed?'Lịch đã thay đổi ở cửa sổ khác. Xem lại trước khi khôi phục. ':'')+'Thay '+expected.tasks.length+' lịch hiện tại bằng '+s.tasks.length+' lịch cùng nguồn, lịch sử và cài đặt?</p><p class="form-hint">'+escape(parsed.warnings.join(' '))+' Bạn có thể hoàn tác và nên xuất bản hiện tại trước khi tiếp tục.</p><div class="modal-actions"><button class="secondary" data-action="close-modal">Hủy</button><button class="primary" id="restore-backup">Khôi phục</button></div>');
+ const button=$('#restore-backup');
+ button.onclick=()=>{
+  button.disabled=true;
+  const operation=sourceQueue.then(async()=>{
+   await settleSaves();
+   if(!button.isConnected||!modal.open)return;
+   if(!window.FriState.same(state,expected))return confirmRestore(parsed,true);
+   let result;
+   try{result=await replaceCalendar(stored,complete(s))}
+   catch(error){
+    // A peer can commit before its notification reaches this window.
+    const latest=persistence?(await persistence.loadState()).state:storedPreview();
+    if(!latest||window.FriState.same(latest,stored)||pendingSaves)throw error;
+    adopt(window.FriState.validate(latest));render();return confirmRestore(parsed,true);
+   }
+   state.active=result.state.active;adopt(result.state);applySettings();closeModal();render();
+   const restored=window.FriState.clone(state),saved=baseline;
+   toast('Đã khôi phục đầy đủ dữ liệu.',async()=>{try{await restoreUndo(restored,expected,saved);toast('Đã hoàn tác khôi phục.')}catch(error){toast(error.message)}});
+  });
+  sourceQueue=operation.catch(error=>{button.disabled=false;toast(error.message)});
+ };
+}
 $('#backup-file').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
- try{if(file.size>16*1024*1024)throw Error('Tệp sao lưu vượt 16 MB.');const parsed=await window.FriBackup.parse(await file.text()),s=parsed.state;
- openModal('Khôi phục sao lưu','<p class="detail-note">Khôi phục '+s.tasks.length+' lịch cùng nguồn, lịch sử và cài đặt?</p><p class="form-hint">'+escape(parsed.warnings.join(' '))+' Bạn có thể hoàn tác; nên xuất bản hiện tại trước khi tiếp tục.</p><div class="modal-actions"><button class="secondary" data-action="close-modal">Hủy</button><button class="primary" id="restore-backup">Khôi phục</button></div>');
- $('#restore-backup').onclick=async()=>{try{await flush();const old=JSON.parse(JSON.stringify(state));state=complete(s);if(!save()){state=old;return}applySettings();await flush();closeModal();render();const restored=JSON.parse(JSON.stringify(state));toast('Đã khôi phục đầy đủ dữ liệu.',async()=>{try{await restoreUndo(restored,old);toast('Đã hoàn tác khôi phục.')}catch(error){toast(error.message)}})}catch(error){toast(error.message)}};
+ try{if(file.size>16*1024*1024)throw Error('Tệp sao lưu vượt 16 MB.');const parsed=await window.FriBackup.parse(await file.text());
+ await flush();confirmRestore(parsed);
  }catch(error){toast(error.message||'Sao lưu không hợp lệ. Dữ liệu hiện có được giữ nguyên.')}finally{e.target.value=''}
 });
 window.setupKeyboard({singleKeys:()=>state.settings.singleKeys!==false,command:command=>window.FRI_COMMAND(command),calendarFocus:(date,picker)=>{

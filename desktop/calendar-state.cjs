@@ -42,9 +42,12 @@
  function conflict(){const error=Error('Calendar changed in another window. Review the latest version before saving this change.');error.code='FRI_STALE_STATE';return error}
  // Three-way field merge keeps unrelated changes, but never silently replaces
  // a concurrently edited field or deletes an appointment edited elsewhere.
- function merge(current,base,next){
+ function merge(current,base,next,replace=false){
   next=validate(next);if(!current){if(base)throw conflict();return next}current=validate(current);
-  if(!base)throw conflict();base=validate(base);const result=clone(current);
+  if(!base)throw conflict();base=validate(base);
+  // A whole-calendar restore must replace exactly what was reviewed.
+  if(replace){if(!same(current,base))throw conflict();return next}
+  const result=clone(current);
   const applyFields=(target,before,after,latest)=>{
    for(const key of new Set([...Object.keys(before||{}),...Object.keys(after||{})])){
     if(same(before?.[key],after?.[key]))continue;

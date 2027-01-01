@@ -21,7 +21,7 @@
  }
  const WEEKDAY='(?:thu\\s*(?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|monday|tuesday|wednesday|thursday|friday|saturday|sunday)';
  const PART='(?:sang|chieu|toi|trua|dem|khuya)',ENGLISH_PART='(?:morning|afternoon|evening|night)';
- const RELATIVE='(?:ngay mai|hom nay|ngay kia|ngay mot|the day after tomorrow|tomorrow|today|mai|tonight|'+PART+' nay)';
+ const RELATIVE='(?:ngay mai|hom nay|ngay kia|ngay mot|(?:the )?day after tomorrow|tomorrow|today|mai|tonight|'+PART+' nay)';
  // “9h”, “9h30”, “9 giờ 30 phút”, “9h rưỡi”, “9h kém 15”, “9:30 pm”, and the bare
  // first number of “2-4 pm”.
  const HALF='(?:\\s*ruoi|\\s+kem\\s+[0-5]?\\d(?:\\s+phut)?)',PERIOD='(?:\\s*(?:'+PART+'(?!\\s+\\d{1,2}(?::|[hg]\\b|\\s*gio))(?:\\s+nay)?|am|pm)\\b)';
@@ -70,17 +70,19 @@
   const choose=(op,why)=>{operation=op;reason=why};
   if(String(source||'').length>1200)choose('unknown','Đoạn nguồn quá dài để xác định thao tác chắc chắn. Tách thành từng thông báo ngắn để kiểm tra.');
   else if(/\b(?:khong|dung|cho|chua|do not|don't|never)\s+(?:hay\s+)?(?:tao|them|dat|len)\s+(?:lich|cuoc hen)|\b(?:do not|don't|never)\s+(?:create|add|schedule)|\b(?:khong|dung|cho|do not|don't)\s+(?:huy|cancel)\b|\b(?:khong phai (?:la )?lich moi|not a new (?:event|appointment)|chi (?:la )?(?:vi du|minh hoa)|for (?:illustration|reference) only)\b/.test(s))choose('ignore','Nguồn yêu cầu không thực hiện thay đổi này.');
-  else if(/\b(?:khong|dung|cho|chua)\s+(?:(?:co|can|con|the|muon)\s+)?(?:hen|(?:cuoc |buoi )?hop|gap|goi)\b|\b(?:no|not|don't|do not|can't|cannot|won't|will not|never)\s+(?:meet(?:ing)?|call(?:ing)?|appointment)\b/.test(s))choose('ignore','Nguồn phủ định cuộc hẹn.');
+  else if(/\b(?:khong|dung|cho|chua)\s+(?:(?:co|can|con|the|muon|di|tham gia|du|lich|cuoc|buoi)\s+){0,4}(?:hen|hop|gap|goi)\b|\b(?:no|not|don't|do not|can't|cannot|won't|will not|never)\s+(?:(?:be|have|make|attend|join|a|an|the|any)\s+){0,4}(?:meet(?:ing)?|call(?:ing)?|appointment)\b/.test(s))choose('ignore','Nguồn phủ định cuộc hẹn.');
   else if(/^(?:>|[“"']|tin (?:nhan )?cu|trich dan|quoted|previous message|old message|lich cu|noi dung cu)\s*[:：]?|\b(?:duoc trich lai|trich tu tin cu)\b/.test(s))choose('unknown','Đây có thể là tin cũ hoặc trích dẫn. Thông tin nào còn hiệu lực?');
   else if(/\b(?:chua chot|chua xac nhan|chua ro|chua biet|chua quyet dinh|du kien|co the|co le|neu duoc|de xuat|tam tinh|maybe|tentative|proposed|not confirmed|not sure|if possible|tbd)\b|^(?:neu|if)\b|\?\s*$/.test(s)||/\b(?:hoac|hay|or)\b/.test(s)&&(clocks(s).length>1||/\b\d{1,2}(?:\s*(?:am|pm|h|gio))?\s+(?:hoac|hay|or)\s+\d{1,2}(?:\s*(?:am|pm|h|gio))?\b/.test(s)))choose('unknown','Thời điểm hoặc quyết định chưa rõ. Chọn một lịch đã chốt trước khi thêm.');
   else if(/\b(?:hoan(?! thanh)|postpone[ds]?)\b/.test(s))choose('unknown','Nguồn báo hoãn lịch. Xác nhận ngày, giờ mới trước khi thêm.');
-  else if(/(?<!\p{L})(?:hủy|huỷ)\s*[.!)]?\s*$/iu.test(evidence)||/(?:^|[\n;])\s*(?:(?:cap nhat|thong bao|xin|nho ban|vui long|please)\s*[:：]?\s*)*(?:da\s+)?(?:huy|cancel(?:led|ed)?|bo lich)\b|\b(?:bi huy|da huy|huy roi|cancel(?:led|ed))\b|[(:]\s*(?:huy|cancel(?:led|ed))\s*[).]?\s*$/.test(s))choose('cancel','Nguồn thông báo hoặc yêu cầu hủy lịch.');
+  else if(/(?<!\p{L})(?:hủy|huỷ)\s*[.!)]?\s*$/iu.test(evidence)||/(?:^|[\n;])\s*(?:(?:cap nhat|thong bao|xin|nho ban|vui long|please)\s*[:：]?\s*)*(?:da\s+)?(?:huy|cancel(?:led|ed)?|bo lich)\b|\b(?:bi huy|da huy|huy roi|cancel(?:led|ed)|(?:meeting|appointment|call) (?:is|was) (?:called )?off(?!-|\s+(?:site|campus|premises)\b))\b|[(:]\s*(?:huy|cancel(?:led|ed))\s*[).]?\s*$/.test(s))choose('cancel','Nguồn thông báo hoặc yêu cầu hủy lịch.');
   else if(/^(?:(?:cap nhat|thong bao|xin|nho ban|vui long|please)\s*[:：]?\s*)*(?:doi|doi ten|doi gio|chuyen|doi lai|reschedule|move|rename|update)\b|\b(?:doi gio|chuyen sang|doi sang|doi ten thanh|rescheduled to|moved to)\b/.test(s))choose('update','Nguồn yêu cầu sửa một lịch đã có.');
   if(operation==='cancel'&&/\b(?:van hop|van dien ra|khong huy|giu nguyen|still on|not cancel)/.test(s))choose('unknown','Thông tin hủy và giữ lịch mâu thuẫn. Hãy xác nhận thông tin mới nhất.');
   if(proposed!==undefined){
    if(!operations.includes(proposed))choose('unknown','Loại thao tác từ nguồn không hợp lệ.');
    else if(operation==='create'&&proposed!=='create')choose(proposed,'Thao tác được nguồn khai báo; cần đối chiếu lịch trước khi áp dụng.');
   }
+  if((operation==='cancel'||operation==='update')&&dateTokens(timeText(scanText(evidence))).some(d=>!valid(d.value)))
+   choose('unknown','Ngày trong thông báo chưa đầy đủ hoặc không tồn tại. Kiểm tra ngày trước khi thay đổi lịch.');
   return {operation,intentEvidence:evidence,intentReason:reason};
  }
  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -91,13 +93,17 @@
  // Preserve offsets and use the same spelling the duration parser accepts.
  const timeText=s=>read(s).replace(/\b(\d+)\.(\d+)(?=\s*(?:gio|hours?)\b)/g,'$1,$2');
  const scanText=s=>String(s||'').replace(/(\d{4}-\d{2}-\d{2})(?=\d{1,2}:[0-5]\d)/g,'$1 ');
+ // Keep source and destination in reading order, even when their formats differ.
+ const dateTokens=s=>[...s.matchAll(/\b(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?)\b/g)].map(m=>({
+  text:m[0],value:m[1]||(m[4]?m[4]+'-'+m[3].padStart(2,'0')+'-'+m[2].padStart(2,'0'):'')
+ }));
  function extract(line,options={}){
   const original=snippet(line),scan=scanText(original),s=timeText(scan),intent=classify(line),questions=[],fields={};
-  let dates=[...scan.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)].map(m=>m[1]);
-  if(!dates.length)dates=[...scan.matchAll(/\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/g)].map(m=>m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'));
-  dates=dates.filter(valid);if(dates[0])fields.date=scan.match(/\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4}/)?.[0]||'';
-  const partial=!dates.length&&s.match(/\b(\d{1,2})[/.](\d{1,2})(?![/.\d])\b/);
-  if(partial)questions.push('Nguồn chưa ghi năm cho ngày '+partial[0]+'. Hãy chọn ngày đầy đủ.');
+  const tokens=dateTokens(s),partial=tokens.find(d=>!d.value);
+  let dates=tokens.map(d=>d.value).filter(valid);
+  if(dates.length)fields.date=tokens.find(d=>valid(d.value)).text;
+  if(partial)questions.push('Nguồn chưa ghi năm cho ngày '+partial.text+'. Hãy chọn ngày đầy đủ.');
+  if(tokens.some(d=>d.value&&!valid(d.value)))questions.push('Ngày trong nguồn không tồn tại. Hãy chọn ngày đúng.');
   const relative=new RegExp('\\b'+RELATIVE+'\\b').exec(s),days=[...s.matchAll(new RegExp('\\b'+WEEKDAY+'\\b','g'))],weekday=days[0];
   const periods=s.match(/\b(?:tiet|periods?)\s*(\d+)(?:\s*[-–]\s*(\d+))?/),weekdays=[];
   const weekly=!!weekday&&(/\b(?:hang tuan|moi thu|lich hoc|hoc ky|every week|weekly|lop|class|hoc thu|tiet)\b/.test(s)||dates.length>1&&/\b(?:tu|from)\b.*\b(?:den|to|until|t0i)\b/.test(s));
@@ -131,7 +137,7 @@
   let title=[...scan].map((c,i)=>bareHours.has(i)?' ':s[i]==='_'&&c!=='_'&&!/^sang$/i.test(scan.slice(i-1,i+3))?c+'\ue000':c).join('').replace(/^(?:(?:Cập nhật|Thông báo|Chốt lại|Xin|Vui lòng|Please)\s*[:：]?\s*)*(?:Hủy|Cancel(?:led|ed)?|Đổi giờ|Dời|Chuyển|Đổi|Reschedule|Move|Rename|Update)\s*/i,'')
    .replace(/\s+(?:trong|kéo dài|for)\s+\d+[.,]\d+\s*(?:giờ|hours?)(?![\p{L}])/giu,'')
    .replace(/\d{4}-\d{2}-\d{2}|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{4})?\b/g,'').replace(/\b\d{1,2}(?::[0-5]\d|h(?:[0-5]\d)?|g[0-5]\d|\s+giờ(?:\s+[0-5]?\d\s+phút)?|(?=\s+rưỡi))(?:\s*rưỡi|\s+kém\s+\d{1,2}(?:\s+phút)?)?(?:\s*(?:sáng|chiều|tối|trưa|đêm|khuya|am|pm)(?![\p{L}])(?:\s+nay(?![\p{L}]))?)?/giu,'')
-   .replace(/\b\d+\s*(?:minutes?|min|phút)\b/gi,'').replace(/\b(?:deadline|due)\b/gi,'').replace(/(?:(?<![\p{L}])(?<!ăn )(?:sáng|chiều|tối|trưa|đêm)\s+(?=mai(?![\p{L}])|ngày mai|hôm nay|thứ\s*[\p{L}\d]))/giu,'').replace(/(?:ngày mai|hôm nay|ngày kia|ngày mốt|\bmai\b|the day after tomorrow|tomorrow|today|tonight|thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|(?<![\p{L}])(?:tối|sáng|chiều|trưa|đêm)\s+nay|(?<![\p{L}])tuần\s+(?:này|sau|tới)|next week|this week)/giu,'').replace(/(?:cả ngày|all[ -]day|(?:tiết|periods?)\s*\d+(?:\s*[-–]\s*\d+)?)/gi,'')
+   .replace(/\b\d+\s*(?:minutes?|min|phút)\b/gi,'').replace(/\b(?:deadline|due)\b/gi,'').replace(/(?:(?<![\p{L}])(?<!ăn )(?:sáng|chiều|tối|trưa|đêm)\s+(?=mai(?![\p{L}])|ngày mai|hôm nay|thứ\s*[\p{L}\d]))/giu,'').replace(/(?:ngày mai|hôm nay|ngày kia|ngày mốt|\bmai\b|(?:the )?day after tomorrow|tomorrow|today|tonight|thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|(?<![\p{L}])(?:tối|sáng|chiều|trưa|đêm)\s+nay|(?<![\p{L}])tuần\s+(?:này|sau|tới)|next week|this week)/giu,'').replace(/(?:cả ngày|all[ -]day|(?:tiết|periods?)\s*\d+(?:\s*[-–]\s*\d+)?)/gi,'')
    .replace(/\s+(?:ngày|lúc|trong|từ|sang|đến|tới|from|to|for)\s*(?=$|[,:;])/gi,' ').replace(/\s+/g,' ').replace(/^[\s:;,-]+|[\s:;,-]+$/g,'').trim();
   title=title.replace(/(?:\s+(?:ngày|lúc|trong|từ|sang|đến|tới|from|to|for))+\s*$/gi,'').trim();
   const rename=original.match(/(?:đổi tên|rename)\s+(.+?)\s+(?:thành|to)\s+(.+?)(?:\s+\d{4}-|$)/i);

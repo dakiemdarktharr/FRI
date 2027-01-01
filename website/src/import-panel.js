@@ -43,7 +43,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
     try{if(/\.ics$/i.test(name)||/^\s*BEGIN:VCALENDAR/i.test(text)){found=parseICS(text,name?{sourceScope:'file:'+name}:undefined).events;written=true}else{const r=Inbox.parse(text,name);found=r.rows;written=r.method!=='Text';cut=r.warnings.length>0}}
     catch(e){first(box,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim());return}
     // People paste one plan to a line. Read lines the document parser could not place.
-    if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:!picture});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
+    if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:own});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
     changes=0;rows=[];const have=existing();range=found.find(r=>r.sourceRangeUntil)?.sourceRangeUntil||'';
     // A calendar file lists its cancelled days too. They only matter for plans that are saved here.
     // This view only adds new plans. A change to a saved occurrence,
@@ -59,8 +59,8 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
       if(related(raw)){changes++;continue}
       if(rows.length===500){cut=true;break}
       const r=Import.normalize(raw);r.sourceKey=raw.sourceKey||r.sourceKey;r.kind||='schedule';if(!written)r.title=tidy(r.weekdays.length?r.title.replace(/\s+(every|each)\s+.*$/i,'').replace(/\s+(mỗi|hàng|thứ)\s+.*$/i,''):r.title);
-      if(r.kind==='schedule'&&!r.weekdays.length&&(!r.date||!r.time)&&r.evidence){const g=Capture.analyze(r.evidence,{typed:!picture});if(g){r.date||=g.date;r.time||=g.time;if(g.title)r.title=tidy(g.title)}}
-      if(r.title)r.title=r.title[0].toUpperCase()+r.title.slice(1);
+      if(r.kind==='schedule'&&!r.weekdays.length&&(!r.date||!r.time)&&r.evidence){const g=Capture.analyze(r.evidence,{typed:own});if(g){r.date||=g.date;r.time||=g.time;if(!written&&g.title)r.title=tidy(g.title)}}
+      if(!written&&r.title)r.title=r.title[0].toUpperCase()+r.title.slice(1);
       if(r.kind==='schedule'&&!r.duration&&!r.periods)r.duration=60;if(r.kind==='task'){r.effortMinutes||=120;r.leadDays||=3}
       const x={r,on:raw.operation!=='unknown'};if(look(x).moved)changes++;else rows.push(x);
     }

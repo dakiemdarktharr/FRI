@@ -8,7 +8,7 @@
  function temporary(){
   let state=null,last=Promise.resolve();
   const run=update=>{last=Promise.resolve().then(()=>{state=State.validate(update(state&&State.clone(state)));return {state:State.clone(state),revision:0}});return last};
-  return {loadState:async()=>({state:state&&State.clone(state),revision:0}),saveState:(base,next)=>run(current=>State.merge(current,base,next)),transaction:run,settled:()=>last,onState:()=>()=>{}};
+  return {loadState:async()=>({state:state&&State.clone(state),revision:0}),saveState:(base,next,replace=false)=>run(current=>State.merge(current,base,next,replace)),transaction:run,settled:()=>last,onState:()=>()=>{}};
  }
  function create({name='fri-calendar-v2',key='fri-web-calendar-v1',indexedDB=siteDatabase(),storage=siteStorage(),BroadcastChannel=root.BroadcastChannel}={}){
   let database=null,opening=null,initialized=false,lost=false,lastOperation=Promise.resolve(),queue=Promise.resolve(),closed=false;
@@ -84,7 +84,7 @@
   }
   return {
    loadState:()=>loadState().catch(error=>{throw storage?.blocked?Object.assign(Error(error.message),{code:'FRI_STORAGE_BLOCKED'}):error}),
-   saveState(base,next){let before,after;try{before=base&&State.validate(base);after=State.validate(next)}catch(error){return Promise.reject(error)}return enqueue(current=>State.merge(current,before,after))},
+   saveState(base,next,replace=false){let before,after;try{before=base&&State.validate(base);after=State.validate(next)}catch(error){return Promise.reject(error)}return enqueue(current=>State.merge(current,before,after,replace))},
    transaction(update){return enqueue(update)},
    startFrom,
    settled(){return lastOperation},

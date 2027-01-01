@@ -42,7 +42,7 @@ function createStore(directory,crypto){
    return this.read();
   },
   read(){return {state:state&&clone(state),revision}},
-  commit(base,next){let before,after;try{before=base&&validate(base);after=validate(next)}catch(error){return Promise.reject(error)}return enqueue(current=>merge(current,before,after))},
+  commit(base,next,replace=false){let before,after;try{before=base&&validate(base);after=validate(next)}catch(error){return Promise.reject(error)}return enqueue(current=>merge(current,before,after,replace))},
   // Recompute an action against the latest state inside the same write queue.
   // A calendar edit queued before Day cannot be overwritten by a stale suggestion.
   transaction(update){return enqueue(update)},

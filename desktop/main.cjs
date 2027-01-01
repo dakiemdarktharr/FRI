@@ -155,7 +155,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     ipcMain.handle('fri:updates',(e,action='check')=>{trusted(e);return updates.call(action)});
     services=createServices({store,changed});
     ipcMain.handle('fri:load-state',e=>{trusted(e);return store.read()});
-    ipcMain.handle('fri:save-state',async(e,base,next)=>{trusted(e);const result=await store.commit(base,next);changed();return result});
+    ipcMain.handle('fri:save-state',async(e,base,next,replace)=>{trusted(e);const result=await store.commit(base,next,replace===true);changed();return result});
     ipcMain.handle('fri:inline-create',async(e,input,text)=>{trusted(e);const core=require('./ui/inline-capture.cjs'),proposal=core.analyze(text);if(!proposal)throw Error('Không còn dữ kiện lịch hợp lệ.');let result;try{await store.transaction(current=>{result=core.addToState(current,input,proposal,require('node:crypto').randomUUID());return result.state})}catch(error){return {error:error.message,code:error.code||'INVALID_DRAFT'}}changed();return result});
     ipcMain.handle('fri:widget',e=>{trusted(e);return widgets.select()});
     ipcMain.handle('fri:service',async(e,action,input)=>{trusted(e);return services.call(action,input)});

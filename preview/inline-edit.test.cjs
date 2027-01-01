@@ -86,3 +86,12 @@ for(const hours of ['1.5','1,5'])test('review: Vietnamese decimal estimate '+hou
  const r=require('./inbox.cjs').parse(text).rows[0],p=parse(text);
  assert.deepEqual([r.time,r.duration,p?.time,p?.duration],['09:00',90,'09:00',90]);
 });
+
+test('notice: day after tomorrow works with or without the article',()=>{
+ for(const phrase of ['day after tomorrow','the day after tomorrow']){
+  const text='Meet John '+phrase+' at 10 am',p=Core.analyzeEdit(text,{typed:true,caret:text.length,now:+new Date('2030-01-01T09:00:00')});
+  assert.deepEqual([p.title,p.date,p.time],['Meet John','2030-01-03','10:00']);
+  const row=require('./source-intent.cjs').extract(text,{sourceTimestamp:'2030-01-01T09:00:00'});
+  assert.equal(row.date,'2030-01-03');assert.ok(!row.title.includes('day after'));
+ }
+});

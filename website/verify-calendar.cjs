@@ -423,6 +423,20 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await titles(page,['Alpha','Lecture']);
   });
 
+  scenario('notice: a text file has no known authoring date',[A],async c=>{
+    const page=await tab(c);await bring(page,'old.txt','Meeting tomorrow 10:00 60 min');
+    assert.equal(await page.locator('.rows [name=date]').inputValue(),'');assert.equal(await page.locator('#add-all').isDisabled(),true);
+    await page.locator('.rows [name=date]').fill('2030-01-08');await page.locator('.rows [name=date]').blur();
+    await page.locator('#add-all').click();await until(()=>saved(page),ts=>ts.some(t=>t.date==='2030-01-08'),'explicit text file date saved');
+  });
+  scenario('notice: preserve title case from a table',[A],async c=>{
+    const page=await tab(c);await bring(page,'a.csv','title,date,time,duration\niOS,2030-01-04,09:00,30\neBay,2030-01-05,09:00,30\n');
+    await page.locator('#add-all').click();await titles(page,['Alpha','iOS','eBay']);
+  });
+  scenario('notice: preserve title case from a calendar',[A],async c=>{
+    const page=await tab(c);await bring(page,'a.ics',ics([lecture().map(v=>v==='SUMMARY:Lecture'?'SUMMARY:iOS':v)]));
+    await page.locator('#add-all').click();await titles(page,['Alpha','iOS']);
+  });
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
   scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{

@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('friDesktop', {
   setGlass: enabled => invoke('fri:glass', enabled),
   openExternal: url => invoke('fri:external', url),
   loadState:()=>invoke('fri:load-state'),
-  saveState:(base,next)=>invoke('fri:save-state',base,next),
+  saveState:(base,next,replace=false)=>invoke('fri:save-state',base,next,replace),
   openUsageGuide:()=>invoke('fri:guide-open'),
   finishUsageGuide:action=>invoke('fri:guide-finish',action),
   takeStartAction:()=>invoke('fri:take-start-action'),

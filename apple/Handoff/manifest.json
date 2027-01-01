@@ -340,12 +340,12 @@
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-actions.cjs",
       "mode": "utf8-lf",
-      "sha256": "b8564cd8710fcd93caeb31cede7ed872f4b6153ad04a3c7360fc6e0882453e50"
+      "sha256": "c92aa6c5905c85b25356944a365b28e019666b53676b8da42720fbe8ffd9e46b"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "30148b5ff4fcb6d3afc8f63a90b32d1b072803cf6027854688c683ee514a13a6"
+      "sha256": "b3bc859ec867d4e825139bd8120eb5bde22e3e2d60885447d5dec74088821453"
     },
     {
       "path": "apple/Packages/FRICore/Sources/FRICore/Resources/source-lifecycle.cjs",
@@ -555,7 +555,7 @@
     {
       "path": "desktop/main.cjs",
       "mode": "utf8-lf",
-      "sha256": "3d4eaeaa7ea7431c83fc1321c1940510482abceba1d88097571c1d1095c6c618"
+      "sha256": "7cab4e959a131b278daa8f1fa23c5e625bf018a7c1239e47c06f6e2a719e99c4"
     },
     {
       "path": "desktop/schedule-layout.cjs",
@@ -965,7 +965,7 @@
     {
       "path": "preview/app.js",
       "mode": "utf8-lf",
-      "sha256": "3dbd950ada02bd4ff4ae704e8754af6758a79621174b424aacd6293545973ed6"
+      "sha256": "7d88d7f433c7ffc49925b068b760e2254ce330fde2797f8e546c7ee6d3963f04"
     },
     {
       "path": "preview/backup.cjs",
@@ -1075,7 +1075,7 @@
     {
       "path": "preview/smart-intake.js",
       "mode": "utf8-lf",
-      "sha256": "fac777fcaadc6f47719bfaef9b14210b9630d9ccb07a559700b28c30ccd65571"
+      "sha256": "6eb35689106f1bff2b0968fc803f6ad2aac2187fec440e5bed3cdf2541d7f1bc"
     },
     {
       "path": "preview/sound.js",
@@ -1090,12 +1090,12 @@
     {
       "path": "preview/source-actions.cjs",
       "mode": "utf8-lf",
-      "sha256": "b8564cd8710fcd93caeb31cede7ed872f4b6153ad04a3c7360fc6e0882453e50"
+      "sha256": "c92aa6c5905c85b25356944a365b28e019666b53676b8da42720fbe8ffd9e46b"
     },
     {
       "path": "preview/source-intent.cjs",
       "mode": "utf8-lf",
-      "sha256": "30148b5ff4fcb6d3afc8f63a90b32d1b072803cf6027854688c683ee514a13a6"
+      "sha256": "b3bc859ec867d4e825139bd8120eb5bde22e3e2d60885447d5dec74088821453"
     },
     {
       "path": "preview/source-lifecycle.cjs",

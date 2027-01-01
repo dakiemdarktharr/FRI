@@ -29,7 +29,8 @@ const dateHelpers = ['dateKey', 'dateOf', 'shiftDate', 'minutes'].map(name =>
   requiredMatch(new RegExp(`^const ${name}=.*;$`, 'm'))).join('\n');
 const desktopSeed = requiredMatch(/^const demo=\[[\s\S]*?^const seed=.*;$/m);
 const desktopExport = requiredMatch(/^ if\(command==='export'\).*$/m);
-const desktopRestore = requiredMatch(/^\$\('#backup-file'\)\.addEventListener\('change',async e=>\{[\s\S]*?^\}\);/m);
+const desktopAdopt = requiredMatch(/^const adopt=stored=>.*;$/m);
+const desktopRestore = requiredMatch(/^const storedPreview=[\s\S]*?^\$\('#backup-file'\)\.addEventListener\('change',async e=>\{[\s\S]*?^\}\);/m);
 const desktopComplete = requiredMatch(/^const complete=raw=>.*$/m);
 
 async function exportInDesktop(state) {
@@ -48,23 +49,28 @@ async function restoreInDesktop(backup, expected) {
   // The initial state has different settings, so a restore that keeps any of
   // them is not mistaken for a complete one.
   let handler, confirmed = false, saved = false, toast = '';
-  const restoreButton = {};
+  const restoreButton = { isConnected: true };
   const original = { version: 1, tasks: [], settings: { retainedDesktopSetting: true }, finished: [] };
   const sandbox = {
     state: clone(original), today: '2026-11-23', escape: String,
-    window: { FriBackup: Backup, FriPalettes: require('../../brand/palettes.cjs') }, applySettings: () => {},
-    flush: async () => {}, restoreUndo: async () => {},
+    window: { FriState: require('../../desktop/calendar-state.cjs'), FriBackup: Backup, FriPalettes: require('../../brand/palettes.cjs') }, applySettings: () => {},
+    baseline: clone(original), modal: { open: true }, sourceQueue: Promise.resolve(),
+    settleSaves: async () => {}, flush: async () => {},
+    persistence: { saveState(base, next, replace) {
+      assert.equal(replace, true);
+      const state = sandbox.window.FriState.merge(original, base, next, replace);
+      validate(state); saved = true; return { state };
+    } },
     $: selector => {
       if (selector === '#backup-file') return { addEventListener: (_, callback) => { handler = callback; } };
       if (selector === '#restore-backup') return restoreButton;
       throw Error(`Unexpected desktop dependency: ${selector}`);
     },
     openModal: () => { confirmed = true; }, closeModal: () => {}, openDay: () => {}, render: () => {},
-    save: () => { validate(sandbox.state); saved = true; return true; },
     toast: message => { toast = message; }
   };
   vm.createContext(sandbox);
-  vm.runInContext(`${dateHelpers}\n${desktopSeed}\n${desktopComplete}\n${desktopRestore}`, sandbox);
+  vm.runInContext(`${dateHelpers}\n${desktopSeed}\n${desktopComplete}\n${desktopAdopt}\n${desktopRestore}`, sandbox);
   const json = JSON.stringify(backup);
   await handler({ target: { files: [{ size: Buffer.byteLength(json), text: async () => json }], value: 'fixture.json' } });
   if (expected === null) {
@@ -74,6 +80,7 @@ async function restoreInDesktop(backup, expected) {
   } else {
     assert.equal(confirmed, true, toast);
     await restoreButton.onclick();
+    await sandbox.sourceQueue;
     assert.equal(saved, true, toast);
     // Everything in the file is kept as it is; only fields it lacks get their default.
     const defaults = clone(vm.runInContext('seed()', sandbox));

@@ -47,6 +47,7 @@
    const sameSource=(a,b)=>L.stateFingerprint([{id:'source',...sourceValue(a)}])===L.stateFingerprint([{id:'source',...sourceValue(b)}]);
    if(!batch||!input.proposal?.rows?.length||input.proposal.rows.some(r=>!batch.rows.some(v=>v.sourceKey===r.sourceKey&&sameSource(v,r))))throw Error('Nguồn đã thay đổi. Mở lại bản xem trước.');
    const applied=L.apply(state.tasks,input.proposal,{now,history,allowConflicts:input.allowConflicts===true,allowManualOverwrite:input.allowManualOverwrite===true,allowSourceRevision:input.allowSourceRevision===true});
+   state.finished=(state.finished||[]).filter(d=>!applied.receipt.after.some(t=>t.date===d&&!t.done));
    state.tasks=applied.tasks;state.sourceHistory=[...history,applied.receipt];
    const keys=new Set(input.proposal.rows.map(r=>r.sourceKey));batch.rows=batch.rows.filter(r=>!keys.has(r.sourceKey));
    state.importQueue=state.importQueue.filter(b=>b.rows.length);
@@ -54,6 +55,7 @@
    const receipt=history.find(r=>r.id===input.receiptId&&r.operation!=='undo');
    if(!receipt||history.some(r=>r.undoOf===receipt.id))throw Error('Thao tác này đã được hoàn tác hoặc không còn trong lịch sử.');
    const reverted=L.undo(state.tasks,receipt,{now,allowConflicts:input.allowConflicts===true});
+   state.finished=(state.finished||[]).filter(d=>!reverted.receipt.after.some(t=>t.date===d&&!t.done));
    state.tasks=reverted.tasks;state.sourceHistory=[...history,reverted.receipt];
   }else if(input.action==='decide'){
    const row=(state.importQueue||[]).find(b=>b.id===input.batchId)?.rows.find(r=>r.sourceKey===input.sourceKey);

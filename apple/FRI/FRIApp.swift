@@ -567,7 +567,7 @@ final class FRICalendarSession {
                 guard sourceReadGeneration == generation else { return }
                 guard !result.rows.isEmpty else { throw SourceFailure(result.warnings.first ?? "No plans found in this source.") }
                 let planner = try SourcePlanner()
-                let candidates = try result.rows.prefix(500).map { try planner.normalized($0) }
+                let candidates = try planner.limitedRows(result.rows).map { try planner.normalized($0) }
                 let rows = try candidates.filter { row in
                     // A cancellation/update can refer to an older appointment.
                     // The lifecycle core must receive it to match and review it.

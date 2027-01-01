@@ -192,7 +192,7 @@
      if (!task.eventIdentity && clean(task.sourceKey).startsWith('ics:' + row.sourceUid + ':')) return true;
      const old = clean(task.sourceKey), key = old.startsWith(clean(row.sourceKey)) ? clean(row.sourceKey) : F.olderKey(clean(row.sourceKey));
      if (!key) return false;
-     if (row.sourceScope.startsWith('jsonld:') && !task.eventIdentity) return old === key || old.startsWith(key + ':');
+     if (row.sourceScope.startsWith('jsonld:') && !task.eventIdentity) return old === key || old.startsWith(key + ':') || old.startsWith(row.sourceUid + ':');
      if (row.sourceScope.startsWith('eventkit:')) return old === key || old.startsWith(key.endsWith(':') ? key : key + ':');
      return false;
     });

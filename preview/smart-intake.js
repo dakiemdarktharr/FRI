@@ -29,13 +29,26 @@ window.setupSmartIntake=function(api){
   async function extractSource(input,name,image){
    if(!valid())return;if(/^\s*BEGIN:VCALENDAR/i.test(input)){const result=window.FriCalendarSource.parseCalendar(input,{sourceScope:batch.scope||'file:'+name});batch.rows.push(...result.events.map(F.normalize));batch.warnings.push(...result.warnings);localSources++;return}if(/\.ics$/i.test(name))throw Error('Tệp lịch không hợp lệ.');let clean=input,ocr;
    if(image){try{const recognized=await service('ocr',image);ocr=recognized;clean=recognized.text||'';batch.warnings.push(...(recognized.warnings||[]))}catch(error){if(!useAI)throw error}if(!valid())return}
-   if(/<html|<body|<!doctype/i.test(input)){const structured=window.FriDomain.parseJsonLd(input);if(structured.length){batch.rows.push(...structured.map(v=>{const d=v.instant?new Date(v.instant):null,end=v.endInstant?new Date(v.endInstant):null,date=d?F.day(d):v.date,time=d?window.FriPlanning.time(d.getHours()*60+d.getMinutes()):Number.isInteger(v.start)?window.FriPlanning.time(v.start):'';return F.normalize({...(v.canceled?{operation:'cancel',targetTitle:v.title,targetDate:date,targetTime:time}:{}),title:v.title,kind:v.kind==='deadline'?'deadline':'schedule',date,time,dueDate:v.kind==='deadline'?date:'',dueTime:v.kind==='deadline'?time:'',duration:d&&end?(end-d)/60000:v.end-v.start,location:v.location,evidence:v.canceled?'EventCancelled · '+v.evidence:v.evidence,sourceKey:v.sourceKey})}));localSources++;return}const doc=new DOMParser().parseFromString(input,'text/html');doc.querySelectorAll('script,style,form,nav,header,footer,noscript').forEach(el=>el.remove());clean=doc.body.innerText||doc.body.textContent||'';}
+   if(/<html|<body|<!doctype|<script\b[^>]*application\/ld\+json/i.test(input)){
+    // Use the same scoped event identity, revision and status as Apple. Do not
+    // send unrelated page markup through the bounded structured-data reader.
+    const scripts=input.match(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\s*>/gi);
+    if(scripts){
+     const sourceScope=batch.scope||(/^https:\/\//i.test(name)?'url:':'file:')+name;
+     const structured=window.FriNativeSource.structuredEvents(scripts.join('\n'),{sourceScope});
+     batch.warnings.push(...structured.warnings);
+     if(structured.rows.length){
+      batch.rows.push(...structured.rows.map(row=>({...row,sourceKey:row.eventIdentity||row.sourceKey})));
+      localSources++;return
+     }
+    }
+    const doc=new DOMParser().parseFromString(input,'text/html');doc.querySelectorAll('script,style,form,nav,header,footer,noscript').forEach(el=>el.remove());clean=doc.body.innerText||doc.body.textContent||'';}
    const parsed=I.parse(clean,name,{sourceTimestamp:batch.sourceTimestamp,ocr});batch.warnings.push(...parsed.warnings);if(parsed.rows.length){if(image)for(const row of parsed.rows){if(evidenceImages.size>=12)evidenceImages.delete(evidenceImages.keys().next().value);evidenceImages.set(row.evidence,image)}batch.rows.push(...parsed.rows);localSources++;return}if(!clean.trim()&&!image)throw Error('Không đọc được văn bản từ nguồn này.');if(!useAI)throw Error(image?'Chưa đọc đủ dữ kiện từ ảnh. Chọn ảnh rõ hơn, dán văn bản hoặc dùng ICS.':'Chưa tìm được lịch có ngày. Hãy dùng ICS hoặc bổ sung ngày trong văn bản.');
    update('Day · Đang đọc nguồn phức tạp',completed/total);const result=await service('ai-extract',{text:clean.slice(0,60000),image});if(!valid())return;modelCalls++;const proposed=image?window.FriSourceIntent.withOcrEvidence(result.events,{text:clean||''}):result.events;if(image)for(const row of proposed){if(evidenceImages.size>=12)evidenceImages.delete(evidenceImages.keys().next().value);evidenceImages.set(row.evidence,image)}batch.rows.push(...proposed.map(F.normalize));batch.warnings.push(...result.warnings);
   }
   async function collect(input,name,image){
    // A calendar is read from today onwards, so yesterday's reading is not today's.
-   const day=/^\s*BEGIN:VCALENDAR/i.test(input)?F.day(new Date())+'|':'',bytes=new TextEncoder().encode((day||image?'v8-calendar-day|':'v9-source-intent|')+day+(batch.scope||'')+'|'+(batch.sourceTimestamp||'')+'|'+(image||input)+'|'+name),digest=await crypto.subtle.digest('SHA-256',bytes),key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join(''),cache=getState().importCache||[];
+   const day=/^\s*BEGIN:VCALENDAR/i.test(input)?F.day(new Date())+'|':'',bytes=new TextEncoder().encode((day?'v8-calendar-day|':'v10-source-intent|')+day+(batch.scope||'')+'|'+(batch.sourceTimestamp||'')+'|'+(image||input)+'|'+name),digest=await crypto.subtle.digest('SHA-256',bytes),key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join(''),cache=getState().importCache||[];
    const hit=cache.find(c=>c.key===key);if(hit){batch.rows.push(...hit.rows.map(F.normalize));batch.warnings.push(...hit.warnings);localSources++;return}
    const before=batch.rows.length,warn=batch.warnings.length;await extractSource(input,name,image);if(valid()&&batch.rows.length>before){const entry={key,rows:batch.rows.slice(before).map(F.normalize),warnings:batch.warnings.slice(warn)};if(JSON.stringify(entry).length<200000)getState().importCache=[entry,...cache].slice(0,12)}
   }

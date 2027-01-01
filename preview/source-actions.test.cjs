@@ -160,3 +160,42 @@ test('undo of an import can be saved by the calendar store',async()=>{
  const undone=mutate(s,{action:'undo',receiptId:s.sourceHistory[0].id});
  State.validate(undone);assert.deepEqual(undone.tasks,[]);
 });
+
+for(const message of ['No meeting 2030-01-02 10:00 60 min','Không họp nhóm 2030-01-02 10:00 60 phút','Không có cuộc họp 2030-01-02 10:00 60 phút',
+ 'Họp nhóm 2030-01-02 10:00 60 phút\nĐã hủy','Meeting 2030-01-02 10:00 60 min\nCanceled',
+ 'Meeting 2030-01-02 10:00 60 min\nCancelled','Họp nhóm 2030-01-02 10:00 60 phút\nBị huỷ',
+ 'Meeting 2030-01-02 10:00 60 min (canceled)','Họp nhóm 2030-01-02 10:00 60 phút\n(đã hủy)','Meeting 2030-01-02 10:00 60 min\nStatus: Cancelled']){
+ test('a negative or cancelled notice cannot add '+JSON.stringify(message),()=>{
+  const rows=I.parse(message,'notice.txt').rows;
+  assert.equal(prepare(state(),'negative',rows).tasks.length,0);
+ });
+}
+for(const choice of ['10 am or 2 pm','10am or 2pm','10:00 or 2 pm','10h hoặc 14h','10 or 2 pm','10 or 2pm','10 am or 2']){
+ test('alternative hours require a decision: '+choice,()=>{
+  const rows=I.parse('Study 2030-01-02 '+choice+' for 60 min','notice.txt').rows;
+  const s=prepare(state(),'options',rows);
+  assert.equal(s.tasks.length,0);assert.equal(s.importQueue[0].rows[0].operation,'unknown');
+ });
+}
+for(const separate of [false,true])test('equal deadlines prioritize the larger assignment in '+(separate?'separate batches':'one batch'),()=>{
+ const small={title:'Small',kind:'task',dueDate:'2030-01-01',dueTime:'10:00',effortMinutes:15,leadDays:1},big={...small,title:'Big',effortMinutes:60};
+ const rows=I.parse(JSON.stringify([small,big]),'tasks.json').rows;
+ const staged=separate?queue(queue(state(),'one',[rows[0]]),'two',[rows[1]]):queue(state(),'one',rows);
+ const s=A.mutate(staged,{action:'prepare'},{now:+new Date('2030-01-01T08:00:00')});
+ assert.deepEqual(s.tasks.filter(t=>t.kind==='deadline').map(t=>t.title),['Big']);
+ assert.equal(s.importQueue[0].rows[0].title,'Small');
+});
+for(const offset of [0,1,2])test('all parts of a split ICS wait when part '+offset+' clashes',async()=>{
+ const items=await read(calendar(['UID:night','DTSTAMP:20261202T000000Z','SUMMARY:Night','DTSTART:20261204T230000','DTEND:20261206T010000']));
+ const busy={id:'busy',title:'Busy',kind:'schedule',date:items[offset].date,time:items[offset].time,duration:30};
+ const s=prepare({...state(),tasks:[busy]},'night',items);
+ assert.deepEqual(s.tasks,[busy]);assert.equal(s.importQueue[0].rows.length,3);
+ s.tasks=[];const ready=mutate(s,{action:'prepare'});
+ assert.deepEqual(ready.tasks.map(task=>task.duration),[60,1440,60]);assert.equal(ready.importQueue.length,0);
+});
+
+test('a pending assignment without optional evidence still participates in planning',()=>{
+ const rows=[{title:'Essay',kind:'task',dueDate:'2030-01-01',dueTime:'10:00',effortMinutes:15,leadDays:1}];
+ const s=A.mutate(queue(state(),'raw',rows),{action:'prepare'},{now:+new Date('2030-01-01T08:00:00')});
+ assert.equal(s.tasks.find(t=>t.kind==='deadline').title,'Essay');
+});

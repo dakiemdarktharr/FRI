@@ -171,6 +171,13 @@ public final class SourcePlanner {
         return try call("FriNativeSource", "eventKit", [argument(rows)], as: SourceRead.self)
     }
 
+    // Several individually complete files may exceed the cap together. Preserve
+    // event boundaries and narrow the last series before filtering past rows.
+    public func limitedRows(_ rows: [SourceRow]) throws -> [SourceRow] {
+        guard rows.count > 500 else { return rows }
+        return try call("FriImport", "limitRows", [argument(rows), 500], as: [SourceRow].self)
+    }
+
     public func normalized(_ row: SourceRow, userDecision: Bool = false) throws -> SourceRow {
         try call("FriImport", "normalize", [argument(row), ["userDecision": userDecision]], as: SourceRow.self)
     }

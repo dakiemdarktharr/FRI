@@ -31,8 +31,8 @@
   const intent=Intent.classify(raw.evidence||raw.intentEvidence||raw.title,raw.operation);
   // A calendar states its operation in STATUS, METHOD and dates. An event named “Hủy hợp đồng” is no request to cancel.
   if((/^ics:/.test(raw.eventIdentity)||/^eventkit:/.test(raw.sourceScope))&&Intent.operations.includes(raw.operation)&&intent.operation!==raw.operation)Object.assign(intent,{operation:raw.operation,intentReason:'Thao tác được nguồn khai báo; cần đối chiếu lịch trước khi áp dụng.'});
-  if(raw.operationDecision&&raw.operationDecision.evidenceHash!==hash(raw.evidence))Object.assign(intent,{operation:'unknown',intentReason:'Nguồn đã đổi sau lần xác nhận. Hãy xác nhận lại thao tác.'});
-  if(options.userDecision===true&&raw.operationDecision?.evidenceHash===hash(raw.evidence)&&Intent.operations.includes(raw.operationDecision?.operation))Object.assign(intent,{operation:raw.operationDecision.operation,intentReason:'Người dùng đã xác nhận thao tác cho nguồn này.'});
+  if(raw.operationDecision&&(typeof raw.evidence!=='string'||raw.operationDecision.evidenceHash!==hash(raw.evidence)))Object.assign(intent,{operation:'unknown',intentReason:'Nguồn đã đổi sau lần xác nhận. Hãy xác nhận lại thao tác.'});
+  if(options.userDecision===true&&typeof raw.evidence==='string'&&raw.operationDecision?.evidenceHash===hash(raw.evidence)&&Intent.operations.includes(raw.operationDecision?.operation))Object.assign(intent,{operation:raw.operationDecision.operation,intentReason:'Người dùng đã xác nhận thao tác cho nguồn này.'});
   const n=(v,max)=>Number.isInteger(v)&&v>0&&v<=max?v:0;
   const meta=provenance(raw);delete meta.ocrReview;delete meta.fieldDecisions;
   return {...meta,...reviewMetadata(raw,options.userDecision===true),...intent,title:text(raw.title),kind:['schedule','deadline','task'].includes(raw.kind)?raw.kind:'',date:validDate(raw.date)?raw.date:'',time:validTime(raw.time)?raw.time:'',duration:n(raw.duration,1440),dueDate:validDate(raw.dueDate)?raw.dueDate:'',dueTime:validTime(raw.dueTime)?raw.dueTime:'',effortMinutes:n(raw.effortMinutes,525600),leadDays:n(raw.leadDays,366),periods:n(raw.periods,30),periodMinutes:n(raw.periodMinutes,180),weekdays:[...new Set((Array.isArray(raw.weekdays)?raw.weekdays:[]).filter(v=>Number.isInteger(v)&&v>=0&&v<7))],repeatFrom:validDate(raw.repeatFrom)?raw.repeatFrom:'',repeatUntil:validDate(raw.repeatUntil)?raw.repeatUntil:'',location:text(raw.location,200),evidence:text(raw.evidence,1200),sourceKey:sourceKey(raw.sourceKey),notes:text(raw.notes,1000),allDay:raw.allDay===true};
@@ -83,6 +83,7 @@
   if(root.FriSourceLifecycle)t.sourceBaseline=root.FriSourceLifecycle.contentFingerprint(t);return t;
  }
  function overlap(a,b){return a.date===b.date&&a.duration>0&&b.duration>0&&minutes(a.time)<minutes(b.time)+b.duration&&minutes(b.time)<minutes(a.time)+a.duration}
+ const byDeadline=(a,b)=>stamp(a.dueDate,a.dueTime)-stamp(b.dueDate,b.dueTime)||b.effortMinutes-a.effortMinutes||a.title.localeCompare(b.title);
  function plan(input,existing=[],options={}){
   const now=options.now??Date.now(),today=day(new Date(now)),workStart=options.workStart??540,workEnd=options.workEnd??1080,chunk=options.sessionMinutes??60,breakMinutes=options.breakMinutes??10;
   if(!(Number.isInteger(workStart)&&Number.isInteger(workEnd)&&workStart>=0&&workEnd<=1440&&workStart<workEnd&&Number.isInteger(chunk)&&chunk>=15&&chunk<=240&&Number.isInteger(breakMinutes)&&breakMinutes>=0&&breakMinutes<=120))throw Error('Choose a valid work window and session length.');
@@ -108,7 +109,7 @@
     let left=r.duration,date=d,start=minutes(r.time),piece=0;while(left){const take=Math.min(left,1440-start);const t=task(r,date,time(start),take,'schedule','',piece++);t.seriesKey=r.sourceKey||'series-'+hash(r.title+'|'+r.time);if(stamp(date,time(start))+take*60000>now)add(t);else skipped.push({title:r.title,reason:'Already past'});left-=take;date=shift(date,1);start=0;}
    }
   }
-  pending.sort((a,b)=>stamp(a.dueDate,a.dueTime)-stamp(b.dueDate,b.dueTime)||b.effortMinutes-a.effortMinutes||a.title.localeCompare(b.title));
+  pending.sort(byDeadline);
   for(const r of pending){
    const deadline=task(r,r.dueDate,r.dueTime,0,'deadline');if(keys.has(key(deadline))||sources.has(deadline.sourceKey)||savedBefore(deadline)){skipped.push({title:r.title,reason:'Already on your calendar'});continue}
    const due=stamp(r.dueDate,r.dueTime),first=shift(r.dueDate,-r.leadDays),blocks=[],occupied=[...existing,...tasks,...reservedBreaks];let left=r.effortMinutes;
@@ -138,5 +139,5 @@
   for(const r of kept)if(cut(r)&&r.sourceOccurrenceStart>(until.get(r.seriesIdentity)||''))until.set(r.seriesIdentity,r.sourceOccurrenceStart);
   return kept.map(r=>cut(r)?{...r,sourceRangeUntil:until.get(r.seriesIdentity)}:r);
  }
- const api={normalize,missing,reviewMissing,confirmField,past,plan,plain,day,shift,validDate,validTime,stamp,key,hash,olderKey,limitRows};if(typeof module==='object')module.exports=api;else root.FriImport=api;
+ const api={byDeadline,normalize,missing,reviewMissing,confirmField,past,plan,plain,day,shift,validDate,validTime,stamp,key,hash,olderKey,limitRows};if(typeof module==='object')module.exports=api;else root.FriImport=api;
 })(typeof window==='undefined'?globalThis:window);

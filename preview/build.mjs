@@ -29,7 +29,7 @@ for(const file of ['backup.cjs','inbox.cjs','import-plan.cjs','source-intent.cjs
 const reliable=[];for(const file of ['../desktop/calendar-state.cjs','backup.cjs','calendar-export.cjs','browser-store.cjs','source-lifecycle.cjs','source-actions.cjs','health.cjs'])reliable.push(await readFile(path.join(here,file),'utf8'));
 const reliableScript=reliable.join('\n');
 const inbox=await readFile(path.join(here,'inbox.cjs'),'utf8'),feed=await readFile(path.join(here,'feed.js'),'utf8');
-const smartIntake=await readFile(path.join(here,'smart-intake.js'),'utf8');
+const smartIntake=await readFile(path.join(here,'../apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs'),'utf8')+'\n'+await readFile(path.join(here,'smart-intake.js'),'utf8');
 const index=await readFile(path.join(here,'../index.html'),'utf8');
 const domain=[...index.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].find(m=>/const FriDomain\s*=/.test(m[1]))[1]+'\nwindow.FriDomain=FriDomain;';
 const planning=await readFile(path.join(here,'planning.cjs'),'utf8'),intake=await readFile(path.join(here,'intake.js'),'utf8');

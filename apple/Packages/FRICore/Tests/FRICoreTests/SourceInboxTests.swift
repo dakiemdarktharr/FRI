@@ -113,3 +113,18 @@ import Testing
     #expect(last["sourceRangeUntil"] == last["sourceOccurrenceStart"])
     #expect(!read.warnings.isEmpty)
 }
+
+@Test func combinedFilesLimitTheLastSeriesBeforePastRowsAreRemoved() throws {
+    let planner = try SourcePlanner(), now = try #require(CalendarClock.date("2030-01-01"))
+    let old = try planner.read("Old 2028-01-01 10:00 60 min", name: "a.txt", now: now)
+    let past = try #require(old.rows.first)
+    let text = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:n\nSUMMARY:Class\nDTSTART:20300102T100000\nDURATION:PT1H\nRRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nEND:VCALENDAR"
+    let series = try planner.read(text, name: "n.ics", now: now)
+    #expect(series.rows.count == 3)
+    let rows = try planner.limitedRows(Array(repeating: past, count: 499) + series.rows)
+    let future = try rows.filter { try !planner.past($0, now: now) }
+    #expect(future.count == 1)
+    let first = try #require(future.first)
+    #expect(first["sourceOccurrenceStart"] != nil)
+    #expect(first["sourceRangeUntil"] == first["sourceOccurrenceStart"])
+}

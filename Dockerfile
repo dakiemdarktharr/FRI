@@ -12,6 +12,7 @@ COPY index.html index.html
 COPY brand/ brand/
 COPY integrations/ integrations/
 COPY apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js apple/Packages/FRICore/Sources/FRICore/Resources/meeting-agent.js
+COPY apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs apple/Packages/FRICore/Sources/FRICore/Resources/native-source.cjs
 RUN npm run build --prefix preview
 RUN node website/build.mjs
 

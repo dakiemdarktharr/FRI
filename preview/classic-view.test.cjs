@@ -174,3 +174,31 @@ test('cancelled HTML events are never automatically added with active ones',asyn
  await p.locator('#source-intake [type=submit]').click();await p.waitForFunction(()=>!FRI_INBOX.busy&&!document.querySelector('#source-intake'));
  assert.deepEqual((await state(p)).tasks.map(t=>t.title),['Lab']);
 });
+
+async function htmlEvent(p,status,hour=10,name='Review'){
+ const event={'@type':'Event','@id':'e1',name,startDate:'2030-01-07T'+hour+':00:00+07:00',endDate:'2030-01-07T'+(hour+1)+':00:00+07:00',eventStatus:status};
+ const html='<html><script type="application/ld+json">'+JSON.stringify(event)+'</script></html>';
+ await p.evaluate(()=>FRI_COMMAND('intake'));await p.locator('[name=files]').setInputFiles({name:'schedule.html',mimeType:'text/html',buffer:Buffer.from(html)});
+ await p.locator('#source-intake [type=submit]').click();await p.waitForFunction(()=>!FRI_INBOX.busy&&!document.querySelector('#source-intake'));
+}
+for(const status of ['EventRescheduled','EventScheduled'])test('HTML changed event awaits review: '+status,async t=>{
+ const open=await classic(t,calendar([])),p=await open();await htmlEvent(p,'EventScheduled');await p.keyboard.press('Escape');
+ await htmlEvent(p,'https://schema.org/'+status,14,'New review');
+ assert.deepEqual((await state(p)).tasks.map(t=>[t.title,t.time]),[['Review','10:00']]);
+ const original=(await state(p)).tasks[0],confirm=p.locator('#source-revision-confirm');
+ assert.equal(await confirm.isChecked(),false);await confirm.check();
+ await p.locator('#apply-source-change').click();await p.waitForFunction(()=>!document.querySelector('#modal').open);
+ const saved=await state(p);assert.equal(saved.tasks[0].id,original.id);
+ assert.deepEqual(saved.tasks.map(t=>[t.title,t.time]),[['New review','14:00']]);
+});
+for(const status of ['https://schema.org/EventPostponed',{'@id':'EventPostponed'},'EventRescheduled'])test('HTML unconfirmed status stays in Sources: '+JSON.stringify(status),async t=>{
+ const open=await classic(t,calendar([])),p=await open();await htmlEvent(p,status);
+ const s=await state(p);assert.equal(s.tasks.length,0);assert.equal(s.importQueue[0].rows.length,1);
+});
+
+test('HTML changes to an older unscoped import wait for explicit linking',async t=>{
+ const old=task('old','Review','10:00',60,{date:'2030-01-07',sourceKey:'e1:2030-01-07:10:00:schedule'});
+ const open=await classic(t,calendar([old])),p=await open();await htmlEvent(p,'EventScheduled',14);
+ const s=await state(p);assert.deepEqual(s.tasks.map(t=>t.id),['old']);
+ assert.deepEqual(s.importQueue[0].rows[0].candidates.map(t=>t.id),['old']);
+});

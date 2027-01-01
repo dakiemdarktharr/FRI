@@ -54,14 +54,29 @@
   const accept=(task,entry)=>{accepted.push(task);createdSources.push({taskId:task.id,batchId:entry.batch,row:entry.row})};
   const hold=(entry,reason)=>{const key=entry.batch+'|'+entry.row.sourceKey;const old=held.get(key);held.set(key,{...entry,reasons:[...new Set([...(old?.reasons||[]),reason])]})};
   // Fixed rows are resolved before flexible work, so work never displaces a class.
+  // A calendar reader can emit one row per day of a single occurrence.
+  // Check all parts before committing any of them, without grouping other weeks.
+  const fixed=new Map();
   for(const entry of records.filter(e=>e.row.kind!=='task')){
-   const result=F.plan([entry.row],[...existing,...accepted],entry.settings);skipped.push(...result.skipped);result.issues.forEach(i=>hold(entry,i.reason));
-   const clash=t=>[...existing,...accepted].find(other=>overlap(t,other));
-   // Both sides of midnight are one calendar event: with only one side saved, the other would count as already added.
-   const together=!!entry.row.eventIdentity&&!entry.row.weekdays.length&&result.tasks.some(clash);
-   for(const t of result.tasks){const collision=clash(t);if(collision)hold(entry,t.date+' '+t.time+' overlaps '+collision.title);else if(!together)accept(t,entry)}
+   const key=entry.row.eventIdentity&&!entry.row.weekdays.length?JSON.stringify([entry.batch,entry.row.eventIdentity]):entry;
+   if(!fixed.has(key))fixed.set(key,[]);
+   fixed.get(key).push(entry);
   }
-  const flexible=records.filter(e=>e.row.kind==='task').sort((a,b)=>F.stamp(a.row.dueDate,a.row.dueTime)-F.stamp(b.row.dueDate,b.row.dueTime)),breaks=[];
+  for(const parts of fixed.values()){
+   if(parts.length>1){
+    const group=F.plan(parts.map(p=>p.row),[...existing,...accepted],parts[0].settings);
+    const conflict=group.conflicts[0],reason=group.issues[0]?.reason||(conflict&&conflict.task.date+' '+conflict.task.time+' overlaps '+conflict.other.title);
+    if(reason){for(const part of parts)hold(part,reason);continue}
+   }
+   for(const entry of parts){
+    const result=F.plan([entry.row],[...existing,...accepted],entry.settings);skipped.push(...result.skipped);result.issues.forEach(i=>hold(entry,i.reason));
+    const clash=t=>[...existing,...accepted].find(other=>overlap(t,other));
+    // Both sides of midnight are one calendar event: with only one side saved, the other would count as already added.
+    const together=!!entry.row.eventIdentity&&!entry.row.weekdays.length&&result.tasks.some(clash);
+    for(const t of result.tasks){const collision=clash(t);if(collision)hold(entry,t.date+' '+t.time+' overlaps '+collision.title);else if(!together)accept(t,entry)}
+   }
+  }
+  const flexible=records.filter(e=>e.row.kind==='task').sort((a,b)=>F.byDeadline(a.row,b.row)),breaks=[];
   for(const entry of flexible){const result=F.plan([entry.row],[...existing,...accepted,...breaks],entry.settings);result.tasks.forEach(t=>accept(t,entry));skipped.push(...result.skipped);result.issues.forEach(i=>hold(entry,i.reason));for(const t of result.tasks.filter(t=>t.assignmentKey)){const end=F.stamp(t.date,t.time)+t.duration*60000,d=new Date(end),minutes=d.getHours()*60+d.getMinutes(),rest=Math.min(entry.settings.breakMinutes??10,1440-minutes);if(rest&&F.day(d)===t.date)breaks.push({title:'Break',date:t.date,time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),duration:rest})}}
   const remaining=batches.map(b=>({...b,rows:[...held.values()].filter(e=>e.batch===b.id).map(e=>({...e.row,holdReasons:e.reasons})),status:'attention'})).filter(b=>b.rows.length);
   accepted.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));

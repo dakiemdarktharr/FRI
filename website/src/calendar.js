@@ -20,21 +20,26 @@ function sample(){
 }
 // The calendar outlives the page: going home and back does not reload it.
 let store=null,cal=null,saved=null,mode='',loading=null,trouble=null,onChange=()=>{};
-// What is being typed stays with this tab until it is saved or dropped: the plan in the editor, a
-// plan on its way into the calendar, the sentence in the box below and the text to import. It
+// What is being typed stays with this tab until it is saved or dropped: the plan in the editor,
+// plans on their way into the calendar, the sentence in the box below and the text to import. It
 // comes back after another page, the classic view or a reload.
-const sound=p=>!!p&&typeof p.id==='string'&&typeof p.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&/^\d\d:\d\d$/.test(p.time)&&Number.isFinite(p.duration),line=v=>typeof v==='string'?v:'';
+const sound=p=>!!p&&typeof p.id==='string'&&typeof p.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&iso(date(p.date))===p.date&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)&&Number.isFinite(p.duration)&&['undefined','string'].includes(typeof p.category),line=v=>typeof v==='string'?v:'';
+const whole=p=>({...p,category:p.category||'Personal'});
 let typed=(()=>{let v;try{v=JSON.parse(session.get('fri-typed'))}catch{}const {plan,next}=v||{};
-  return {plan:sound(plan?.draft)&&(!plan.base||sound(plan.base))&&plan.start?plan:null,next:sound(next?.plan)?next:null,dock:line(v?.dock),paste:line(v?.paste)}})();
+  return {plan:sound(plan?.draft)&&(!plan.base||sound(plan.base))&&sound(plan.start)?{...plan,draft:whole(plan.draft)}:null,next:(Array.isArray(next)?next:[]).filter(n=>sound(n?.plan)).map(n=>({plan:whole(n.plan),moves:!!n.moves,text:line(n.text)})),dock:line(v?.dock),paste:line(v?.paste)}})();
 let kept=true,loose=false,reread=true,say=()=>{}; // loose: plans that exist only on this page
+const flying=new Set(); // plans being saved right now
 function keep(change){
-  typed={...typed,...change};const any=typed.plan||typed.next||typed.dock.trim()||typed.paste.trim();
+  typed={...typed,...change};const any=typed.plan||typed.next.length||typed.dock.trim()||typed.paste.trim(),could=kept;
   if(!any)session.drop('fri-typed');kept=!any||session.set('fri-typed',JSON.stringify(typed));guard();
+  if(could&&!kept&&!$('#edit'))say(riskText()); // the editor shows it next to its buttons
 }
+const waits=n=>keep({next:[...typed.next.filter(x=>x.plan.id!==n.plan.id),n]}),arrived=id=>{if(typed.next.some(x=>x.plan.id===id))keep({next:typed.next.filter(x=>x.plan.id!==id)})};
 // Where nothing can be kept, the browser asks before the page goes away.
 const atRisk=()=>!kept||loose,riskText=()=>t(kept?'memoryLeave':'cannotKeep');
 function hold(e){e.preventDefault();e.returnValue='';say(riskText())}
 const guard=()=>(atRisk()?addEventListener:removeEventListener)('beforeunload',hold);
+const alone=()=>{loose=mode==='memory'&&cal.tasks.length>0;guard()};
 function load(){
   return loading||=(async()=>{
     try{store=Store.create();const r=await store.loadState();saved=r.state;cal=r.state||sample();mode=r.state?'saved':'sample';
@@ -52,7 +57,7 @@ async function recover(next){
 }
 // The sample week ends only when a real calendar is saved or found, never by a save that failed.
 async function persist(next,base=saved,first=false){ // answers with an error text, or nothing
-  if(mode==='memory'||mode==='sample'&&!first){cal=next;if(mode==='memory'){loose=true;guard()}return ''}
+  if(mode==='memory'||mode==='sample'&&!first){cal=next;alone();return ''}
   try{const r=await store.saveState(base,next);saved=cal=r.state;mode='saved';return ''}
   catch(e){try{const r=await store.refresh();if(r.state){saved=cal=r.state;mode='saved'}}catch{}return e?.code==='FRI_STALE_STATE'?t('conflictStale'):t('saveFail',{why:reason(e)}).trim()}
 }
@@ -64,7 +69,7 @@ function inverse(asked,before){
     if(used)return '';used=true;
     if(mode!==kind)return t('conflictStale');
     if(kind==='saved')return persist(before,asked);
-    try{cal=State.merge(cal,asked,before);return ''}catch{return t('conflictStale')}
+    try{cal=State.merge(cal,asked,before);alone();return ''}catch{return t('conflictStale')}
   };
 }
 
@@ -84,7 +89,7 @@ export const appHTML=()=>`<section class="deck app-deck" id="app-deck"><h1 class
 
 export function mountApp({pool,root,go,data,toast}){
   const off=new AbortController(),sig={signal:off.signal},floats=$('#floats'),water=$('#app-water'),panel=$('#panel'),dock=$('#dock'),period=$('#period'),agenda=$('#agenda');
-  let view=local.get('fri-view')||'week',cursor=today(),draft=null,base=null,start=null,baseKey='',query='',grid=null,shown='',ghost=null,drag=null,importer=null,opener=null,jumpTo=null;
+  let view=local.get('fri-view')||'week',cursor=today(),draft=null,base=null,seen=null,start=null,baseKey='',query='',grid=null,shown='',ghost=null,drag=null,importer=null,opener=null,jumpTo=null,busy=false,quiet=false,stranded=false;
   if(!['week','month','list'].includes(view))view='week';
   pool.calmAfter=6000;say=toast;
   const tasks=()=>{const list=cal?cal.tasks.filter(p=>p.cancelled!==true&&p.status!=='cancelled'):[];if(!draft)return list;return [...list.filter(p=>p.id!==draft.id),draft]};
@@ -100,14 +105,16 @@ export function mountApp({pool,root,go,data,toast}){
     if(next.finished?.some(d=>again.has(d)))next={...next,finished:next.finished.filter(d=>!again.has(d))};
     const back=undo&&say&&!first?inverse(next,before):null,bad=await persist(next,first?null:saved,first);
     // Another tab started the calendar first. What was added here is new, so it goes on top.
-    if(bad&&first&&mode==='saved')return commit({...cal,tasks:[...cal.tasks,...next.tasks]},say,{undo});
-    if(bad){if(off.signal.aborted)return false;render();toast(bad);return false}
-    if(off.signal.aborted)return true;render();
-    if(say)toast(first?t('sampleGone'):say,back&&undoAction(back));
+    if(bad&&first&&mode==='saved'){const have=new Set(cal.tasks.map(p=>p.id)),more=next.tasks.filter(p=>!have.has(p.id));
+      if(more.length)return commit({...cal,tasks:[...cal.tasks,...more]},say,{undo});redraw();return true}
+    redraw();
+    if(bad){toast(bad);return false}
+    if(say&&!off.signal.aborted)toast(first?t('sampleGone'):say,back&&undoAction(back));
     return true;
   }
-  // The button outlives this page, so the page that is open by then draws the result.
-  const undoAction=back=>({label:t('undo'),run:async()=>{const bad=await back();if(off.signal.aborted)onChange();else render();if(bad)toast(bad)}});
+  // A save or an Undo can outlive this page. The page that is open by then draws the result.
+  const redraw=p=>{if(off.signal.aborted)onChange(p);else refresh(p)};
+  const undoAction=back=>({label:t('undo'),run:async()=>{const clean=!!draft&&!!base&&!dirty(),bad=await back();if(clean&&draft&&!off.signal.aborted&&!existing())closePanel();else redraw();if(bad)toast(bad)}});
   const withTask=p=>({...cal,tasks:cal.tasks.some(q=>q.id===p.id)?cal.tasks.map(q=>q.id===p.id?p:q):[...cal.tasks,p]});
   const update=(p,say)=>commit(withTask(p),say);
   const clash=p=>isDue(p)||p.allDay?null:cal.tasks.find(q=>q.id!==p.id&&!isDue(q)&&!q.allDay&&q.date===p.date&&mins(q.time)<end(p)&&mins(p.time)<end(q));
@@ -194,17 +201,17 @@ export function mountApp({pool,root,go,data,toast}){
 
   // ---- the editor. What you change moves on the water straight away.
   const dirty=()=>!!draft&&JSON.stringify(draft)!==baseKey;
-  const remember=()=>keep({plan:dirty()&&$('#edit')?{draft:{...draft},base,start}:null});
+  const remember=()=>{const f=$('#edit');keep({plan:f&&dirty()?{draft:{...draft},base,start,form:{date:f.date.value,time:f.time.value,duration:+f.duration.value,last:lastLen}}:null})};
   function askLeave(then){
     if(!dirty()){then();return}
     const foot=$('.panel-foot',panel);if(!foot){then();return}
     foot.innerHTML=`<p class="err">${t('discardQ')}</p><button type="button" class="btn quiet" id="keep-on"><span>${t('keepEditing')}</span></button><button type="button" class="btn dark" id="drop-it"><span>${t('discard')}</span></button>`;
     $('#keep-on').onclick=()=>{footer();$('[name=title]',panel).focus()};$('#drop-it').onclick=then;$('#keep-on').focus();
   }
-  function closePanel(){const back=opener;draft=null;base=start=null;keep({plan:null,...(importer?{paste:''}:{})});importer?.destroy();importer=null;panel.hidden=true;panel.innerHTML='';document.body.classList.remove('has-panel');render();const el=back&&pool.items.get('p-'+back)?.el;(el||$('#dock-text')).focus({preventScroll:true})}
+  function closePanel(){const back=opener;draft=null;base=start=null;stranded=false;keep({plan:null,...(importer?{paste:''}:{})});importer?.destroy();importer=null;panel.hidden=true;panel.innerHTML='';document.body.classList.remove('has-panel');render();const el=back&&pool.items.get('p-'+back)?.el;(el||$('#dock-text')).focus({preventScroll:true});setTimeout(nextUp,0)}
   const live=()=>cal.tasks.find(p=>p.id===draft?.id),existing=()=>!!live();
   function open(p,{hint='',handed=false,then=()=>{}}={}){
-    askLeave(()=>{then();importer?.destroy();importer=null;ghost=null;draft={...p};base=existing()?p:null;baseKey=hint||handed?'':JSON.stringify(draft);opener=p.id;
+    askLeave(()=>{then();importer?.destroy();importer=null;ghost=null;draft={...p};seen=base=existing()?p:null;baseKey=hint||handed?'':JSON.stringify(draft);opener=p.id;stranded=false;
       if(p.date&&!days().includes(p.date)&&view!=='month')cursor=p.date;
       const cats=[...new Set(['Personal','Work','Class',...(cal.collections||[]),p.category].filter(Boolean))],lens=[...new Set([15,30,45,60,90,120,180,240,p.duration].filter(Boolean))].sort((a,b)=>a-b);
       panel.innerHTML=`<form id="edit" novalidate><header><h2>${t(existing()?'editPlan':'newPlan')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
@@ -218,15 +225,20 @@ export function mountApp({pool,root,go,data,toast}){
       <div class="panel-foot"></div></form>`;
       panel.hidden=false;document.body.classList.add('has-panel');start=fromForm({...p});footer(hint);kindShown();render();
       const f=$('#edit');f.oninput=()=>{read();footer()};f.onsubmit=e=>{e.preventDefault();save()};$('#shut').onclick=()=>askLeave(closePanel);$('#w-go').onclick=()=>fit();
-      const first=!p.title?'title':!p.date?'date':!p.time?'time':'';if(first&&matchMedia('(pointer:fine)').matches)$(`[name=${first}]`,panel).focus({preventScroll:true});else $('h2',panel).tabIndex=-1;
+      const first=!p.title?'title':!p.date?'date':!p.time?'time':'';if(first&&matchMedia('(pointer:fine)').matches)$(`[name=${first}]`,panel).focus({preventScroll:true});else{const h=$('h2',panel);h.tabIndex=-1;h.focus({preventScroll:true})}
       showDraft();
     });
   }
-  function resume({draft:was,base:old,start:first}){
+  function resume({draft:was,base:old,start:first,form}){
     // A copied tab carries the same new plan. Each tab saves its own.
     if(reread&&!old&&!cal.tasks.some(p=>p.id===was.id))was={...was,id:uid()};
-    open(was);base=old;start=first;baseKey='';remember();
-    if(landed())closePanel();else refresh();
+    // The sample week is made again for every page, in its language.
+    const now=mode==='sample'&&old&&cal.tasks.find(p=>p.id===old.id);
+    if(now){was={...was};first={...first};for(const k of GROUPS.flat()){const v=val(now,k)??'';if(!differ(k,was,first))was[k]=v;first[k]=v}old=now}
+    open(was);seen=base=old;start=first;baseKey='';stranded=mode==='memory'&&!!old&&!live();
+    // The fields as they were left, also where they do not make a plan yet.
+    if(form&&!now){const f=$('#edit');if(form.duration>0)pick(form.duration);if(form.last>0)lastLen=form.last;f.date.value=line(form.date);f.time.value=line(form.time)}
+    remember();if(landed())closePanel();else refresh();
   }
   // The page went away while this was being saved, and the calendar has it by now.
   const landed=()=>{const now=live(),r=now&&settle();return !!r?.plan&&GROUPS.flat().every(k=>!differ(k,r.plan,now))};
@@ -244,13 +256,14 @@ export function mountApp({pool,root,go,data,toast}){
     if(!days().includes(draft.date)&&view!=='month')cursor=draft.date;render();
   }
   let lastLen=60;
-  function sync(){const f=$('#edit');if(!f)return;f.date.value=draft.date;f.time.value=draft.time;const s=f.duration;if(draft.duration&&![...s.options].some(o=>+o.value===draft.duration))s.add(new Option(lengthName(draft.duration),draft.duration));if(draft.duration)s.value=draft.duration}
-  function footer(error='',anyway=null){const foot=$('.panel-foot',panel);if(!foot)return;remember();const old=existing();
+  function sync(){const f=$('#edit');if(!f)return;f.date.value=draft.date;f.time.value=draft.time;if(draft.duration)pick(draft.duration)}
+  function pick(n){const s=$('#edit').duration;if(![...s.options].some(o=>+o.value===n))s.add(new Option(lengthName(n),n));s.value=n}
+  function footer(error='',anyway=null){const foot=$('.panel-foot',panel);if(!foot)return;remember();const old=existing(),had=foot.contains(document.activeElement);
     foot.innerHTML=`${error?`<p class="err" role="alert">${esc(error)}</p>`:''}${kept?'':`<p class="err" id="cannot-keep">${t('cannotKeep')}</p>`}<button type="${anyway?'button':'submit'}" class="btn loud" id="save"><span>${t(anyway?'saveAnyway':'save')}</span></button>${old?`<button type="button" class="btn quiet" id="did"><span>${t(draft.done?'notDone':'done')}</span></button><button type="button" class="btn bare" id="del"><span>${t('del')}</span></button>`:''}`;
-    if(anyway){$('#save').onclick=anyway;$('#save').focus()}
+    if(anyway)$('#save').onclick=anyway;if(anyway||had)$('#save').focus();
     if(old){
       $('#did').onclick=()=>{if(!existing()){gone();return}const was=!!draft.done;askLeave(()=>{const now=live();draft=null;closePanel();if(now)update({...now,done:!was},was?t('notDone'):t('done'))})};
-      $('#del').onclick=()=>{if(!existing()){gone();return}const now=live();if(State.same(now,base)){remove();return}compare(t('changedElsewhere'),GROUPS.filter(g=>g.some(k=>differ(k,now,base))),now,[['del-anyway','deleteAnyway',()=>State.same(live(),now)?remove():footer(t('conflictStale'))],['keep-on','keepEditing',()=>footer()]])};
+      $('#del').onclick=()=>{if(!existing()){gone();return}const now=live(),news=GROUPS.filter(g=>g.some(k=>differ(k,now,seen)));if(!news.length){remove();return}compare(t('changedElsewhere'),news,now,[['del-anyway','deleteAnyway',()=>State.same(live(),now)?remove():footer(t('conflictStale'))],['keep-on','keepEditing',()=>footer()]])};
     }
   }
   function remove(){const p=live();draft=null;opener=null;closePanel();commit({...cal,tasks:cal.tasks.filter(q=>q.id!==p.id)},t('deleted',{title:p.title}))}
@@ -274,36 +287,51 @@ export function mountApp({pool,root,go,data,toast}){
     return both.length?{both,now}:{plan};
   }
   function told(r){if(r.gone)gone();else if(r.both)bothChanged(r.both,r.now);return !r.plan}
-  function compare(text,groups,now,actions){const foot=$('.panel-foot',panel);if(!foot)return;
+  function compare(text,groups,now,actions){const foot=$('.panel-foot',panel);if(!foot)return;const had=foot.contains(document.activeElement);
     const say=g=>g[0]==='kind'?[t(isDue(now)?'dueAt':'start'),when(now.date,now.time)+(isDue(now)?'':', '+lengthName(now.duration))]:g[0]==='category'?[t('colour'),catName(now.category)]:[t(g[0]==='location'?'place':g[0]),`“${now[g[0]]}”`];
-    foot.innerHTML=`<div class="err" role="alert"><p>${esc(text)}</p>${groups.map(g=>say(g)).map(([a,b])=>`<p class="theirs">${esc(a)}: ${esc(b)}</p>`).join('')}</div>${actions.map(([id,label],i)=>`<button type="button" class="btn ${i?'quiet':'loud'}" id="${id}"><span>${t(label)}</span></button>`).join('')}`;
-    for(const [id,,run] of actions)$('#'+id).onclick=run}
-  function gone(){compare(t('goneElsewhere'),[],null,[['copy','saveCopy',()=>{draft=blank(Object.fromEntries(['title','date','time','duration','kind','category','location','notes','done','allDay'].filter(k=>draft[k]!==undefined).map(k=>[k,draft[k]])));base=null;baseKey='';opener=draft.id;save()}]])}
+    foot.innerHTML=`<div class="err" role="alert" tabindex="-1"><p>${esc(text)}</p>${groups.map(g=>say(g)).map(([a,b])=>`<p class="theirs">${esc(a)}: ${esc(b)}</p>`).join('')}</div>${actions.map(([id,label],i)=>`<button type="button" class="btn ${i?'quiet':'loud'}" id="${id}"><span>${t(label)}</span></button>`).join('')}`;
+    for(const [id,,run] of actions)$('#'+id).onclick=run;if(had)$('.err',foot).focus()}
+  // The same content as a plan of its own.
+  function anew(){draft=blank(Object.fromEntries(['title','date','time','duration','kind','category','location','notes','done','allDay'].filter(k=>draft[k]!==undefined).map(k=>[k,draft[k]])));base=null;baseKey='';opener=draft.id}
+  function gone(){
+    // A calendar that could not be opened says nothing about its plans. The text waits until it can.
+    if(mode==='memory'&&stranded){compare(t(kept?'notOpen':'cannotKeep'),[],null,[]);return}
+    compare(t('goneElsewhere'),[],null,[['copy','saveCopy',()=>{if(busy)return;anew();save()}]])}
   function bothChanged(groups,now){compare(t('bothChanged'),groups,now,[['mine','keepMine',()=>save({over:now})],['theirs','useTheirs',()=>{
-    for(const k of groups.flat()){draft[k]=val(now,k);base={...base,[k]:now[k]}}fill();const fresh=fromForm({...now});for(const k of groups.flat())start[k]=val(fresh,k);read();footer()}]])}
-  function fill(){const f=$('#edit');for(const k of ['title','location','notes'])if(f.elements[k].value!==draft[k])f.elements[k].value=draft[k];for(const k of ['kind','category'])for(const e of f.querySelectorAll(`[name=${k}]`))e.checked=e.value===val(draft,k);sync();kindShown()}
-  function refresh(){ // another tab saved something
-    if(draft&&$('#edit')&&!base&&landed()){closePanel();return}
-    if(draft&&base&&$('#edit')){const now=live(),told=$('#copy',panel);
-      if(!now){render();if(!told&&!$('#drop-it',panel))gone();return}
-      if(JSON.stringify(draft)===baseKey){draft={...now};base=now;baseKey=JSON.stringify(draft);fill();start=fromForm({...now});if(!$('#drop-it',panel))footer()}
-      else if(told)footer()}
+    follow(now,groups);for(const k of groups.flat())seen={...seen,[k]:now[k]};read();footer()}]])}
+  function follow(now,groups){for(const k of groups.flat()){draft[k]=val(now,k)??'';base={...base,[k]:now[k]}}fill(groups);const fresh=fromForm({...now});for(const k of groups.flat())start[k]=val(fresh,k)}
+  function fill(groups=GROUPS){const f=$('#edit'),keys=groups.flat();for(const k of ['title','location','notes'])if(keys.includes(k)&&f.elements[k].value!==(draft[k]||''))f.elements[k].value=draft[k]||'';for(const k of ['kind','category'])if(keys.includes(k))for(const e of f.querySelectorAll(`[name=${k}]`))e.checked=e.value===val(draft,k);if(keys.includes('date'))sync();kindShown()}
+  function refresh(done){ // the calendar changed: another tab, an Undo or a save that has ended
+    if(draft&&$('#edit')&&(!base||done?.id===draft.id)&&landed()){closePanel();return}
+    if(draft&&base&&$('#edit')){const now=live(),told=$('#copy',panel),asking=$('#drop-it',panel);
+      // The sample week is over. What was typed into one of its plans goes on as a plan of its own.
+      if(!now&&base.id.startsWith('example-')){if(!dirty()){closePanel();return}anew();$('h2',panel).textContent=t('newPlan');if(!asking)footer();render();return}
+      if(!now){render();if(!told&&!asking)gone();return}
+      if(JSON.stringify(draft)===baseKey){draft={...now};seen=base=now;baseKey=JSON.stringify(draft);fill();start=fromForm({...now});if(!asking)footer()}
+      else{ // the fields not touched here show the plan as it is now
+        const theirs=GROUPS.filter(g=>g.some(k=>differ(k,now,base))&&!g.some(k=>differ(k,draft,start)));if(theirs.length)follow(now,theirs);
+        if(GROUPS.flat().every(k=>!differ(k,now,base)))base=now;draft.done=now.done;const did=$('#did span',panel);if(did)did.textContent=t(now.done?'notDone':'done');
+        if(told)footer();else remember()}}
     render();
   }
   function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&mins(f.time.value)+ +f.duration.value>1440?['duration','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
   async function save({anyway=false,over=null}={}){
-    if(!check())return;const r=settle(over);remember();if(told(r))return;const p=r.plan,known=!!base,hit=mode==='sample'&&!known?null:clash(p); // a first own plan replaces the sample week
+    if(busy||!check())return;const r=settle(over);remember();if(told(r))return;const p=r.plan,known=!!base,hit=mode==='sample'&&!known?null:clash(p); // a first own plan replaces the sample week
     if(hit&&!anyway){footer(t('overlap',{title:hit.title}),()=>save({anyway:true,over}));return}
-    if(!(known?await commit(withTask(p),t('saved')):await commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}))){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
-    if(off.signal.aborted){if(typed.plan?.draft.id===p.id)keep({plan:null});onChange();return}
+    busy=true;const ok=await(known?commit(withTask(p),t('saved')):commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}));busy=false;
+    if(!ok){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
+    if(off.signal.aborted){left(p);return}
     draft=null;closePanel();if(!known)splashAt(p.id);
   }
+  // Saved after this page was left, maybe with the same editor open again on the next one.
+  const left=p=>{onChange(p);if(typed.plan?.draft.id===p.id&&!$('#edit'))keep({plan:null})};
   async function fit(){
-    if(!check())return;const r=settle();if(told(r))return;if(!isDue(r.plan)){bothChanged([GROUPS[1]],live());return}const p=r.plan,known=!!base,hours=clamp(+$('#w-h').value||1,1,60),lead=clamp(+$('#w-d').value||1,1,60),others=(mode==='sample'&&!known?[]:cal.tasks).filter(q=>q.id!==p.id);
+    if(busy||!check())return;const r=settle();if(told(r))return;if(!isDue(r.plan)){bothChanged([GROUPS[1]],live());return}const p=r.plan,known=!!base,hours=clamp(+$('#w-h').value||1,1,60),lead=clamp(+$('#w-d').value||1,1,60),others=(mode==='sample'&&!known?[]:cal.tasks).filter(q=>q.id!==p.id);
     const res=Import.plan([{title:'Work',kind:'task',operation:'create',dueDate:p.date,dueTime:p.time,effortMinutes:hours*60,leadDays:lead,sourceKey:'web-work-'+p.id+'-'+Date.now()}],others,{workStart:480,workEnd:1260,sessionMinutes:120});
     const blocks=res.tasks.filter(b=>b.kind!=='deadline');if(res.issues.length||!blocks.length){footer(t('notEnough'));return}
     const made=blocks.map((b,i)=>({id:(mode==='sample'&&known?'example-':'')+uid(),title:`${p.title.slice(0,150)} · ${i+1}`,date:b.date,time:b.time,duration:b.duration,kind:'schedule',category:p.category,location:'',notes:'',done:false,assignmentKey:'web-'+p.id,dueDate:p.date,dueTime:p.time}));
-    const next=withTask(p);if(!await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known}))return;
+    const next=withTask(p);busy=true;const ok=await commit({...next,tasks:[...next.tasks,...made]},t('planned',{n:made.length}),{clear:!known});busy=false;if(!ok)return;
+    if(off.signal.aborted){left(p);return}
     draft=null;cursor=made[0].date;closePanel();made.forEach((b,i)=>setTimeout(()=>splashAt(b.id),i*110));
   }
 
@@ -311,20 +339,30 @@ export function mountApp({pool,root,go,data,toast}){
   dock.addEventListener('submit',e=>{e.preventDefault();const input=$('#dock-text'),text=input.value.trim();if(!text){input.focus();return}
     let p=Capture.analyze(text,{typed:true}),d='',tm='';if(p){d=p.date;tm=p.time}else{const g=Capture.analyze(text+(ui.lang==='vi'?' hôm nay 09:00':' today at 9:00'),{typed:true});p=g?{...g}:{title:text,duration:60}}
     const title=(p.title||text).trim();input.value='';keep({dock:''});input.blur();
-    bring(blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),{moves:!!p.requiresNewConfirmation,text})},sig);
+    bring({plan:blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),moves:!!p.requiresNewConfirmation,text})},sig);
   $('#dock-text').value=typed.dock;$('#dock-text').addEventListener('input',e=>keep({dock:e.target.value}),sig);
   // Every typed sentence ends up here, from this page and from the home page. What cannot be
   // saved as it is opens in the editor with the reason, so nothing typed gets lost.
-  async function bring(plan,{moves=false,text=''}={}){
+  async function bring({plan,moves=false,text=''}){
     const timed=!!(plan.date&&plan.time),late=timed&&end(plan)>1440,hit=timed&&!late&&mode!=='sample'?clash(plan):null;
     const hint=[moves&&t('movesPlan'),!timed?t('errDate'):late?t('errEnd'):hit&&t('overlap',{title:hit.title})].filter(Boolean).join(' ');
     plan={...plan,date:plan.date||cursor,time:plan.time||'09:00'};cursor=plan.date;query='';$('#find').value='';if(view==='list')view='week';render();
-    // With an unfinished plan in the editor the sentence waits in its box until the person has decided.
-    const edit=hint=>{const box=$('#dock-text'),wait=dirty();if(wait&&!box.value)box.value=text;if(!wait||box.value===text)keep({next:null,dock:box.value});open(plan,{hint,then(){if(box.value===text)box.value='';keep({next:null,dock:box.value})}})};
+    // With an unfinished plan in the editor the sentence waits until the person has decided: in its
+    // box, or behind the sentence that is already there until the editor is closed.
+    const edit=hint=>{const box=$('#dock-text');if(quiet){quiet=false;if(mode==='sample')cal=sample()}
+      if(dirty()&&text&&(!box.value||box.value===text)){box.value=text;arrived(plan.id);keep({dock:text})}else if(dirty())waits({plan,moves,text});else arrived(plan.id);
+      open(plan,{hint,then(){arrived(plan.id);if(text&&box.value===text){box.value='';keep({dock:''})}}})};
     if(hint){edit(hint);return}
-    keep({next:{plan,moves,text}});
-    if(await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true})){if(typed.next?.plan.id===plan.id)keep({next:null});if(!off.signal.aborted){splashAt(plan.id);showAt(plan.id)}}
-    else if(!off.signal.aborted)edit(t('saveFail',{why:''}).trim());
+    waits({plan,moves,text});flying.add(plan.id);const ok=await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true});flying.delete(plan.id);
+    if(ok)arrived(plan.id);if(off.signal.aborted){onChange();return}
+    if(ok){splashAt(plan.id);showAt(plan.id);nextUp()}else edit(t('saveFail',{why:''}).trim());
+  }
+  // The next sentence that still has to get into the calendar, once nothing else is open.
+  function nextUp(){
+    if(off.signal.aborted||!cal||panelOpen()||drag)return false;
+    const n=typed.next.find(x=>!flying.has(x.plan.id));if(!n)return false;
+    if(cal.tasks.some(p=>p.id===n.plan.id)){arrived(n.plan.id);return nextUp()}
+    bring(n);return true;
   }
   function showAt(id){const it=pool.items.get('p-'+id);if(!it)return;const y=it.to.y-scrollY;if(y<deckBottom()-scrollY||y+it.to.h>innerHeight-100)scrollTo({top:Math.max(0,it.to.y-innerHeight/2),behavior:pool.reduced?'auto':'smooth'})}
 
@@ -364,7 +402,7 @@ export function mountApp({pool,root,go,data,toast}){
   $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);$('#today').onclick=()=>{cursor=today();query='';$('#find').value='';if(view==='list')view='week';render()};
   $$('input[name=view]').forEach(e=>e.onchange=()=>{view=e.value;query='';$('#find').value='';local.set('fri-view',view);render();scrollTo({top:0})});
   $('#find').addEventListener('input',e=>{query=e.target.value.trim();render()},sig);
-  $('#fresh').onclick=async()=>{const bad=await persist(empty(),null,true);if(bad){if(mode==='sample'){mode='memory';cal=empty()}toast(bad)}render();$('#dock-text').focus()};
+  $('#fresh').onclick=async()=>{const bad=await persist(empty(),null,true);if(bad){if(mode==='sample'){mode='memory';cal=empty()}toast(bad)}redraw();if(!off.signal.aborted&&!panelOpen())$('#dock-text').focus()};
   $('#more-menu').addEventListener('toggle',e=>{if(e.newState!=='open')return;const r=$('#more').getBoundingClientRect(),m=$('#more-menu');m.style.top=r.bottom+8+'px';m.style.left=clamp(r.right-m.offsetWidth,8,innerWidth-m.offsetWidth-8)+'px'},sig);
   const shutMenu=()=>$('#more-menu').hidePopover?.();
   // Phones do not ask before a page goes away, so the way to the classic view asks here.
@@ -375,22 +413,22 @@ export function mountApp({pool,root,go,data,toast}){
   $('#m-ics').onclick=async()=>{shutMenu();try{const r=await Exporter.exportCalendar(cal);download(r.text,'fri-'+today()+'.ics','text/calendar');toast(t('exported',{n:r.count}))}catch(e){toast(e?.code==='FRI_AMBIGUOUS_TIME'&&e.planDate&&e.planTime?t('clockChange',{title:e.planTitle||'',when:when(e.planDate,e.planTime)}):t('fileFail',{why:reason(e)}).trim())}};
   $('#m-restore').onclick=$('#find-backup').onclick=()=>$('#restore-file').click();
   $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>2*State.MAX_BYTES)throw Error(t('backupBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r))}catch(x){toast(t('readFail',{why:reason(x)}))}};
-  function confirmRestore({state:next,legacy,warnings=[]}){draft=null;keep({plan:null});
+  function confirmRestore({state:next,legacy,warnings=[]}){draft=null;keep({plan:null});importer?.destroy();importer=null;
     // The reader explains itself in Vietnamese only. An older backup always carries one warning, about its missing check.
     const care=[legacy&&t('backupOld'),warnings.length>(legacy?1:0)&&t('backupPart')].filter(Boolean).join(' ');
     panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p>${care?`<p class="err">${care}</p>`:''}<div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
-    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
+    $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{if(busy)return;busy=true;const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));busy=false;if(off.signal.aborted)onChange();else closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
   const startImport=()=>askLeave(()=>{draft=null;keep({plan:null});ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
-    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;keep({paste:''});if(!off.signal.aborted){closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
+    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list,own){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(own)keep({paste:''});if(!off.signal.aborted){if(!own){importer.destroy();importer=null}closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
   $('#bring').onclick=startImport;
 
   // ---- arriving
-  onChange=()=>{if(off.signal.aborted)return;if(drag)drag.late=true;else refresh()};
+  onChange=p=>{if(off.signal.aborted||!cal)return;if(drag)drag.late=true;else{refresh(p);nextUp()}};
   const clockTick=setInterval(()=>{if(!drag&&!press&&!document.hidden&&grid)render()},60000);
-  if(data?.plan){const {moves,text='',...plan}=data.plan;keep({next:{plan:{...blank({...plan,duration:Math.max(15,plan.duration||60)})},moves,text}})}
-  load().then(()=>{if(off.signal.aborted)return;const next=typed.next;if(mode==='sample')cal=next?empty():sample();render({jump:true});
+  let sent=null;if(data?.plan){const {moves,text='',...plan}=data.plan;sent={plan:blank({...plan,duration:Math.max(15,plan.duration||60)}),moves:!!moves,text};waits(sent)}
+  load().then(()=>{if(off.signal.aborted)return;if(mode==='sample'){quiet=!typed.plan&&typed.next.length>0;cal=quiet?empty():sample()}render({jump:true});
     if(typed.plan)resume(typed.plan);reread=false;
-    if(next&&cal.tasks.some(p=>p.id===next.plan.id))keep({next:null});else if(next)bring(next.plan,next);
+    if(sent)bring(sent);else if(nextUp());
     else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' '),handed:true})}
     else if(typed.paste.trim()&&!draft)startImport()});
   // Nothing here is built for one width, so a resize only needs a new measure.

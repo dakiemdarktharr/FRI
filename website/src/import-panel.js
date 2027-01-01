@@ -18,29 +18,30 @@ async function readPicture(file,progress){
 }
 
 export function mountImport({panel,text:before='',typing=()=>{},existing,add,close,lengthName}){
-  let rows=[],changes=0,cut=false,range='',picture=false,dead=false,words=before;
+  let rows=[],changes=0,cut=false,range='',picture=false,dead=false,own=false,words=before;
   const shell=body=>{panel.innerHTML=`<header><h2 tabindex="-1">${t('importH')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>${body}`;$('#shut',panel).onclick=close};
   function first(text='',error=''){
     const local=window.FRI.file;
     shell(`<form id="paste"><label class="f"><span>${t('importText')}</span><textarea name="text" rows="9" maxlength="60000">${esc(text)}</textarea></label><div class="panel-foot">${error?`<p class="err" role="alert">${esc(error)}</p>`:''}<button class="btn loud"><span>${t('read')}</span></button></div></form>
     <label class="drop"><input type="file" id="pick" accept=".ics,.csv,.json,.txt${local?'':',image/png,image/jpeg,image/webp'}"><b>${t('file')}</b><span>${t(local?'fileKindsLocal':'fileKinds')}</span></label>`);
-    $('#paste',panel).text.oninput=e=>typing(words=e.target.value);$('#paste',panel).onsubmit=e=>{e.preventDefault();const v=e.target.text.value.trim();if(!v){e.target.text.focus();return}picture=false;understand(v,'')};
+    $('#paste',panel).text.oninput=e=>typing(words=e.target.value);$('#paste',panel).onsubmit=e=>{e.preventDefault();const v=e.target.text.value.trim();if(!v){e.target.text.focus();return}picture=false;own=true;understand(v,'')};
     $('#pick',panel).onchange=e=>e.target.files[0]&&take(e.target.files[0]);
     const drop=$('.drop',panel);drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])take(e.dataTransfer.files[0])};
     $('textarea',panel).focus({preventScroll:true});
   }
   async function take(file){
-    if(file.size>LIMIT){first('',t('tooBig'));return}
+    if(file.size>LIMIT){first(words,t('tooBig'));return}
     try{
-      picture=file.type.startsWith('image/');
+      own=false;      picture=file.type.startsWith('image/');
       if(picture){if(window.FRI.file)throw Error('');shell(`<p class="reading" role="status">${t('reading')}</p><progress max="1" value="0"></progress>`);const text=await readPicture(file,v=>{const p=$('progress',panel);if(p)p.value=v});if(!dead)understand(text,'')}
       else{const text=await file.text();if(!dead)understand(text,file.name)}
-    }catch(e){if(!dead)first('',t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim())}
+    }catch(e){if(!dead)first(words,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim())}
   }
   function understand(text,name){
+    const box=name||picture&&words.trim()?words:text; // a file never takes the place of what was typed
     let found,written=false; // titles from a table or a calendar are already exact
     try{if(/\.ics$/i.test(name)||/^\s*BEGIN:VCALENDAR/i.test(text)){found=parseICS(text).events;written=true}else{const r=Inbox.parse(text,name);found=r.rows;written=r.method!=='Text';cut=r.warnings.length>0}}
-    catch(e){first(name?'':text,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim());return}
+    catch(e){first(box,t('readFail',{why:/^[\x20-\x7e]+$/.test(e.message)&&document.documentElement.lang==='en'?e.message:''}).trim());return}
     // People paste one plan to a line. Read lines the document parser could not place.
     if(!found.length&&!name){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);cut=lines.length>500;found=lines.slice(0,500).map(line=>{const p=Capture.analyze(line,{typed:true});return p&&{title:p.title,kind:'schedule',date:p.date,time:p.time,duration:p.duration,operation:'create',evidence:line}}).filter(Boolean)}
     changes=0;rows=[];const have=existing();range=found.find(r=>r.sourceRangeUntil)?.sourceRangeUntil||'';
@@ -55,7 +56,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
       if(r.kind==='schedule'&&!r.duration&&!r.periods)r.duration=60;if(r.kind==='task'){r.effortMinutes||=120;r.leadDays||=3}
       const x={r,on:raw.operation!=='unknown'};if(look(x).moved)changes++;else rows.push(x);
     }
-    rows.length?review():first(name?'':text,changes?t('changes',{n:changes}):t('nothingFound'));
+    rows.length?review():first(box,changes?t('changes',{n:changes}):t('nothingFound'));
   }
   const look=({r})=>{try{const res=Import.plan([decided(r)],existing(),{userDecisions:true}),s=res.skipped[0];if(res.issues.length)return {state:res.issues[0].field==='effortMinutes'?'full':'missing',field:res.issues[0].field};if(!res.tasks.length&&s)return {state:s.reason==='Already past'?'past':'dupe'};
     // The same event with another day or time. Adding it would clash with the saved one.
@@ -73,7 +74,7 @@ export function mountImport({panel,text:before='',typing=()=>{},existing,add,clo
   function review(){
     shell(`<p class="found" aria-live="polite">${rows.length===1?t('foundOne'):t('found',{n:rows.length})}</p>${picture?`<p>${t('checkOcr')}</p>`:''}${changes?`<p class="note">${t('changes',{n:changes})}</p>`:''}${range?`<p class="note">${t('until',{day:dayLong(new Date(range))})}</p>`:''}${cut?`<p class="note">${t('firstOnly')}</p>`:''}<ul class="rows">${rows.map(row).join('')}</ul><div class="panel-foot"><button type="button" class="btn loud" id="add-all"><span></span></button><button type="button" class="btn quiet" id="again"><span>${t('back')}</span></button></div>`);
     count();$('.rows',panel).onchange=e=>{const li=e.target.closest('li'),i=+li.dataset.i,x=rows[i];if(e.target.type==='checkbox')x.on=e.target.checked;else{const n=e.target.name;x.r[n]=n==='duration'?+e.target.value:e.target.value.trim();if(x.r.allDay&&(x.r.time!=='00:00'||x.r.duration!==1440))x.r.allDay=false;const focus=n;li.outerHTML=row(x,i);const next=$(`li[data-i="${i}"] [name=${focus}]`,panel);next?.focus({preventScroll:true})}count()};
-    $('#again',panel).onclick=()=>first(words);$('#add-all',panel).onclick=async e=>{const list=ready();if(!list.length)return;const res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});if(!res.tasks.length)return;e.currentTarget.disabled=true;if(!await add(res.tasks)&&!dead)count()};
+    $('#again',panel).onclick=()=>first(words);$('#add-all',panel).onclick=async e=>{const list=ready();if(!list.length)return;const res=Import.plan(list.map(x=>decided(x.r)),existing(),{userDecisions:true});if(!res.tasks.length)return;e.currentTarget.disabled=true;if(!await add(res.tasks,own)&&!dead)count()};
     $('h2',panel).focus({preventScroll:true});
   }
   function count(){const n=ready().length,b=$('#add-all',panel);b.disabled=!n;b.firstElementChild.textContent=n===1?t('addOne'):t('addN',{n})}

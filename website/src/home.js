@@ -34,6 +34,7 @@ export const footerHTML=()=>`<footer><div class="water foot" id="foot"><div clas
 
 const label=(title,time)=>`<b>${esc(title)}</b><i>${esc(time)}</i>`;
 
+let words=''; // what was typed stays when the page is drawn in the other language
 export function mountHome({pool,root,go,announce}){
   const off=new AbortController(),sig={signal:off.signal},items=$('#floats');
   let week=null,mine=null,sorted=false,rained=false,rainAt=0,cards=[];
@@ -72,7 +73,9 @@ export function mountHome({pool,root,go,announce}){
     list.forEach((p,i)=>{if(clash(p))pool.dive('hero-'+p.id);else put('hero-'+p.id,r,p,{delay:week===key?0:120+i*45})});week=key;
     if(mine)put('mine',r,mine,{mine:true});
   }
+  if(words)$('#drop-text').value=words;
   const input=$('#drop-text'),answer=$('#answer'),form=$('#drop-form');
+  input.addEventListener('input',()=>{words=input.value},sig);
   input.addEventListener('focus',()=>{if(input.value===t('example'))input.select()},sig);
   form.addEventListener('submit',e=>{e.preventDefault();const text=input.value.trim();let p=parse(text);
     if(!p&&text.length>2){const guess=parse(text+' '+(state.lang==='vi'?'hôm nay 09:00':'today at 9:00'));if(guess)p={...guess,date:'',time:''}}
@@ -88,7 +91,7 @@ export function mountHome({pool,root,go,announce}){
     const cx=to.x+to.w/2,cz=to.y+to.h/2;
     pool.card(cardTexture('note',{text:p.text}),{x:cx,z:cz,w:Math.max(150,to.w*1.1),h:84,rot:(Math.random()-.5)*.5,delay:80,onLand(c){pool.sink(c,260);setTimeout(()=>{if(off.signal.aborted)return;mine=p;hero();pool.splash(cx,cz,.7);
       answer.innerHTML=`<p>${esc(t('landed',{title:p.title,when:when(p.date,p.time)}))}</p><button type="button" class="btn dark" id="keep"><span>${t('keep')}</span></button><button type="button" class="btn quiet" id="another"><span>${t('another')}</span></button>`;
-      $('#keep').onclick=()=>go('app',{plan:{title:p.title,date:p.date,time:p.time,duration:p.duration,moves:p.moves,text:p.text}});$('#another').onclick=()=>{answer.innerHTML='';form.classList.remove('sent');input.value='';input.focus()};btn.disabled=false;form.classList.remove('sent')},pool.reduced||!pool.gl?0:620)}});
+      $('#keep').onclick=()=>{words='';go('app',{plan:{title:p.title,date:p.date,time:p.time,duration:p.duration,moves:p.moves,text:p.text}})};$('#another').onclick=()=>{words='';answer.innerHTML='';form.classList.remove('sent');input.value='';input.focus()};btn.disabled=false;form.classList.remove('sent')},pool.reduced||!pool.gl?0:620)}});
     if(innerHeight<760||small())$('#hero-water').scrollIntoView({block:'end',behavior:pool.reduced?'auto':'smooth'});
   }
   // ---- 2. the storm of messages, then a tidy week

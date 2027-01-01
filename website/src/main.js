@@ -34,7 +34,7 @@ function mark(){ // show where the visitor is on the long page
 }
 const toSection=(s,smooth)=>{const e=document.getElementById(s);if(e)scrollTo({top:Math.max(0,e.getBoundingClientRect().top+scrollY-64),behavior:smooth&&!pool.reduced?'smooth':'auto'})};
 async function show(next,{section='',data=null,keepScroll=null,instant=false,focus=false}={}){
-  const id=++busy,first=!route,deck=pool.decks[0],oldY=scrollY;
+  target=next;const id=++busy,first=!route,deck=pool.decks[0],oldY=scrollY;
   if(!first&&!instant&&!pool.reduced){root.classList.add('leave');pool.clear(k=>k==='ring'&&next==='home');await new Promise(r=>setTimeout(r,190));if(id!==busy)return}
   page?.destroy();if(!first)pool.clear(k=>false);for(const it of [...pool.items.values()])if(instant)pool.dive(it.id,true);
   for(const c of [...pool.cards])if(instant&&c.mesh){pool.scene.remove(c.mesh,c.shade);pool.cards.splice(pool.cards.indexOf(c),1)}
@@ -45,12 +45,13 @@ async function show(next,{section='',data=null,keepScroll=null,instant=false,foc
   page=mount({pool,root,go,data,t,toast});page.measure({jump:true,from});if(section)toSection(section,false);mark();
   if(focus){const h=$('h1',root);h?.focus({preventScroll:true})}
 }
+let target=''; // the page on its way in counts as the one that is open
 export function go(next,data=null,section=''){
-  const same=next===route;if(!same){history.replaceState({y:scrollY},'');history.pushState({y:0},'',FRI.href(next,section));show(next,{section,data,focus:true})}
+  const same=next===target;if(!same){history.replaceState({y:scrollY},'');history.pushState({y:0},'',FRI.href(next,section));show(next,{section,data,focus:true})}
   else{if(section){history.replaceState({y:scrollY},'',FRI.href(next,section));toSection(section,true)}else scrollTo({top:0,behavior:pool.reduced?'auto':'smooth'})}
 }
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();nav.classList.remove('open');go(a.dataset.go,null,a.dataset.section||'')});
-addEventListener('popstate',e=>{const {route:r,section}=read();if(r===route){section?toSection(section,true):scrollTo(0,e.state?.y||0);return}show(r,{section:e.state?.y?'':section,keepScroll:e.state?.y||0})});
+addEventListener('popstate',e=>{const {route:r,section}=read();if(r===target){section?toSection(section,true):scrollTo(0,e.state?.y||0);return}show(r,{section:e.state?.y?'':section,keepScroll:e.state?.y||0})});
 addEventListener('scroll',()=>{mark();clearTimeout(scrollT);scrollT=setTimeout(()=>history.replaceState({y:scrollY},''),200)},{passive:true});let scrollT=0;
 let toastTimer;export function toast(text,action){const e=$('#toast');clearTimeout(toastTimer);e.innerHTML=`<span>${esc(text)}</span>${action?`<button class="btn"><span>${esc(action.label)}</span></button>`:''}`;e.hidden=false;if(action)$('button',e).onclick=()=>{e.hidden=true;action.run()};toastTimer=setTimeout(()=>{e.hidden=true},action?7000:4200)}
 // The water answers the pointer.

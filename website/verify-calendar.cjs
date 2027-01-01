@@ -263,6 +263,106 @@ const lab=['UID:lab@test','SUMMARY:Lab','DTSTART:20300104T090000','DTEND:2030010
     await page.waitForFunction(()=>document.activeElement?.dataset?.done==='plan-b',null,{polling:100});
   });
 
+  // ---- unfinished typing while something else happens
+  const closedDatabase=()=>{if(!sessionStorage.getItem('opens'))IDBFactory.prototype.open=()=>{const r={};setTimeout(()=>r.onerror?.({}));return r}};
+  const slow=()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){const r=put.apply(this,a),store=this,end=performance.now()+600,spin=()=>{if(performance.now()<end)store.get('current').onsuccess=spin};spin();return r}};
+  const loaded=page=>page.waitForFunction(()=>document.querySelector('#site')?.inert===false&&document.querySelector('#period')?.textContent,null,{polling:100});
+  const fromHome=async(page,text)=>{await page.locator('#nav [data-go=home]').first().click();await page.locator('#drop-text').fill(text);await page.locator('#drop-form button').click();await page.locator('#keep').click();await loaded(page)};
+  const value=(page,name)=>until(async()=>(await field(page,name).count())?field(page,name).inputValue():null,v=>v!==null,'the editor is open');
+  const startImport=async(page,text)=>{await page.locator('#bring').click();await page.locator('#paste textarea').fill(text)};
+  scenario('a draft waits while the saved calendar cannot be opened',[A],async c=>{
+    const page=await tab(c);await open(page,'plan-a');await field(page,'title').fill('Alpha typed');await page.addInitScript(closedDatabase);await page.reload();await loaded(page);
+    assert.equal(await value(page,'title'),'Alpha typed');await page.locator('#edit .err',{hasText:'could not be opened'}).waitFor();assert.equal(await page.locator('#copy').count(),0);
+    await field(page,'title').press('End');await page.keyboard.type('!');await page.locator('#save').click();await page.locator('#edit .err',{hasText:'could not be opened'}).waitFor();
+    await page.evaluate(()=>sessionStorage.setItem('opens','1'));await page.reload();await loaded(page);assert.equal(await value(page,'title'),'Alpha typed!');await page.locator('#save').click();await titles(page,['Alpha typed!']);
+  });
+  scenario('a changed example goes on as an own plan when the sample week ends',null,async c=>{
+    const page=await tab(c);await open(page,'example-4');await field(page,'title').fill('My gym');await page.locator('#fresh').click();await page.locator('#edit h2',{hasText:'New plan'}).waitFor();assert.equal(await page.locator('#copy').count(),0);
+    await page.locator('#save').click();await titles(page,['My gym']);
+  });
+  scenario('an example renamed before a change of language is saved without a conflict',null,async c=>{
+    const page=await tab(c);await open(page,'example-4');await field(page,'title').fill('My gym');await page.locator('#lang').click();await settle(page);assert.equal(await value(page,'title'),'My gym');
+    await page.locator('#save').click();await page.locator('#edit').waitFor({state:'detached'});await page.locator('.plan.live[data-id="example-4"]',{hasText:'My gym'}).waitFor();
+  });
+  scenario('a sentence from the home page that is dropped leaves the sample week',null,async c=>{
+    const page=await tab(c);const n=await page.locator('.plan.live').count();await fromHome(page,'Meeting moved to Friday 3pm');await page.locator('#edit').waitFor();await page.locator('#shut').click();await page.locator('#drop-it').click();
+    await until(()=>page.locator('.plan.live').count(),x=>x===n,'the sample week is back');
+  });
+  scenario('Undo reaches the plan that is open',[A,B],async c=>{
+    const page=await tab(c),box=await page.locator('.plan.live[data-id="plan-a"]').boundingBox();await page.mouse.move(box.x+30,box.y+8);await page.mouse.down();await page.mouse.move(box.x+30,box.y+120,{steps:4});await page.mouse.up();
+    await until(()=>saved(page),t=>t.find(p=>p.id==='plan-a').time!=='09:00','the plan has moved');await open(page,'plan-a');await field(page,'notes').fill('typed');await page.locator('#toast button').click();
+    await until(()=>field(page,'time').inputValue(),v=>v==='09:00','the form shows the time as it is saved');assert.equal(await field(page,'notes').inputValue(),'typed');
+    await page.locator('#save').click();await until(()=>saved(page),t=>t.find(p=>p.id==='plan-a').notes==='typed'&&t.find(p=>p.id==='plan-a').time==='09:00','both are saved');
+  });
+  scenario('Undo closes the plan it takes away',[A],async c=>{
+    const page=await tab(c);await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await titles(page,['Alpha','Gamma']);await page.locator('.plan.live',{hasText:'Gamma'}).focus();await page.keyboard.press('Enter');await page.locator('#edit').waitFor();
+    await page.locator('#toast button').click();await page.locator('#edit').waitFor({state:'detached'});await titles(page,['Alpha']);
+  });
+  scenario('a sentence behind another one is offered when the editor closes',[A],async c=>{
+    const page=await tab(c);await page.locator('#dock-text').fill('half a sentence');await open(page,'plan-a');await field(page,'title').fill('Alpha typed');await fromHome(page,'Gamma today 9am');
+    await page.locator('#keep-on').click();await page.locator('#save').click();await titles(page,['Alpha typed']);await until(()=>field(page,'title').count().then(n=>n?field(page,'title').inputValue():''),v=>v==='Gamma','the waiting sentence opens');
+    assert.equal(await page.locator('#dock-text').inputValue(),'half a sentence');await page.locator('#edit .err',{hasText:'overlaps Alpha typed'}).waitFor();
+  });
+  scenario('text to import outlives a cancelled restore, another file and a file that cannot be read',[A],async c=>{
+    const page=await tab(c),text='Lunch with Mai 3 January 12:00',again=async()=>{if(!await page.locator('#paste').count())await page.locator('#bring').click();assert.equal(await page.locator('#paste textarea').inputValue(),text)};await startImport(page,text);
+    await page.locator('#pick').setInputFiles({name:'x.json',mimeType:'application/json',buffer:Buffer.from('{bad')});await page.locator('.panel-foot .err').waitFor();await again();
+    await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await Backup.create(calendar([B]))))});await page.locator('#r-no').click();await again();
+    await page.locator('#pick').setInputFiles({name:'x.csv',mimeType:'text/csv',buffer:Buffer.from('title,date,time,duration\nChess,2030-01-04,10:00,60\n')});await page.locator('#add-all').click();await titles(page,['Alpha','Chess']);await again();
+    await page.locator('#paste button').click();await page.locator('#add-all').click();await until(()=>saved(page),t=>t.length===3,'the text is added');await page.locator('#bring').click();assert.equal(await page.locator('#paste textarea').inputValue(),'');
+  });
+  scenario('the length and an empty day come back as they were typed',[A],async c=>{
+    const page=await tab(c);await open(page,'plan-a');await field(page,'duration').selectOption('180');await field(page,'time').fill('22:30');await page.reload();await loaded(page);
+    assert.equal(await value(page,'duration'),'180');await page.locator('#save').click();await page.locator('#edit .err',{hasText:'before midnight'}).waitFor();
+    await field(page,'time').fill('10:00');await page.locator('#edit [value=deadline]').check({force:true});await page.reload();await loaded(page);await page.locator('#edit [value=schedule]').check({force:true});assert.equal(await value(page,'duration'),'180');
+    await field(page,'date').fill('');await page.reload();await loaded(page);assert.equal(await value(page,'date'),'');await page.locator('#save').click();await page.locator('#edit .err',{hasText:'Choose a day'}).waitFor();assert.equal((await saved(page))[0].duration,60);
+  });
+  scenario('two quick presses save once',[plan('plan-a','Essay','17:00',{kind:'deadline',duration:0,date:'2030-01-05'}),B],async c=>{
+    const page=await tab(c),two=await tab(c),twice=id=>page.evaluate(id=>{const b=document.querySelector(id);b.click();b.click()},id);await open(page,'plan-b');await field(page,'title').fill('Beta typed');
+    await open(two,'plan-b');await two.locator('#del').click();await page.locator('#copy').waitFor();await twice('#copy');await settle(page);await titles(page,['Essay','Beta typed']);
+    await two.close();await page.evaluate(()=>document.querySelector('#today').click());await page.locator('.plan.live[data-id="plan-a"]').waitFor();await open(page,'plan-a');await twice('#w-go');await settle(page);
+    const names=(await until(()=>saved(page),t=>t.some(p=>p.assignmentKey),'work blocks')).filter(p=>p.assignmentKey).map(p=>p.title);assert.equal(new Set(names).size,names.length,String(names));
+  });
+  scenario('the first plan saved twice at once is no error',null,async c=>{
+    const page=await tab(c);await page.evaluate(()=>{const box=document.querySelector('#dock-text');box.value='Gamma today 1pm';box.form.requestSubmit();document.querySelector('#lang').click()});
+    await titles(page,['Gamma']);await settle(page);assert.equal(await page.locator('#edit').count(),0);assert.deepEqual(await page.locator('.plan.live b').allInnerTexts(),['Gamma']);
+  });
+  scenario('a save that ends after a change of language is drawn',[A,B],async c=>{
+    const page=await tab(c);await page.evaluate(slow);const press=id=>page.evaluate(id=>{document.querySelector(id).click();document.querySelector('#lang').click()},id),drawn=want=>until(()=>page.locator('.plan.live b').allInnerTexts(),got=>JSON.stringify(got.sort())===JSON.stringify(want),'the week shows '+want);
+    await open(page,'plan-a');await press('#del');await drawn(['Beta']);
+    await open(page,'plan-b');await field(page,'title').fill('Beta typed');await press('#save');await titles(page,['Beta typed']);await page.locator('#edit').waitFor({state:'detached'});
+    await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await Backup.create(calendar([A]))))});await page.locator('#r-go').waitFor();await press('#r-go');await drawn(['Alpha']);
+  });
+  scenario('a restore that ends on the home page breaks nothing',[A],async c=>{
+    const page=await tab(c);await page.evaluate(slow);await page.locator('#restore-file').setInputFiles({name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await Backup.create(calendar([B]))))});await page.locator('#r-go').waitFor();
+    await page.evaluate(()=>{document.querySelector('#r-go').click();document.querySelector('#nav [data-go=home]').click()});await titles(page,['Beta']);await toast(page,'Backup restored');
+  });
+  scenario('without storage an undone plan holds nobody back',null,async c=>{
+    await c.addInitScript(()=>Object.defineProperty(window,'indexedDB',{get(){throw new DOMException('denied','SecurityError')}}));const page=await c.newPage();await page.goto(origin+'/app/?nogl');await loaded(page);let asked=0;page.on('dialog',d=>{asked++;return d.accept()});
+    await page.locator('#dock-text').fill('Gamma today 1pm');await page.keyboard.press('Enter');await page.locator('.plan.live').waitFor();await page.locator('#toast button').click();await page.locator('.plan.live').waitFor({state:'detached'});
+    await page.evaluate(()=>{setTimeout(()=>location.assign('/pricing/'),0)});await page.waitForURL('**/pricing/');assert.equal(asked,0);
+  });
+  scenario('the keyboard follows into the editor and to a conflict',[A,B],async c=>{
+    const page=await tab(c),two=await tab(c),inside=()=>page.evaluate(()=>!!document.activeElement.closest('#panel'));await open(page,'plan-a');assert.equal(await inside(),true);await field(page,'title').fill('Alpha one');
+    await open(two,'plan-a');await field(two,'title').fill('Alpha two');await two.locator('#save').click();await titles(two,['Alpha two','Beta']);await settle(page);
+    await page.locator('#save').focus();await page.keyboard.press('Enter');await page.locator('#mine').waitFor();assert.equal(await inside(),true);assert.equal(await page.evaluate(()=>document.activeElement.id),'','no button is chosen for the person');
+  });
+  scenario('damaged notes about typing are left alone',[A],async c=>{
+    const page=await tab(c),broken=date=>({...A,id:'web-x',title:'Broken',date});
+    for(const v of [{plan:{draft:broken('2030-99-99'),base:null,start:broken('2030-99-99')}},{next:[{plan:broken('2030-02-31')}]},{next:{plan:broken(day)}},{plan:{draft:{...broken(day),category:{}},base:null,start:{}}}]){
+      await page.evaluate(v=>sessionStorage.setItem('fri-typed',JSON.stringify(v)),v);await page.reload();await loaded(page);await page.locator('.plan.live[data-id="plan-a"]').waitFor();assert.equal(await page.locator('#edit').count(),0)}
+    await titles(page,['Alpha']);
+  });
+  scenario('a full page storage is said at the sentence box',[A],async c=>{
+    const page=await tab(c);await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}});await page.locator('#dock-text').pressSequentially('Gam');await toast(page,'cannot keep');
+  });
+  scenario('the sentence on the home page survives a change of language',null,async c=>{
+    const page=await tab(c,'/?nogl');await page.locator('#drop-text').fill('Dinner with Lan');await page.locator('#lang').click();await settle(page);assert.equal(await page.locator('#drop-text').inputValue(),'Dinner with Lan');
+  });
+  scenario('a double click on a link leaves one step back',null,async c=>{
+    const page=await tab(c,'/?nogl');await page.emulateMedia({reducedMotion:'no-preference'});await page.reload();await ready(page);const before=await page.evaluate(()=>history.length);
+    await page.locator('#nav .nav-end [data-go=app]').dblclick();await page.waitForFunction(()=>document.body.dataset.route==='app',null,{polling:100});await settle(page);assert.equal(await page.evaluate(()=>history.length),before+1);
+  },{reducedMotion:'no-preference'});
+
   // ---- small things people notice
   scenario('the view switch has its own name',[A],async c=>{const page=await tab(c);await page.getByRole('group',{name:'View',exact:true}).waitFor()});
   scenario('the links at the foot of the page have a Vietnamese name',null,async c=>{

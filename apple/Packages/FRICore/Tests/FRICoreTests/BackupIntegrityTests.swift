@@ -78,3 +78,19 @@ private let webBackupWithSources = #"{"format":"fri-backup","schema":2,"createdA
     let future = #"{"format":"fri-backup","schema":1,"state":{"version":1,"tasks":[],"settings":{},"futureSourceRevision":{"critical":true}}}"#
     #expect(throws: CalendarError.self) { try CalendarBackup.read(Data(future.utf8)) }
 }
+
+// Created with the Classic Focus form and preview/backup.cjs.
+@Test func desktopFocusBackupKeepsItsPlanningOrigin() throws {
+    let json = #"{"format":"fri-backup","schema":2,"createdAt":"2030-01-01T00:00:00.000Z","state":{"version":1,"settings":{},"tasks":[{"id":"focus-test","title":"Essay","date":"2030-01-07","time":"09:00","duration":60,"kind":"schedule","flexible":true,"flexibleUntil":"18:00","planningOrigin":"focus","category":"Work","location":"","notes":"Xếp vào giờ trống trước 18:00","done":false}]},"integrity":{"algorithm":"SHA-256","value":"0131334839ec8efb6fe8855e80152d0afb294242d3f4a14c63df5c9ce749f23c"}}"#
+    let preview = try CalendarBackup.readPreview(Data(json.utf8))
+    #expect(!preview.legacy)
+    let saved = try CalendarBackup.export(preview.state)
+    let payload = try #require(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+    let state = try #require(payload["state"] as? [String: Any])
+    let tasks = try #require(state["tasks"] as? [[String: Any]])
+    let task = try #require(tasks.first)
+    #expect(task["planningOrigin"] as? String == "focus")
+    #expect(task["flexibleUntil"] as? String == "18:00")
+    #expect(task["flexible"] as? Bool == true)
+    #expect(try CalendarBackup.read(saved) == preview.state)
+}

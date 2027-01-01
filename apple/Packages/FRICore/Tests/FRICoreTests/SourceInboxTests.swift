@@ -122,6 +122,7 @@ import Testing
     let series = try planner.read(text, name: "n.ics", now: now)
     #expect(series.rows.count == 3)
     let rows = try planner.limitedRows(Array(repeating: past, count: 499) + series.rows)
+        .map { try planner.normalized($0) }
     let future = try rows.filter { try !planner.past($0, now: now) }
     #expect(future.count == 1)
     let first = try #require(future.first)

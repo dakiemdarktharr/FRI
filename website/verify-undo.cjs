@@ -1,4 +1,4 @@
-// Undo and ordinary saves with a second tab open. Every check compares exact saved ids and fields, on made-up plans.
+// Undo, ordinary saves and unfinished typing, with a second tab open. Every check compares exact saved ids and fields, on made-up plans.
 'use strict';
 const {chromium,webkit}=require('../tests/node_modules/playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const Backup=require('../preview/backup.cjs');
@@ -45,7 +45,11 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
   const conflict=page=>page.locator('#toast',{hasText:'changed in another tab'}).waitFor();
   // The plan that is saved but was not there before, checked field by field.
   const added=async(page,before,title,time)=>{let p;for(let i=0;i<50&&!p;i++){p=(await saved(page)).find(q=>!before.some(b=>b.id===q.id));if(!p)await page.waitForTimeout(100)}assert.ok(p,'the other tab saved '+title);assert.deepEqual([p.title,p.date,p.time,p.duration],[title,day,time,30]);return p};
-  const reloadBoth=async(tabs,want)=>{for(const page of tabs){await page.reload();if(page.url().includes('classic'))await page.waitForFunction(()=>window.FRI_PREVIEW&&window.FRI_TOOLS,null,{polling:100});else await expectShown(page,want.map(p=>p.id));await expectSaved(page,want,'after a reload')}};
+  // What was still being typed comes back in the editor. It is only ever shown there, never saved.
+  const reloadBoth=async(tabs,want)=>{for(const page of tabs){const typing=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('fri-typed'))?.plan?.draft);await page.reload();
+    if(page.url().includes('classic'))await page.waitForFunction(()=>window.FRI_PREVIEW&&window.FRI_TOOLS,null,{polling:100});
+    else{await expectShown(page,[...new Set([...want.map(p=>p.id),...(typing?[typing.id]:[])])]);assert.deepEqual(await page.locator('#edit [name=title]').evaluateAll(e=>e.map(x=>x.value)),typing?[typing.title]:[])}
+    await expectSaved(page,want,'after a reload')}};
   async function scenario(name,tasks,run){
     if(only&&!name.includes(only))return;ran++;const context=await browser.newContext({viewport:{width:1024,height:800},timezoneId:'Asia/Ho_Chi_Minh',locale:'en-US',reducedMotion:'reduce'});context.errors=[];context.setDefaultTimeout(20000);
     try{if(tasks){const page=await context.newPage();await page.goto(origin+'/build.json');await db(page,calendar(tasks));await page.close()}
@@ -251,6 +255,95 @@ const byId=list=>Object.fromEntries(list.map(p=>[p.id,p]));
     await remove(two,'plan-a');await one.waitForFunction(()=>FRI_PREVIEW.getState().tasks.length===1,null,{polling:100});
     for(let i=0;i<2;i++){await send();await expectSaved(one,[B])}
     assert.equal(await one.locator('#appointment-form [name=title]').inputValue(),'Alpha one');await reloadBoth([one,two],[B]);
+  });
+  // ---- what is still being typed, when the page goes away or cannot store anything
+  const kept=(page,title)=>page.waitForFunction(title=>document.querySelector('#edit [name=title]')?.value===title,title,{polling:100});
+  const write=async(page,title,notes)=>{await page.locator('#edit [name=title]').fill(title);if(notes)await page.locator('#edit [name=notes]').fill(notes)};
+  const ready=page=>page.waitForFunction(()=>document.querySelector('#site')?.inert===false&&document.querySelector('#period')?.textContent,null,{polling:100});
+  const classic=async page=>{await page.locator('#more').click();await page.locator('a[href="/app/classic/"]').click()};
+  const inClassic=page=>page.waitForFunction(()=>window.FRI_PREVIEW&&window.FRI_TOOLS,null,{polling:100});
+  // Answers the browser's own question before a page goes away, and counts it.
+  const asks=(page,leave)=>{const seen={n:0};page.on('dialog',d=>{if(d.type()==='beforeunload')seen.n++;return leave?d.accept():d.dismiss()});return seen};
+  const goAway=page=>page.evaluate(()=>{setTimeout(()=>location.assign('/pricing/'),0)}).then(()=>page.waitForTimeout(1500));
+  const refuse=kinds=>{const no=()=>{throw new DOMException('full','QuotaExceededError')};
+    if(kinds.includes('page'))Storage.prototype.setItem=no;
+    if(kinds.includes('database')){const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){if(window.roomAgain)return put.apply(this,a);no()}}
+    if(kinds.includes('blocked'))for(const name of ['localStorage','sessionStorage','indexedDB'])Object.defineProperty(window,name,{get(){throw new DOMException('denied','SecurityError')}})};
+
+  await scenario('a new plan being typed comes back after a reload and after the classic view',[A],async c=>{
+    const one=await tab(c),asked=asks(one,true);await add(one,'Gamma');await one.locator('#edit').waitFor();await write(one,'Gamma with Lan','bring the red book');
+    await one.reload();await ready(one);await kept(one,'Gamma with Lan');assert.equal(await one.locator('#edit [name=notes]').inputValue(),'bring the red book');
+    await classic(one);await inClassic(one);await one.goto(origin+'/app/?nogl');await ready(one);await kept(one,'Gamma with Lan');
+    await expectSaved(one,[A]);assert.equal(asked.n,0,'nothing is lost, so nothing is asked');
+    await one.locator('#edit [name=time]').fill('13:00');await one.locator('#save').click();await one.locator('#edit').waitFor({state:'detached'});
+    const list=await saved(one);assert.deepEqual(list.map(p=>[p.title,p.notes]),[['Alpha','bring notes'],['Gamma with Lan','bring the red book']]);
+    await one.reload();await expectShown(one,list.map(p=>p.id));assert.equal(await one.locator('#edit').count(),0,'a saved plan does not come back as a draft');
+  });
+  await scenario('changes to a saved plan come back after a reload, and dropped ones do not',[A,B],async c=>{
+    const one=await tab(c);await open(one,'plan-a');await write(one,'Alpha typed');await one.reload();await ready(one);await kept(one,'Alpha typed');
+    await one.locator('#save').click();await expectSaved(one,[{...A,title:'Alpha typed'},B]);
+    await open(one,'plan-b');await write(one,'Beta typed');await one.locator('#shut').click();await one.locator('#drop-it').click();await one.reload();await expectShown(one,['plan-a','plan-b']);assert.equal(await one.locator('#edit').count(),0);await expectSaved(one,[{...A,title:'Alpha typed'},B]);
+  });
+  await scenario('the sentence below and the text to import come back after a reload',[A],async c=>{
+    const one=await tab(c);await one.locator('#dock-text').fill('Gamma tomorrow at');await one.reload();await ready(one);
+    await one.waitForFunction(()=>document.querySelector('#dock-text').value==='Gamma tomorrow at',null,{polling:100});await one.locator('#dock-text').fill('');
+    await one.locator('#more').click();await one.locator('[data-for=bring]').click();await one.locator('#paste textarea').fill('Lunch with Mai 3 January 12:00');await one.reload();await ready(one);
+    await one.waitForFunction(()=>document.querySelector('#paste textarea')?.value==='Lunch with Mai 3 January 12:00',null,{polling:100});
+    await one.locator('#paste button').click();await one.locator('#again').click();assert.equal(await one.locator('#paste textarea').inputValue(),'Lunch with Mai 3 January 12:00');
+    await one.locator('#shut').click();await one.reload();await ready(one);await expectShown(one,['plan-a']);assert.equal(await one.locator('#paste').count(),0);await expectSaved(one,[A]);
+  });
+  await scenario('a sentence sent from the home page while another plan is unfinished is not lost',[A],async c=>{
+    const one=await tab(c);await open(one,'plan-a');await write(one,'Alpha typed');await one.locator('#nav [data-go=home]').first().click();await one.locator('#drop-text').fill('Gamma today 9am');await one.locator('#drop-form button').click();
+    await one.locator('#keep').click();await one.locator('#keep-on').click();await kept(one,'Alpha typed');await one.reload();await ready(one);await kept(one,'Alpha typed');
+    await one.locator('#shut').click();await one.locator('#drop-it').click();assert.equal(await one.locator('#dock-text').inputValue(),'Gamma today 9am');
+    await one.locator('#dock-text').press('Enter');await kept(one,'Gamma');assert.equal(await one.locator('#dock-text').inputValue(),'');await expectSaved(one,[A]);
+  });
+  await scenario('Done asks before it drops what was typed',[A],async c=>{
+    const one=await tab(c);await open(one,'plan-a');await write(one,'Alpha typed');await one.locator('#did').click();await one.locator('#keep-on').click();await kept(one,'Alpha typed');await expectSaved(one,[A]);
+    await one.locator('#did').click();await one.locator('#drop-it').click();await expectSaved(one,[{...A,done:true}]);
+  });
+  await scenario('full storage: the plan that could not be saved survives a reload',[A],async c=>{
+    await c.addInitScript(refuse,['database']);const one=await tab(c);await add(one,'Gamma today 1pm');await kept(one,'Gamma');await one.reload();await ready(one);await kept(one,'Gamma');
+    await expectSaved(one,[A]);await one.evaluate(()=>{window.roomAgain=true});await one.locator('#save').click();await added(one,[A],'Gamma','13:00').catch(e=>{if(!/Gamma/.test(e.message))throw e});
+    assert.deepEqual((await saved(one)).map(p=>p.title),['Alpha','Gamma']);
+  });
+  await scenario('full storage: leaving right after sending a sentence keeps the plan',[A],async c=>{
+    await c.addInitScript(refuse,['database']);const one=await tab(c);
+    await one.evaluate(()=>{const box=document.querySelector('#dock-text');box.value='Gamma today 1pm';box.form.requestSubmit();document.querySelector('[data-go=home]').click()});
+    await one.waitForFunction(()=>document.body.dataset.route==='home',null,{polling:100});await one.waitForTimeout(600);await one.locator('#nav [data-go=app]').first().click();await ready(one);await kept(one,'Gamma');
+    await expectSaved(one,[A]);
+  });
+  await scenario('full storage everywhere: the person is told and asked before leaving',[A],async c=>{
+    const one=await tab(c);await one.evaluate(refuse,['page','database']);let asked=asks(one,false);await open(one,'plan-a');await one.locator('#edit [name=title]').click();await one.keyboard.type(' typed');
+    await one.locator('#cannot-keep',{hasText:'cannot keep'}).waitFor();await goAway(one);assert.equal(asked.n,1);assert.match(one.url(),/\/app\//);await kept(one,'Alpha typed');await one.locator('#toast',{hasText:'cannot keep'}).waitFor();
+    await classic(one);await one.locator('#toast',{hasText:'cannot keep'}).waitFor();await kept(one,'Alpha typed');await expectSaved(one,[A]);
+    await one.locator('#toast button',{hasText:'Leave anyway'}).click();await inClassic(one);assert.equal(asked.n,1);
+  });
+  await scenario('blocked storage: plans on the page and a plan being typed hold the page',null,async c=>{
+    await c.addInitScript(refuse,['blocked']);const one=await tab(c,'/app/?nogl','#unsaved'),asked=asks(one,false);await one.locator('#dock-text').click();
+    await goAway(one);assert.match(one.url(),/\/pricing\//,'an empty page does not ask');await one.goto(origin+'/app/?nogl');await ready(one);
+    await add(one,'Gamma today 1pm');await one.locator('.plan.live',{hasText:'Gamma'}).waitFor();await goAway(one);assert.equal(asked.n,1);assert.match(one.url(),/\/app\//);await one.locator('#toast',{hasText:'not saved'}).waitFor();
+    await one.locator('.plan.live',{hasText:'Gamma'}).waitFor();await one.locator('#dock-text').click();await one.keyboard.type('Delta');await goAway(one);assert.equal(asked.n,2);assert.equal(await one.locator('#dock-text').inputValue(),'Delta');
+  });
+  await scenario('another tab changes the plan while the typing one is reloaded',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await write(one,'Alpha one');await Promise.all([one.reload(),retitle(two,'plan-a','Alpha two')]);await ready(one);await kept(one,'Alpha one');
+    await expectSaved(two,[{...A,title:'Alpha two'},B]);await one.waitForTimeout(400);await one.locator('#save').click();await one.locator('#mine').waitFor();await expectSaved(one,[{...A,title:'Alpha two'},B]);
+    await one.reload();await ready(one);await kept(one,'Alpha one');await one.locator('#save').click();await one.locator('#mine').click();await expectSaved(one,[{...A,title:'Alpha one'},B]);
+  });
+  await scenario('another tab deletes the plan while the typing one is in the classic view',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await open(one,'plan-a');await write(one,'Alpha one');await classic(one);await inClassic(one);await remove(two,'plan-a');await expectSaved(two,[B]);
+    await one.goto(origin+'/app/?nogl');await ready(one);await kept(one,'Alpha one');await one.locator('#copy').click();await one.locator('#edit').waitFor({state:'detached'});
+    const list=await saved(one);assert.equal(list.length,2);assert.notEqual(list[1].id,'plan-a');assert.equal(list[1].title,'Alpha one');
+  });
+  await scenario('full storage while another tab saves keeps both the typing and the other plan',[A,B],async c=>{
+    const one=await tab(c),two=await tab(c);await one.evaluate(refuse,['database']);await open(one,'plan-a');await write(one,'Alpha one');
+    await Promise.all([one.locator('#save').click(),retitle(two,'plan-b','Beta two')]);await expectSaved(two,[A,{...B,title:'Beta two'}]);await kept(one,'Alpha one');
+    await one.reload();await ready(one);await kept(one,'Alpha one');await one.locator('#save').click();await expectSaved(one,[{...A,title:'Alpha one'},{...B,title:'Beta two'}]);
+  });
+  await scenario('a plan that was saved as the page went away is not offered again',[A],async c=>{
+    const one=await tab(c);await add(one,'Gamma');await one.locator('#edit').waitFor();await write(one,'Gamma');const typing=await one.evaluate(()=>sessionStorage.getItem('fri-typed'));
+    await one.locator('#edit [name=time]').fill('13:00');const late=await one.evaluate(()=>sessionStorage.getItem('fri-typed'));await one.locator('#save').click();await one.locator('#edit').waitFor({state:'detached'});const list=await saved(one);
+    assert.ok(typing&&late);await one.evaluate(v=>sessionStorage.setItem('fri-typed',v),late);await one.reload();await expectShown(one,list.map(p=>p.id));await one.waitForTimeout(300);assert.equal(await one.locator('#edit').count(),0);await expectSaved(one,list);
   });
   await scenario('a page that changes height is measured again without a resize loop',[A],async c=>{
     await c.addInitScript(()=>{window.notices=[];addEventListener('error',e=>notices.push(e.message))});const one=await tab(c);

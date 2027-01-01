@@ -88,7 +88,7 @@ export function mountHome({pool,root,go,announce}){
     const cx=to.x+to.w/2,cz=to.y+to.h/2;
     pool.card(cardTexture('note',{text:p.text}),{x:cx,z:cz,w:Math.max(150,to.w*1.1),h:84,rot:(Math.random()-.5)*.5,delay:80,onLand(c){pool.sink(c,260);setTimeout(()=>{if(off.signal.aborted)return;mine=p;hero();pool.splash(cx,cz,.7);
       answer.innerHTML=`<p>${esc(t('landed',{title:p.title,when:when(p.date,p.time)}))}</p><button type="button" class="btn dark" id="keep"><span>${t('keep')}</span></button><button type="button" class="btn quiet" id="another"><span>${t('another')}</span></button>`;
-      $('#keep').onclick=()=>go('app',{plan:{title:p.title,date:p.date,time:p.time,duration:p.duration,moves:p.moves}});$('#another').onclick=()=>{answer.innerHTML='';form.classList.remove('sent');input.value='';input.focus()};btn.disabled=false;form.classList.remove('sent')},pool.reduced||!pool.gl?0:620)}});
+      $('#keep').onclick=()=>go('app',{plan:{title:p.title,date:p.date,time:p.time,duration:p.duration,moves:p.moves,text:p.text}});$('#another').onclick=()=>{answer.innerHTML='';form.classList.remove('sent');input.value='';input.focus()};btn.disabled=false;form.classList.remove('sent')},pool.reduced||!pool.gl?0:620)}});
     if(innerHeight<760||small())$('#hero-water').scrollIntoView({block:'end',behavior:pool.reduced?'auto':'smooth'});
   }
   // ---- 2. the storm of messages, then a tidy week

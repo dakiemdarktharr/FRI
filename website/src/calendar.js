@@ -1,4 +1,4 @@
-import {$,$$,esc,iso,date,shift,monday,mins,hhmm,clamp,local} from './util.js';
+import {$,$$,esc,iso,date,shift,monday,mins,hhmm,clamp,local,session} from './util.js';
 import {t,state as ui,dayShort,dayLong,monthName,range,clock,when} from './i18n.js';
 import {State,Import,Capture,Store,Backup,Exporter} from './engine.js';
 import {mountImport,download} from './import-panel.js';
@@ -20,8 +20,21 @@ function sample(){
 }
 // The calendar outlives the page: going home and back does not reload it.
 let store=null,cal=null,saved=null,mode='',loading=null,trouble=null,onChange=()=>{};
-// A plan still being typed when the page is drawn again or left. The next page opens it as it was.
-let unsaved=null;
+// What is being typed stays with this tab until it is saved or dropped: the plan in the editor, a
+// plan on its way into the calendar, the sentence in the box below and the text to import. It
+// comes back after another page, the classic view or a reload.
+const sound=p=>!!p&&typeof p.id==='string'&&typeof p.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&/^\d\d:\d\d$/.test(p.time)&&Number.isFinite(p.duration),line=v=>typeof v==='string'?v:'';
+let typed=(()=>{let v;try{v=JSON.parse(session.get('fri-typed'))}catch{}const {plan,next}=v||{};
+  return {plan:sound(plan?.draft)&&(!plan.base||sound(plan.base))&&plan.start?plan:null,next:sound(next?.plan)?next:null,dock:line(v?.dock),paste:line(v?.paste)}})();
+let kept=true,loose=false,reread=true,say=()=>{}; // loose: plans that exist only on this page
+function keep(change){
+  typed={...typed,...change};const any=typed.plan||typed.next||typed.dock.trim()||typed.paste.trim();
+  if(!any)session.drop('fri-typed');kept=!any||session.set('fri-typed',JSON.stringify(typed));guard();
+}
+// Where nothing can be kept, the browser asks before the page goes away.
+const atRisk=()=>!kept||loose,riskText=()=>t(kept?'memoryLeave':'cannotKeep');
+function hold(e){e.preventDefault();e.returnValue='';say(riskText())}
+const guard=()=>(atRisk()?addEventListener:removeEventListener)('beforeunload',hold);
 function load(){
   return loading||=(async()=>{
     try{store=Store.create();const r=await store.loadState();saved=r.state;cal=r.state||sample();mode=r.state?'saved':'sample';
@@ -33,13 +46,13 @@ const listen=()=>store.onState(r=>{if(r?.state&&!State.same(r.state,saved)){save
 // This browser had a calendar and its database is gone. Only a backup the person picks may start a new one.
 const missing=()=>mode==='memory'&&trouble?.code==='FRI_DATABASE_MISSING';
 async function recover(next){
-  const use=r=>{saved=cal=r.state;mode='saved';trouble=null;listen()};
+  const use=r=>{saved=cal=r.state;mode='saved';trouble=null;loose=false;guard();listen()};
   try{use(await store.startFrom(next));return ''}
   catch(e){if(e?.code==='FRI_STALE_STATE')try{const r=await store.loadState();if(r.state){use(r);return t('conflictStale')}}catch{}return t('saveFail',{why:reason(e)}).trim()}
 }
 // The sample week ends only when a real calendar is saved or found, never by a save that failed.
 async function persist(next,base=saved,first=false){ // answers with an error text, or nothing
-  if(mode==='memory'||mode==='sample'&&!first){cal=next;return ''}
+  if(mode==='memory'||mode==='sample'&&!first){cal=next;if(mode==='memory'){loose=true;guard()}return ''}
   try{const r=await store.saveState(base,next);saved=cal=r.state;mode='saved';return ''}
   catch(e){try{const r=await store.refresh();if(r.state){saved=cal=r.state;mode='saved'}}catch{}return e?.code==='FRI_STALE_STATE'?t('conflictStale'):t('saveFail',{why:reason(e)}).trim()}
 }
@@ -61,7 +74,7 @@ export const appHTML=()=>`<section class="deck app-deck" id="app-deck"><h1 class
   <fieldset class="seg" id="views"><legend class="sr">${t('view')}</legend>${['week','month','list'].map(v=>`<label><input type="radio" name="view" value="${v}"><span class="v-${v}"></span></label>`).join('')}</fieldset>
   <label class="find"><span class="sr">${t('search')}</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg><input id="find" type="search" maxlength="80" placeholder="${t('search')}"></label>
   <button class="btn quiet" id="bring"><span>${t('importT')}</span></button><button class="btn quiet" id="more" popovertarget="more-menu"><span>${t('more')}</span></button>
-  <div class="menu" id="more-menu" popover><button class="phone" data-for="today">${t('today')}</button><button class="phone" data-for="bring">${t('importT')}</button><button id="m-backup">${t('backup')}</button><button id="m-restore">${t('restore')}</button><button id="m-ics">${t('exportIcs')}</button>${window.FRI.file?'':`<a href="/app/classic/">${t('classic')}</a>`}<input type="file" id="restore-file" accept=".json,application/json" hidden></div></div>
+  <div class="menu" id="more-menu" popover><button class="phone" data-for="today">${t('today')}</button><button class="phone" data-for="bring">${t('importT')}</button><button id="m-backup">${t('backup')}</button><button id="m-restore">${t('restore')}</button><button id="m-ics">${t('exportIcs')}</button>${window.FRI.file?'':`<a id="to-classic" href="/app/classic/">${t('classic')}</a>`}<input type="file" id="restore-file" accept=".json,application/json" hidden></div></div>
   <div class="sample" id="sample" hidden><b>${t('sampleBar')}</b><button class="btn quiet" id="fresh"><span>${t('startMine')}</span></button></div>
   <div class="sample" id="unsaved" role="alert" hidden><b></b><button class="btn quiet" id="find-backup" hidden><span>${t('restore')}</span></button></div>
   <div class="days app-days" id="app-days"></div><div class="wrap agenda" id="agenda" hidden></div></section>
@@ -73,7 +86,7 @@ export function mountApp({pool,root,go,data,toast}){
   const off=new AbortController(),sig={signal:off.signal},floats=$('#floats'),water=$('#app-water'),panel=$('#panel'),dock=$('#dock'),period=$('#period'),agenda=$('#agenda');
   let view=local.get('fri-view')||'week',cursor=today(),draft=null,base=null,start=null,baseKey='',query='',grid=null,shown='',ghost=null,drag=null,importer=null,opener=null,jumpTo=null;
   if(!['week','month','list'].includes(view))view='week';
-  pool.calmAfter=6000;
+  pool.calmAfter=6000;say=toast;
   const tasks=()=>{const list=cal?cal.tasks.filter(p=>p.cancelled!==true&&p.status!=='cancelled'):[];if(!draft)return list;return [...list.filter(p=>p.id!==draft.id),draft]};
   const days=()=>small()?[cursor]:Array.from({length:7},(_,i)=>shift(monday(cursor),i));
   const vw=()=>document.documentElement.clientWidth,panelOpen=()=>!panel.hidden;
@@ -180,16 +193,18 @@ export function mountApp({pool,root,go,data,toast}){
   }
 
   // ---- the editor. What you change moves on the water straight away.
+  const dirty=()=>!!draft&&JSON.stringify(draft)!==baseKey;
+  const remember=()=>keep({plan:dirty()&&$('#edit')?{draft:{...draft},base,start}:null});
   function askLeave(then){
-    if(!draft||JSON.stringify(draft)===baseKey){then();return}
+    if(!dirty()){then();return}
     const foot=$('.panel-foot',panel);if(!foot){then();return}
     foot.innerHTML=`<p class="err">${t('discardQ')}</p><button type="button" class="btn quiet" id="keep-on"><span>${t('keepEditing')}</span></button><button type="button" class="btn dark" id="drop-it"><span>${t('discard')}</span></button>`;
     $('#keep-on').onclick=()=>{footer();$('[name=title]',panel).focus()};$('#drop-it').onclick=then;$('#keep-on').focus();
   }
-  function closePanel(){const back=opener;draft=null;base=start=null;importer?.destroy();importer=null;panel.hidden=true;panel.innerHTML='';document.body.classList.remove('has-panel');render();const el=back&&pool.items.get('p-'+back)?.el;(el||$('#dock-text')).focus({preventScroll:true})}
+  function closePanel(){const back=opener;draft=null;base=start=null;keep({plan:null,...(importer?{paste:''}:{})});importer?.destroy();importer=null;panel.hidden=true;panel.innerHTML='';document.body.classList.remove('has-panel');render();const el=back&&pool.items.get('p-'+back)?.el;(el||$('#dock-text')).focus({preventScroll:true})}
   const live=()=>cal.tasks.find(p=>p.id===draft?.id),existing=()=>!!live();
-  function open(p,{hint=''}={}){
-    askLeave(()=>{importer?.destroy();importer=null;ghost=null;draft={...p};base=existing()?p:null;baseKey=hint?'':JSON.stringify(draft);opener=p.id;
+  function open(p,{hint='',handed=false,then=()=>{}}={}){
+    askLeave(()=>{then();importer?.destroy();importer=null;ghost=null;draft={...p};base=existing()?p:null;baseKey=hint||handed?'':JSON.stringify(draft);opener=p.id;
       if(p.date&&!days().includes(p.date)&&view!=='month')cursor=p.date;
       const cats=[...new Set(['Personal','Work','Class',...(cal.collections||[]),p.category].filter(Boolean))],lens=[...new Set([15,30,45,60,90,120,180,240,p.duration].filter(Boolean))].sort((a,b)=>a-b);
       panel.innerHTML=`<form id="edit" novalidate><header><h2>${t(existing()?'editPlan':'newPlan')}</h2><button type="button" class="btn quiet round" id="shut" aria-label="${t('close')}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header>
@@ -207,7 +222,14 @@ export function mountApp({pool,root,go,data,toast}){
       showDraft();
     });
   }
-  function resume(kept){open(kept.draft);({base,start}=kept);baseKey='';refresh()}
+  function resume({draft:was,base:old,start:first}){
+    // A copied tab carries the same new plan. Each tab saves its own.
+    if(reread&&!old&&!cal.tasks.some(p=>p.id===was.id))was={...was,id:uid()};
+    open(was);base=old;start=first;baseKey='';remember();
+    if(landed())closePanel();else refresh();
+  }
+  // The page went away while this was being saved, and the calendar has it by now.
+  const landed=()=>{const now=live(),r=now&&settle();return !!r?.plan&&GROUPS.flat().every(k=>!differ(k,r.plan,now))};
   const lengthName=n=>n<60?`${n} ${t('minutes')}`:t('hoursShort',{n:String(Math.round(n/6)/10).replace('.',ui.lang==='vi'?',':'.')});
   const kindShown=()=>{const due=isDue(draft);$('#len').hidden=due;$('#work').hidden=!due;$('#time-l').textContent=t(due?'dueAt':'start')};
   function showDraft(){const it=pool.items.get('p-'+draft?.id);if(!it||small())return;const y=it.to.y-scrollY;if(y<$('#nav').offsetHeight+20||y+it.to.h>innerHeight-20)scrollTo({top:Math.max(0,it.to.y-innerHeight/2),behavior:pool.reduced?'auto':'smooth'})}
@@ -223,11 +245,11 @@ export function mountApp({pool,root,go,data,toast}){
   }
   let lastLen=60;
   function sync(){const f=$('#edit');if(!f)return;f.date.value=draft.date;f.time.value=draft.time;const s=f.duration;if(draft.duration&&![...s.options].some(o=>+o.value===draft.duration))s.add(new Option(lengthName(draft.duration),draft.duration));if(draft.duration)s.value=draft.duration}
-  function footer(error='',anyway=null){const foot=$('.panel-foot',panel);if(!foot)return;const old=existing();
-    foot.innerHTML=`${error?`<p class="err" role="alert">${esc(error)}</p>`:''}<button type="${anyway?'button':'submit'}" class="btn loud" id="save"><span>${t(anyway?'saveAnyway':'save')}</span></button>${old?`<button type="button" class="btn quiet" id="did"><span>${t(draft.done?'notDone':'done')}</span></button><button type="button" class="btn bare" id="del"><span>${t('del')}</span></button>`:''}`;
+  function footer(error='',anyway=null){const foot=$('.panel-foot',panel);if(!foot)return;remember();const old=existing();
+    foot.innerHTML=`${error?`<p class="err" role="alert">${esc(error)}</p>`:''}${kept?'':`<p class="err" id="cannot-keep">${t('cannotKeep')}</p>`}<button type="${anyway?'button':'submit'}" class="btn loud" id="save"><span>${t(anyway?'saveAnyway':'save')}</span></button>${old?`<button type="button" class="btn quiet" id="did"><span>${t(draft.done?'notDone':'done')}</span></button><button type="button" class="btn bare" id="del"><span>${t('del')}</span></button>`:''}`;
     if(anyway){$('#save').onclick=anyway;$('#save').focus()}
     if(old){
-      $('#did').onclick=()=>{if(!existing()){gone();return}const p={...live(),done:!draft.done};draft=null;closePanel();update(p,p.done?t('done'):t('notDone'))};
+      $('#did').onclick=()=>{if(!existing()){gone();return}const was=!!draft.done;askLeave(()=>{const now=live();draft=null;closePanel();if(now)update({...now,done:!was},was?t('notDone'):t('done'))})};
       $('#del').onclick=()=>{if(!existing()){gone();return}const now=live();if(State.same(now,base)){remove();return}compare(t('changedElsewhere'),GROUPS.filter(g=>g.some(k=>differ(k,now,base))),now,[['del-anyway','deleteAnyway',()=>State.same(live(),now)?remove():footer(t('conflictStale'))],['keep-on','keepEditing',()=>footer()]])};
     }
   }
@@ -261,6 +283,7 @@ export function mountApp({pool,root,go,data,toast}){
     for(const k of groups.flat()){draft[k]=val(now,k);base={...base,[k]:now[k]}}fill();const fresh=fromForm({...now});for(const k of groups.flat())start[k]=val(fresh,k);read();footer()}]])}
   function fill(){const f=$('#edit');for(const k of ['title','location','notes'])if(f.elements[k].value!==draft[k])f.elements[k].value=draft[k];for(const k of ['kind','category'])for(const e of f.querySelectorAll(`[name=${k}]`))e.checked=e.value===val(draft,k);sync();kindShown()}
   function refresh(){ // another tab saved something
+    if(draft&&$('#edit')&&!base&&landed()){closePanel();return}
     if(draft&&base&&$('#edit')){const now=live(),told=$('#copy',panel);
       if(!now){render();if(!told&&!$('#drop-it',panel))gone();return}
       if(JSON.stringify(draft)===baseKey){draft={...now};base=now;baseKey=JSON.stringify(draft);fill();start=fromForm({...now});if(!$('#drop-it',panel))footer()}
@@ -269,10 +292,10 @@ export function mountApp({pool,root,go,data,toast}){
   }
   function check(){const f=$('#edit'),bad=!draft.title.trim()?['title','errTitle']:!f.date.value?['date','errDate']:!f.time.value?['time','errDate']:!isDue(draft)&&mins(f.time.value)+ +f.duration.value>1440?['duration','errEnd']:null;if(!bad)return true;footer(t(bad[1]));f.elements[bad[0]].focus();return false}
   async function save({anyway=false,over=null}={}){
-    if(!check())return;const r=settle(over);if(told(r))return;const p=r.plan,known=!!base,hit=mode==='sample'&&!known?null:clash(p); // a first own plan replaces the sample week
+    if(!check())return;const r=settle(over);remember();if(told(r))return;const p=r.plan,known=!!base,hit=mode==='sample'&&!known?null:clash(p); // a first own plan replaces the sample week
     if(hit&&!anyway){footer(t('overlap',{title:hit.title}),()=>save({anyway:true,over}));return}
     if(!(known?await commit(withTask(p),t('saved')):await commit(withTask(p),t('landed',{title:p.title,when:when(p.date,p.time)}),{clear:true}))){if(!off.signal.aborted&&known&&draft?.id===p.id)told(settle(over));return}
-    if(off.signal.aborted){if(unsaved?.draft.id===p.id)unsaved=null;return}
+    if(off.signal.aborted){if(typed.plan?.draft.id===p.id)keep({plan:null});onChange();return}
     draft=null;closePanel();if(!known)splashAt(p.id);
   }
   async function fit(){
@@ -287,17 +310,21 @@ export function mountApp({pool,root,go,data,toast}){
   // ---- typing a plan
   dock.addEventListener('submit',e=>{e.preventDefault();const input=$('#dock-text'),text=input.value.trim();if(!text){input.focus();return}
     let p=Capture.analyze(text,{typed:true}),d='',tm='';if(p){d=p.date;tm=p.time}else{const g=Capture.analyze(text+(ui.lang==='vi'?' hôm nay 09:00':' today at 9:00'),{typed:true});p=g?{...g}:{title:text,duration:60}}
-    const title=(p.title||text).trim();input.value='';input.blur();
-    bring(blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),p.requiresNewConfirmation)},sig);
+    const title=(p.title||text).trim();input.value='';keep({dock:''});input.blur();
+    bring(blank({title:(title[0].toUpperCase()+title.slice(1)).slice(0,160),date:d,time:tm,duration:Math.max(15,p.duration||60)}),{moves:!!p.requiresNewConfirmation,text})},sig);
+  $('#dock-text').value=typed.dock;$('#dock-text').addEventListener('input',e=>keep({dock:e.target.value}),sig);
   // Every typed sentence ends up here, from this page and from the home page. What cannot be
   // saved as it is opens in the editor with the reason, so nothing typed gets lost.
-  async function bring(plan,moves=false){
+  async function bring(plan,{moves=false,text=''}={}){
     const timed=!!(plan.date&&plan.time),late=timed&&end(plan)>1440,hit=timed&&!late&&mode!=='sample'?clash(plan):null;
     const hint=[moves&&t('movesPlan'),!timed?t('errDate'):late?t('errEnd'):hit&&t('overlap',{title:hit.title})].filter(Boolean).join(' ');
     plan={...plan,date:plan.date||cursor,time:plan.time||'09:00'};cursor=plan.date;query='';$('#find').value='';if(view==='list')view='week';render();
-    if(hint){open(plan,{hint});return}
-    if(await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true})){splashAt(plan.id);showAt(plan.id)}
-    else if(!off.signal.aborted)open(plan,{hint:t('saveFail',{why:''}).trim()});
+    // With an unfinished plan in the editor the sentence waits in its box until the person has decided.
+    const edit=hint=>{const box=$('#dock-text'),wait=dirty();if(wait&&!box.value)box.value=text;if(!wait||box.value===text)keep({next:null,dock:box.value});open(plan,{hint,then(){if(box.value===text)box.value='';keep({next:null,dock:box.value})}})};
+    if(hint){edit(hint);return}
+    keep({next:{plan,moves,text}});
+    if(await commit(withTask(plan),t('landed',{title:plan.title,when:when(plan.date,plan.time)}),{clear:true})){if(typed.next?.plan.id===plan.id)keep({next:null});if(!off.signal.aborted){splashAt(plan.id);showAt(plan.id)}}
+    else if(!off.signal.aborted)edit(t('saveFail',{why:''}).trim());
   }
   function showAt(id){const it=pool.items.get('p-'+id);if(!it)return;const y=it.to.y-scrollY;if(y<deckBottom()-scrollY||y+it.to.h>innerHeight-100)scrollTo({top:Math.max(0,it.to.y-innerHeight/2),behavior:pool.reduced?'auto':'smooth'})}
 
@@ -340,28 +367,34 @@ export function mountApp({pool,root,go,data,toast}){
   $('#fresh').onclick=async()=>{const bad=await persist(empty(),null,true);if(bad){if(mode==='sample'){mode='memory';cal=empty()}toast(bad)}render();$('#dock-text').focus()};
   $('#more-menu').addEventListener('toggle',e=>{if(e.newState!=='open')return;const r=$('#more').getBoundingClientRect(),m=$('#more-menu');m.style.top=r.bottom+8+'px';m.style.left=clamp(r.right-m.offsetWidth,8,innerWidth-m.offsetWidth-8)+'px'},sig);
   const shutMenu=()=>$('#more-menu').hidePopover?.();
+  // Phones do not ask before a page goes away, so the way to the classic view asks here.
+  $('#to-classic')?.addEventListener('click',e=>{if(!atRisk()||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();shutMenu();const to=e.currentTarget.href;
+    toast(riskText(),{label:t('leaveAnyway'),run(){kept=true;loose=false;guard();location.assign(to)}})},sig);
   $$('#more-menu .phone').forEach(b=>b.onclick=()=>{shutMenu();$('#'+b.dataset.for).click()});
-  $('#m-backup').onclick=async()=>{shutMenu();try{download(JSON.stringify(await Backup.create(cal)),'fri-backup-'+today()+'.json','application/json')}catch(e){toast(t('fileFail',{why:reason(e)}).trim())}};
+  $('#m-backup').onclick=async()=>{shutMenu();try{download(JSON.stringify(await Backup.create(cal)),'fri-backup-'+today()+'.json','application/json');loose=false;guard()}catch(e){toast(t('fileFail',{why:reason(e)}).trim())}};
   $('#m-ics').onclick=async()=>{shutMenu();try{const r=await Exporter.exportCalendar(cal);download(r.text,'fri-'+today()+'.ics','text/calendar');toast(t('exported',{n:r.count}))}catch(e){toast(e?.code==='FRI_AMBIGUOUS_TIME'&&e.planDate&&e.planTime?t('clockChange',{title:e.planTitle||'',when:when(e.planDate,e.planTime)}):t('fileFail',{why:reason(e)}).trim())}};
   $('#m-restore').onclick=$('#find-backup').onclick=()=>$('#restore-file').click();
   $('#restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';shutMenu();if(!f)return;try{if(f.size>2*State.MAX_BYTES)throw Error(t('backupBig'));const r=await Backup.parse(await f.text());askLeave(()=>confirmRestore(r))}catch(x){toast(t('readFail',{why:reason(x)}))}};
-  function confirmRestore({state:next,legacy,warnings=[]}){draft=null;
+  function confirmRestore({state:next,legacy,warnings=[]}){draft=null;keep({plan:null});
     // The reader explains itself in Vietnamese only. An older backup always carries one warning, about its missing check.
     const care=[legacy&&t('backupOld'),warnings.length>(legacy?1:0)&&t('backupPart')].filter(Boolean).join(' ');
     panel.hidden=false;document.body.classList.add('has-panel');panel.innerHTML=`<header><h2 tabindex="-1">${t('restoreH')}</h2></header><p>${t('restoreP',{n:next.tasks.length,m:mode==='sample'?0:cal.tasks.length})}</p>${care?`<p class="err">${care}</p>`:''}<div class="panel-foot"><button class="btn loud" id="r-go"><span>${t('restoreGo')}</span></button><button class="btn quiet" id="r-no"><span>${t('cancel')}</span></button></div>`;render();$('#r-no').focus();
     $('#r-no').onclick=closePanel;$('#r-go').onclick=async()=>{const lost=missing(),old=mode==='sample'?null:cal,back=old&&!lost&&inverse(next,old),bad=await(lost?recover(next):persist(next,saved,!old));closePanel();toast(bad||[t('restored'),care].filter(Boolean).join(' '),!bad&&back?undoAction(back):null)}}
-  $('#bring').onclick=()=>askLeave(()=>{draft=null;ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
-    importer=mountImport({panel,existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;if(!off.signal.aborted){closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
+  const startImport=()=>askLeave(()=>{draft=null;keep({plan:null});ghost=null;panel.hidden=false;document.body.classList.add('has-panel');importer?.destroy();
+    importer=mountImport({panel,text:typed.paste,typing:paste=>keep({paste}),existing:()=>mode==='sample'?[]:cal.tasks,close:closePanel,lengthName,async add(list){const first=[...list].sort((a,b)=>key(a).localeCompare(key(b)))[0];cursor=first.date;if(view==='list')view='week';if(!await addMany(list,t(list.length===1?'saved':'importDone',{n:list.length})))return false;keep({paste:''});if(!off.signal.aborted){closePanel();list.slice(0,10).forEach((p,i)=>setTimeout(()=>splashAt(p.id),i*90))}return true}});render()});
+  $('#bring').onclick=startImport;
 
   // ---- arriving
   onChange=()=>{if(off.signal.aborted)return;if(drag)drag.late=true;else refresh()};
   const clockTick=setInterval(()=>{if(!drag&&!press&&!document.hidden&&grid)render()},60000);
-  load().then(()=>{if(off.signal.aborted)return;if(mode==='sample')cal=data?.plan?empty():sample();render({jump:true});
-    if(unsaved){const kept=unsaved;unsaved=null;resume(kept)}
-    if(data?.plan){const {moves,...plan}=data.plan;bring(blank({...plan,duration:Math.max(15,plan.duration||60)}),moves)}
-    else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' ')})}});
+  if(data?.plan){const {moves,text='',...plan}=data.plan;keep({next:{plan:{...blank({...plan,duration:Math.max(15,plan.duration||60)})},moves,text}})}
+  load().then(()=>{if(off.signal.aborted)return;const next=typed.next;if(mode==='sample')cal=next?empty():sample();render({jump:true});
+    if(typed.plan)resume(typed.plan);reread=false;
+    if(next&&cal.tasks.some(p=>p.id===next.plan.id))keep({next:null});else if(next)bring(next.plan,next);
+    else if(captured){const c=captured;captured=null;const p=Capture.analyze(c.text,{typed:!!c.stamp,sourceTimestamp:c.stamp});open(blank({title:(p?.title||c.text).slice(0,160),date:p?.date||cursor,time:p?.time||'09:00',duration:Math.max(15,p?.duration||60)}),{hint:[p?.requiresNewConfirmation&&t('movesPlan'),!(p?.date&&p.time)&&t('errDate')].filter(Boolean).join(' '),handed:true})}
+    else if(typed.paste.trim()&&!draft)startImport()});
   // Nothing here is built for one width, so a resize only needs a new measure.
-  return {fluid:true,measure:render,destroy(){if(draft&&$('#edit')&&JSON.stringify(draft)!==baseKey)unsaved={draft,base,start};off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};
+  return {fluid:true,measure:render,destroy(){off.abort();clearInterval(clockTick);importer?.destroy();onChange=()=>{};pool.calmAfter=Infinity;delete document.body.dataset.view;document.body.classList.remove('has-panel')}};
 }
 // A plan handed over by the browser extension arrives in the address. It is read
 // once, removed from the address and only ever opened as an unsaved draft.
